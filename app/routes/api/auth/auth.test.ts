@@ -1,6 +1,7 @@
 import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { authContracts } from "../../../lib/auth/auth.contracts";
 import { createTestD1 } from "../../../test/d1";
 
 const state = vi.hoisted(() => ({
@@ -43,6 +44,27 @@ function makeArgs(request: Request, pattern: string) {
   };
 }
 
+function jsonPost(path: string, body: unknown) {
+  return new Request(`https://example.com${path}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+async function readJson<T>(
+  response: Response,
+  status: number,
+  schema: { assert(value: unknown): T },
+): Promise<T> {
+  expect(response.status).toBe(status);
+  expect(response.headers.get("Content-Type")).toContain("application/json");
+  return schema.assert(await response.json());
+}
+
 describe("auth API resource routes", () => {
   beforeEach(() => {
     state.db = createTestD1();
@@ -55,50 +77,70 @@ describe("auth API resource routes", () => {
     expect(logoutLoader().status).toBe(405);
   });
 
+  it("returns auth validation errors that match the JSON contracts", async () => {
+    const sendPath = "/api/auth/send-code";
+    const verifyPath = "/api/auth/verify";
+    const sendRes = (await sendCodeAction(
+      makeArgs(jsonPost(sendPath, { email: "invalid" }), sendPath),
+    )) as Response;
+    expect(
+      await readJson(sendRes, 400, authContracts.sendCode.responses[400]),
+    ).toMatchObject({ code: "INVALID_EMAIL" });
+
+    const verifyRes = (await verifyAction(
+      makeArgs(
+        jsonPost(verifyPath, { email: "user@example.com", code: "abc" }),
+        verifyPath,
+      ),
+    )) as Response;
+    expect(
+      await readJson(verifyRes, 400, authContracts.verify.responses[400]),
+    ).toMatchObject({ code: "INVALID_CODE" });
+  });
+
   it("completes send-code -> verify -> session -> logout flow via JSON", async () => {
     const infoSpy = vi.spyOn(console, "info").mockImplementation((msg) => {
       const match = String(msg).match(/\b(\d{6})\b/);
       if (match) state.sentCodes.push(match[1]);
     });
 
-    const sendReq = new Request("https://example.com/api/auth/send-code", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({ email: "user@example.com", lang: "en" }),
-    });
+    const sendPath = "/api/auth/send-code";
+    const sendBody = {
+      email: " User@Example.com ",
+      lang: "en",
+    };
     const sendRes = (await sendCodeAction(
-      makeArgs(sendReq, "/api/auth/send-code"),
+      makeArgs(jsonPost(sendPath, sendBody), sendPath),
     )) as Response;
-    expect(sendRes.status).toBe(200);
-    expect(await sendRes.json()).toEqual({ ok: true, cooldownSeconds: 60 });
+    expect(
+      await readJson(sendRes, 200, authContracts.sendCode.responses[200]),
+    ).toEqual({ ok: true, cooldownSeconds: 60 });
+    const cooldownRes = (await sendCodeAction(
+      makeArgs(jsonPost(sendPath, sendBody), sendPath),
+    )) as Response;
+    expect(
+      await readJson(cooldownRes, 429, authContracts.sendCode.responses[429]),
+    ).toMatchObject({
+      code: "RATE_LIMITED",
+      retryAfterSeconds: expect.any(Number),
+    });
     expect(state.sentCodes).toHaveLength(1);
     infoSpy.mockRestore();
 
-    const verifyReq = new Request("https://example.com/api/auth/verify", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: "user@example.com",
-        code: state.sentCodes[0],
-        lang: "en",
-      }),
+    const verifyPath = "/api/auth/verify";
+    const verifyReq = jsonPost(verifyPath, {
+      email: "user@example.com",
+      code: ` ${state.sentCodes[0]} `,
+      lang: "unsupported",
     });
     const verifyRes = (await verifyAction(
-      makeArgs(verifyReq, "/api/auth/verify"),
+      makeArgs(verifyReq, verifyPath),
     )) as Response;
-    expect(verifyRes.status).toBe(200);
-    const verifyBody = (await verifyRes.json()) as {
-      ok: boolean;
-      user: { email: string };
-      redirectTo: string;
-    };
-    expect(verifyBody.ok).toBe(true);
+    const verifyBody = await readJson(
+      verifyRes,
+      200,
+      authContracts.verify.responses[200],
+    );
     expect(verifyBody.user.email).toBe("user@example.com");
     expect(verifyBody.redirectTo).toBe("/en");
 
@@ -113,10 +155,12 @@ describe("auth API resource routes", () => {
         "/api/auth/session",
       ),
     );
-    expect(sessionRes.status).toBe(200);
-    expect(await sessionRes.json()).toMatchObject({
+    expect(sessionRes.headers.get("Cache-Control")).toBe("no-store");
+    expect(
+      await readJson(sessionRes, 200, authContracts.session.responses[200]),
+    ).toMatchObject({
       authenticated: true,
-      user: { email: "user@example.com" },
+      user: { email: "user@example.com", preferredLang: "en" },
     });
 
     const logoutRes = (await logoutAction(
@@ -132,7 +176,10 @@ describe("auth API resource routes", () => {
         "/api/auth/logout",
       ),
     )) as Response;
-    expect(logoutRes.status).toBe(200);
+    expect(
+      await readJson(logoutRes, 200, authContracts.logout.responses[200]),
+    ).toEqual({ ok: true });
+    expect(logoutRes.headers.get("Set-Cookie")).toMatch(/^__es_session=;/);
 
     const afterLogoutRes = await sessionLoader(
       makeArgs(
@@ -142,7 +189,9 @@ describe("auth API resource routes", () => {
         "/api/auth/session",
       ),
     );
-    expect(await afterLogoutRes.json()).toEqual({
+    expect(
+      await readJson(afterLogoutRes, 200, authContracts.session.responses[200]),
+    ).toEqual({
       authenticated: false,
       user: null,
     });
@@ -187,5 +236,20 @@ describe("auth API resource routes", () => {
 
     expect(verifyRes.status).toBe(302);
     expect(verifyRes.headers.get("Location")).toBe("/id");
+    const cookie = extractCookieHeader(verifyRes.headers.get("Set-Cookie"));
+
+    const logoutRes = (await logoutAction(
+      makeArgs(
+        new Request("http://localhost/api/auth/logout", {
+          method: "POST",
+          headers: { Cookie: cookie },
+          body: new URLSearchParams({ redirectTo: "/id/login" }),
+        }),
+        "/api/auth/logout",
+      ),
+    )) as Response;
+    expect(logoutRes.status).toBe(302);
+    expect(logoutRes.headers.get("Location")).toBe("/id/login");
+    expect(logoutRes.headers.get("Set-Cookie")).toMatch(/^__es_session=;/);
   });
 });

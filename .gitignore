@@ -3,6 +3,7 @@
 /node_modules/
 *.tsbuildinfo
 /coverage/
+/public/api/docs/
 
 # React Router
 /.react-router/

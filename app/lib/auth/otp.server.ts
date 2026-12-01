@@ -19,6 +19,7 @@ import {
   type ApiErrorCode,
   type ApiResult,
 } from "../http/api-result";
+import { emailAddress, otpCode } from "./auth.contracts";
 import {
   generateNumericOtp,
   hashOtpCode,
@@ -31,8 +32,6 @@ export const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
 export const OTP_RATE_WINDOW_MS = 15 * 60 * 1000;
 export const OTP_MAX_SENDS_PER_WINDOW = 5;
 export const OTP_MAX_VERIFY_ATTEMPTS = 5;
-const MAX_EMAIL_LENGTH = 100;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type RequestOtpResult = ApiResult<
   { cooldownSeconds: number },
@@ -59,11 +58,7 @@ export function normalizeEmail(raw: string): string {
 }
 
 export function isValidEmail(email: string): boolean {
-  return (
-    email.length > 0 &&
-    email.length <= MAX_EMAIL_LENGTH &&
-    EMAIL_PATTERN.test(email)
-  );
+  return emailAddress.allows(email);
 }
 
 function normalizeLang(raw: string | undefined): Lang {
@@ -158,7 +153,7 @@ export async function verifyEmailOtp(
   }
 
   const code = input.code.trim();
-  if (!/^\d{6}$/.test(code)) {
+  if (!otpCode.allows(code)) {
     return apiError(400, API_ERROR_CODES.INVALID_CODE);
   }
 

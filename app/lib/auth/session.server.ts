@@ -9,8 +9,8 @@ import {
   updateSessionExpiry,
 } from "../../db/repositories/auth.server";
 import type { UserRecord } from "../../db/schema";
+import { SESSION_COOKIE_NAME } from "./auth.contracts";
 
-const SESSION_COOKIE_NAME = "__es_session";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const DEV_FALLBACK_SECRET = "dev-only-session-secret-change-in-production";
 
