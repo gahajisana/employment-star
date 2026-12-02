@@ -112,6 +112,7 @@ jobs:
           command: versions upload
 
       - name: Comment preview URL on pull request
+        id: preview
         uses: actions/github-script@v9
         env:
           WRANGLER_OUTPUT: ${{ steps.deploy.outputs.command-output }}
@@ -119,8 +120,9 @@ jobs:
           script: |
             const marker = "<!-- cf-preview -->";
             const output = process.env.WRANGLER_OUTPUT || "";
-            const match = output.match(/https:\/\/[^\s]+\.workers\.dev/);
-            const previewUrl = match ? match[0] : null;
+            const match = output.match(/Version Preview URL: (https:\/\/[^\s]+\.workers\.dev)/);
+            const previewUrl = match?.[1] ?? "";
+            core.setOutput("url", previewUrl);
 
             const body = [
               marker,
@@ -157,6 +159,17 @@ jobs:
                 body,
               });
             }
+
+      - name: Smoke test preview API docs
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        run: |
+          if [ -n "$PREVIEW_URL" ]; then
+            curl --fail --silent --show-error --retry 5 --retry-delay 2 "$PREVIEW_URL/api/docs" > /dev/null
+            node scripts/smoke-api-docs.mjs "$PREVIEW_URL"
+          else
+            echo "No workers.dev preview URL found; skipping API docs smoke test."
+          fi
 
   deploy-production:
     name: Production Deploy
@@ -208,3 +221,4 @@ jobs:
           fi
           echo "Checking $url"
           curl --fail --silent --show-error --retry 5 --retry-delay 2 "$url" > /dev/null
+          node scripts/smoke-api-docs.mjs "$url"

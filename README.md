@@ -32,6 +32,25 @@ npm run dev
 
 Your application will be available at `http://localhost:5173`.
 
+## API documentation
+
+Open [Swagger UI at `/api/docs`](http://localhost:5173/api/docs) or download
+the OpenAPI 3.1 document at `/api/docs/openapi.json`. `npm run dev` and
+`npm run build` both generate and validate the spec from the ArkType auth
+contracts. Cloudflare Workers serves the spec and Swagger assets from the same
+deployment as the app.
+
+Run `npm run docs:watch` alongside the dev server to regenerate the spec when
+contract files change, then reload the docs page. Generation fails if the spec's
+paths don't match the `/api/auth/` routes registered in `app/routes.ts`.
+
+The deployed UI is read-only. Local "Try it out" is enabled when `.dev.vars`
+sets `EMAIL_PROVIDER=console`; run `npm run db:migrate:local` before exercising
+the auth flow locally.
+
+To check the docs against a running dev server or Worker preview, run
+`npm run docs:smoke -- http://localhost:5173` with the appropriate base URL.
+
 ## Previewing the Production Build
 
 Preview the production build locally:

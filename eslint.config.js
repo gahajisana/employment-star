@@ -12,6 +12,7 @@ export default tseslint.config(
       ".react-router/",
       ".wrangler/",
       "coverage/",
+      "public/api/docs/**",
       "node_modules/",
       "worker-configuration.d.ts",
     ],

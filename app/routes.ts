@@ -7,6 +7,7 @@ export default [
   route("api/auth/verify", "routes/api/auth/verify.ts"),
   route("api/auth/logout", "routes/api/auth/logout.ts"),
   route("api/auth/session", "routes/api/auth/session.ts"),
+  route("api/docs", "routes/api/docs.ts"),
   route(":lang", "routes/lang-layout.tsx", [
     index("routes/home.tsx"),
     route("login", "routes/login.tsx"),
