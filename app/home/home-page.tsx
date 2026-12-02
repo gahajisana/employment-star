@@ -20,9 +20,10 @@ import {
   Typography,
 } from "antd";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { LOCALES, useLang, useT } from "../i18n";
+import { HOME_JOBS_ID, jobDetailLink } from "../jobs/links";
 import {
   DEMO_EMPLOYERS,
   DEMO_JOBS,
@@ -56,20 +57,16 @@ function PreviewCard({
   label,
   onOpen,
   children,
-  size,
   className = "",
   bodyClassName,
   variant = "outlined",
-  hoverable = true,
 }: {
   label: string;
   onOpen: () => void;
   children: ReactNode;
-  size?: "small";
   className?: string;
   bodyClassName?: string;
   variant?: "outlined" | "borderless";
-  hoverable?: boolean;
 }) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -80,8 +77,7 @@ function PreviewCard({
 
   return (
     <Card
-      hoverable={hoverable}
-      size={size}
+      hoverable
       variant={variant}
       className={`home-preview ${className}`}
       classNames={{ body: bodyClassName }}
@@ -96,46 +92,47 @@ function PreviewCard({
   );
 }
 
-function JobCard({ job, onOpen }: { job: DemoJob; onOpen: () => void }) {
+function JobCard({ job, search }: { job: DemoJob; search: string }) {
   const lang = useLang();
   const t = useT();
 
   return (
-    <PreviewCard
-      label={job.title}
-      onOpen={onOpen}
-      size="small"
-      className="home-job"
-      variant="borderless"
-      hoverable={false}
+    <Link
+      to={jobDetailLink(lang, job.id, search)}
+      aria-label={job.title}
+      className="block rounded-[20px] no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8392B]"
     >
-      <Flex vertical gap={6}>
-        <Typography.Text strong className="home-job-title">
-          {job.title}
-        </Typography.Text>
-        <Flex align="center" gap={8} wrap>
-          <Typography.Text className="home-job-meta">
-            {job.companyName}
+      <Card size="small" variant="borderless" className="home-job">
+        <Flex vertical gap={6}>
+          <Typography.Text strong className="home-job-title">
+            {job.title}
           </Typography.Text>
-          <Tooltip title={`${job.city}, ${job.province}`}>
-            <Tag color="error" variant="filled">
-              {job.city}
+          <Flex align="center" gap={8} wrap>
+            <Typography.Text className="home-job-meta">
+              {job.companyName}
+            </Typography.Text>
+            <Tooltip title={`${job.city}, ${job.province}`}>
+              <Tag color="error" variant="filled">
+                {job.city}
+              </Tag>
+            </Tooltip>
+            <Tag color="processing" variant="filled">
+              {t(job.workType)}
             </Tag>
-          </Tooltip>
-          <Tag color="processing" variant="filled">
-            {t(job.workType)}
-          </Tag>
+            <Typography.Text className="home-job-meta">
+              {formatSalary(job, lang)}
+            </Typography.Text>
+          </Flex>
           <Typography.Text className="home-job-meta">
-            {formatSalary(job, lang)}
+            {formatPosted(job.postedDaysAgo, lang)} · {t("jobLanguage")}:{" "}
+            {job.languages
+              .map((language) => language.toUpperCase())
+              .join(" / ")}{" "}
+            · {t(job.jobType)}
           </Typography.Text>
         </Flex>
-        <Typography.Text className="home-job-meta">
-          {formatPosted(job.postedDaysAgo, lang)} · {t("jobLanguage")}:{" "}
-          {job.languages.map((language) => language.toUpperCase()).join(" / ")}{" "}
-          · {t(job.jobType)}
-        </Typography.Text>
-      </Flex>
-    </PreviewCard>
+      </Card>
+    </Link>
   );
 }
 
@@ -200,6 +197,7 @@ export function HomePage({
   const t = useT();
   const lang = useLang();
   const navigate = useNavigate();
+  const { search } = useLocation();
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params);
   const [resetKey, setResetKey] = useState(0);
@@ -244,7 +242,6 @@ export function HomePage({
     setResetKey((value) => value + 1);
     commit(readFilters(new URLSearchParams()));
   };
-  const openJob = (job: DemoJob) => setPreview({ kind: "job", item: job });
   const openEmployer = (id: string) => {
     const employer = DEMO_EMPLOYERS.find((item) => item.id === id);
     if (employer) setPreview({ kind: "employer", item: employer });
@@ -331,9 +328,10 @@ export function HomePage({
               )}
 
               <Card
+                id={HOME_JOBS_ID}
                 role="region"
                 aria-labelledby="home-jobs-title"
-                className="home-section"
+                className="home-section scroll-mt-28 lg:scroll-mt-20"
                 classNames={{ body: "home-section-body" }}
               >
                 <Flex vertical gap={24}>
@@ -404,7 +402,7 @@ export function HomePage({
                       <Row gutter={[12, 0]}>
                         {visibleJobs.map((job) => (
                           <Col key={job.id} xs={24} md={12}>
-                            <JobCard job={job} onOpen={() => openJob(job)} />
+                            <JobCard job={job} search={search} />
                           </Col>
                         ))}
                       </Row>
@@ -518,12 +516,7 @@ export function HomePage({
           )}
           {outro}
         </Layout.Content>
-        <PreviewDrawer
-          preview={preview}
-          onClose={() => setPreview(null)}
-          onJob={openJob}
-          onEmployer={openEmployer}
-        />
+        <PreviewDrawer preview={preview} onClose={() => setPreview(null)} />
       </Layout>
     </ConfigProvider>
   );

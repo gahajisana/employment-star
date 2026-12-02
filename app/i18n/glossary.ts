@@ -589,6 +589,11 @@ export const en = {
   everyApplicationShowsUpInMessagesAndYourGrowthRecord:
     "Every application shows up in Messages and your growth record.",
   logInToUse: "Log in to use",
+  jobNotFound: "Job not found",
+  thisSampleListingDoesNotHaveAJobDescriptionYet:
+    "This sample listing does not have a job description yet.",
+  companiesShouldNeverChargeYouAFeeToApplyForAJob:
+    "Companies should never charge you a fee to apply for a job.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1187,4 +1192,9 @@ export const id: Record<MessageKey, string> = {
   everyApplicationShowsUpInMessagesAndYourGrowthRecord:
     "Setiap lamaran tercatat di Pesan dan rekam jejak Anda.",
   logInToUse: "Masuk untuk memakai",
+  jobNotFound: "Lowongan tidak ditemukan",
+  thisSampleListingDoesNotHaveAJobDescriptionYet:
+    "Contoh lowongan ini belum memiliki deskripsi pekerjaan.",
+  companiesShouldNeverChargeYouAFeeToApplyForAJob:
+    "Perusahaan tidak boleh meminta biaya untuk melamar pekerjaan.",
 };
