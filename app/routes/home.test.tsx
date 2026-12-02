@@ -385,14 +385,13 @@ describe("Home (P01)", () => {
 
   it("takes guests to the selected featured job without a login wall or fake application", async () => {
     renderHome();
-    const link = await screen.findByRole("link", {
-      name: "Analis Data Junior",
-    });
+    const title = "Analis Data Junior";
+    const link = await screen.findByRole("link", { name: title });
     expect(link).toHaveAttribute("href", "/en/jobs/bca-data");
     await userEvent.click(link);
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "Analis Data Junior",
-    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: title }),
+    ).toBeVisible();
     expect(location()).toBe("/en/jobs/bca-data");
     expect(
       screen.getByRole("heading", { name: "PT. Bank Central Asia Verified" }),
@@ -428,10 +427,12 @@ describe("Home (P01)", () => {
     await userEvent.click(
       screen.getByRole("link", { name: "Bahasa Indonesia" }),
     );
+    const back = await screen.findByRole("link", {
+      name: "Kembali ke lowongan",
+    });
     expect(
-      await screen.findByRole("heading", { level: 1, name: title }),
+      screen.getByRole("heading", { level: 1, name: title }),
     ).toBeVisible();
-    const back = screen.getByRole("link", { name: "Kembali ke lowongan" });
     expect(back).toHaveAttribute("href", "/id?q=Telkom#home-jobs");
     await userEvent.click(back);
     expect(
