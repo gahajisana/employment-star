@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import {
+  Alert,
   Button,
   Cascader,
   ConfigProvider,
@@ -9,9 +10,10 @@ import {
   Space,
 } from "antd";
 import { useState, type KeyboardEvent } from "react";
-import { Form, redirect, useLoaderData } from "react-router";
+import { data, Form, Link, useActionData, useLoaderData } from "react-router";
 
 import { REGIONS } from "../data/regions";
+import { createDb } from "../db/index.server";
 import {
   DEFAULT_LANG,
   isLang,
@@ -21,7 +23,6 @@ import {
   useLang,
   useT,
 } from "../i18n";
-import { getCurrentUser } from "../lib/auth/session.server";
 import {
   type BasicField,
   type BasicInfo,
@@ -30,15 +31,6 @@ import {
   validateBasicInfo,
 } from "../profile/basic-info";
 import {
-  APPLY_THRESHOLD,
-  canApply,
-  type CompletenessPart,
-  completeness,
-  DEMO_FILLED,
-  DEMO_INTENTION,
-  DEMO_PROFILE,
-} from "../profile/demo";
-import {
   type Field,
   type FieldError,
   JOB_SEEKING_STATUSES,
@@ -46,6 +38,15 @@ import {
   ROLE_MAX,
   validateJobIntention,
 } from "../profile/job-intention";
+import { completeness } from "../resume/completeness";
+import { requirePageUser } from "../resume/require-user.server";
+import {
+  getResume,
+  saveJobIntention,
+  saveSection,
+} from "../resume/resume.server";
+import { CompletenessBar } from "../resume/ui/completeness-bar";
+import { parseBaseVersion } from "../resume/version-number";
 import type { Route } from "./+types/profile";
 
 export function meta({ params }: Route.MetaArgs) {
@@ -53,20 +54,82 @@ export function meta({ params }: Route.MetaArgs) {
   return [{ title: translate(lang, "myProfile") }];
 }
 
-/** Private page (F04): guests go to login and come back here afterwards. */
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await getCurrentUser(request, env);
-  if (!user) {
-    const { pathname } = new URL(request.url);
-    throw redirect(
-      `/${params.lang}/login?redirectTo=${encodeURIComponent(pathname)}`,
+  const user = await requirePageUser(request, params.lang);
+  const { content, jobIntention, version } = await getResume(
+    createDb(env.DB),
+    user.id,
+  );
+  const { percent, missing } = completeness(content, jobIntention);
+  return {
+    email: user.email,
+    basic: content.basicInformation as BasicInfo | null,
+    jobIntention,
+    version,
+    percent,
+    missing,
+  };
+}
+
+export async function action({ request, params }: Route.ActionArgs) {
+  const user = await requirePageUser(request, params.lang);
+  const bad = (intent: string) =>
+    data(
+      { intent, errors: { form: { key: "somethingWentWrong" as const } } },
+      { status: 400 },
     );
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return bad("");
   }
-  return { email: user.email };
+  const intent = String(form.get("intent"));
+  let input: unknown;
+  try {
+    input = JSON.parse(String(form.get("data")));
+  } catch {
+    return bad(intent);
+  }
+  const db = createDb(env.DB);
+  if (intent === "saveJobIntention") {
+    const result = await saveJobIntention(db, user.id, input);
+    return result.ok ? { ok: true as const, intent } : bad(intent);
+  }
+  const baseVersion = parseBaseVersion(form.get("baseVersion"));
+  if (intent !== "saveBasicInfo" || baseVersion === null || input === null)
+    return bad(intent);
+  const result = await saveSection(
+    db,
+    user.id,
+    "basicInformation",
+    input,
+    baseVersion,
+  );
+  if (result.ok) return { ok: true as const, intent };
+  if (result.status === 409)
+    return data({ intent, conflict: true as const }, { status: 409 });
+  return bad(intent);
 }
 
 type IntentionForm = Omit<JobIntention, "jobSeekingStatus"> & {
   jobSeekingStatus: JobIntention["jobSeekingStatus"] | "";
+};
+
+const BLANK_BASIC: BasicInfo = {
+  fullName: "",
+  whatsapp: "",
+  province: "",
+  city: "",
+  linkedinUrl: "",
+};
+const BLANK_INTENTION: IntentionForm = {
+  expectedRole: "",
+  salaryMin: null,
+  salaryMax: null,
+  province: "",
+  city: "",
+  jobSeekingStatus: "",
 };
 
 const TABS = [
@@ -109,37 +172,65 @@ function useTouched<F extends string>() {
   return { touch, reset, firstError };
 }
 
-// shortcut: page state over demo data; nothing is saved to a server until
-// the profile and job-intention APIs exist (W3).
 export default function Profile() {
-  const { email } = useLoaderData<typeof loader>();
+  const {
+    email,
+    basic: loadedBasic,
+    jobIntention,
+    version,
+    percent,
+    missing,
+  } = useLoaderData<typeof loader>();
+  const result = useActionData<typeof action>();
   const t = useT();
   const lang = useLang();
   const [tab, setTab] = useState<Tab>("basicInformation");
-  const [filled, setFilled] = useState(
-    () => new Set<CompletenessPart>(DEMO_FILLED),
-  );
+  const saved = (intent: string) =>
+    !!result && "ok" in result && result.intent === intent;
+  const failed = (intent: string) =>
+    !!result && "errors" in result && result.intent === intent;
+  const basicConflict =
+    !!result && "conflict" in result && result.intent === "saveBasicInfo";
 
-  const [basic, setBasic] = useState<BasicInfo>(DEMO_PROFILE);
-  const [savedBasic, setSavedBasic] = useState<BasicInfo>(DEMO_PROFILE);
+  const savedBasic = loadedBasic ?? BLANK_BASIC;
+  const [basic, setBasic] = useState<BasicInfo>(savedBasic);
   const basicTouched = useTouched<BasicField>();
   const basicCheck = validateBasicInfo(basic);
   const basicErrors = basicCheck.ok ? {} : basicCheck.errors;
   const basicChanged =
     basicCheck.ok &&
-    JSON.stringify(basicCheck.value) !== JSON.stringify(savedBasic);
+    (!loadedBasic ||
+      JSON.stringify(basicCheck.value) !== JSON.stringify(loadedBasic));
 
-  const [intention, setIntention] = useState<IntentionForm>(DEMO_INTENTION);
-  const [savedIntention, setSavedIntention] =
-    useState<IntentionForm>(DEMO_INTENTION);
+  const savedIntention: IntentionForm = jobIntention ?? BLANK_INTENTION;
+  const [intention, setIntention] = useState<IntentionForm>(savedIntention);
   const intentionTouched = useTouched<Field>();
   const intentionCheck = validateJobIntention(intention);
   const intentionErrors = intentionCheck.ok ? {} : intentionCheck.errors;
+  const intentionChanged =
+    intentionCheck.ok &&
+    (!jobIntention ||
+      JSON.stringify(intentionCheck.value) !== JSON.stringify(jobIntention));
 
-  const percent = completeness(filled);
-  const applyOk = canApply(percent);
-  const markFilled = (part: CompletenessPart) =>
-    setFilled((f) => new Set(f).add(part));
+  // After a save the loader reruns: show the stored (normalized) values.
+  // Each form resets only when its own stored data changes, and never while
+  // a 409 is showing: the reload would replace what the user typed.
+  const basicKey = JSON.stringify(loadedBasic);
+  const [seenBasic, setSeenBasic] = useState(basicKey);
+  if (seenBasic !== basicKey) {
+    setSeenBasic(basicKey);
+    if (!basicConflict) {
+      setBasic(loadedBasic ?? BLANK_BASIC);
+      basicTouched.reset();
+    }
+  }
+  const intentionKey = JSON.stringify(jobIntention);
+  const [seenIntention, setSeenIntention] = useState(intentionKey);
+  if (seenIntention !== intentionKey) {
+    setSeenIntention(intentionKey);
+    setIntention(jobIntention ?? BLANK_INTENTION);
+    intentionTouched.reset();
+  }
 
   /** Error text, linked to its field by id so screen readers announce it. */
   const say = (id: string, error?: FieldError) =>
@@ -202,7 +293,34 @@ export default function Profile() {
     const cityError = firstError(basicErrors, "province", "city");
     const linkedinError = firstError(basicErrors, "linkedinUrl");
     return (
-      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
+      <Form method="post" className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
+        <input type="hidden" name="intent" value="saveBasicInfo" />
+        <input type="hidden" name="baseVersion" value={version} />
+        <input type="hidden" name="data" value={JSON.stringify(basic)} />
+        {basicConflict && (
+          <Alert
+            className="sm:col-span-2"
+            type="warning"
+            showIcon
+            title={t("thisCvWasChangedInAnotherTabReloadToContinue")}
+          />
+        )}
+        {failed("saveBasicInfo") && (
+          <Alert
+            className="sm:col-span-2"
+            type="error"
+            showIcon
+            title={t("somethingWentWrong")}
+          />
+        )}
+        {saved("saveBasicInfo") && (
+          <Alert
+            className="sm:col-span-2"
+            type="success"
+            showIcon
+            title={t("saved")}
+          />
+        )}
         <div className="flex flex-col gap-1.5">
           <label className={label} htmlFor="basic-fullName">
             {t("fullName")}
@@ -275,18 +393,13 @@ export default function Profile() {
         <div className="flex flex-wrap gap-2 border-0 border-t border-solid border-[#F1F2F4] pt-6 sm:col-span-2">
           <Button
             type="primary"
-            disabled={!basicChanged}
-            onClick={() => {
-              if (!basicCheck.ok) return;
-              setSavedBasic(basicCheck.value);
-              setBasic(basicCheck.value);
-              basicTouched.reset();
-              markFilled("basicInformation");
-            }}
+            htmlType="submit"
+            disabled={!basicChanged || basicConflict}
           >
             {t("save")}
           </Button>
           <Button
+            htmlType="button"
             onClick={() => {
               setBasic(savedBasic);
               basicTouched.reset();
@@ -295,7 +408,7 @@ export default function Profile() {
             {t("cancel")}
           </Button>
         </div>
-      </div>
+      </Form>
     );
   };
 
@@ -328,7 +441,25 @@ export default function Profile() {
       />
     );
     return (
-      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
+      <Form method="post" className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
+        <input type="hidden" name="intent" value="saveJobIntention" />
+        <input type="hidden" name="data" value={JSON.stringify(intention)} />
+        {failed("saveJobIntention") && (
+          <Alert
+            className="sm:col-span-2"
+            type="error"
+            showIcon
+            title={t("somethingWentWrong")}
+          />
+        )}
+        {saved("saveJobIntention") && (
+          <Alert
+            className="sm:col-span-2"
+            type="success"
+            showIcon
+            title={t("saved")}
+          />
+        )}
         <div className="flex flex-col gap-1.5">
           <label className={label} htmlFor="profile-expectedRole">
             {t("expectedRole")}
@@ -384,17 +515,11 @@ export default function Profile() {
           {say("profile-jobSeekingStatus", statusError)}
         </div>
         <div className="flex flex-wrap gap-2 border-0 border-t border-solid border-[#F1F2F4] pt-6 sm:col-span-2">
-          <Button
-            type="primary"
-            disabled={!intentionCheck.ok}
-            onClick={() => {
-              setSavedIntention(intention);
-              markFilled("jobIntention");
-            }}
-          >
+          <Button type="primary" htmlType="submit" disabled={!intentionChanged}>
             {t("saveChanges")}
           </Button>
           <Button
+            htmlType="button"
             onClick={() => {
               setIntention(savedIntention);
               intentionTouched.reset();
@@ -403,7 +528,7 @@ export default function Profile() {
             {t("cancel")}
           </Button>
         </div>
-      </div>
+      </Form>
     );
   };
 
@@ -416,7 +541,7 @@ export default function Profile() {
     ),
   };
 
-  const meterColor = applyOk ? "bg-[#15803D]" : "bg-[#D97706]";
+  const name = loadedBasic?.fullName || email || "";
 
   return (
     <ConfigProvider
@@ -435,11 +560,11 @@ export default function Profile() {
               aria-hidden="true"
               className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-[#1F2937] text-xl font-extrabold text-white"
             >
-              {initials(savedBasic.fullName)}
+              {initials(name)}
             </div>
             <div className="flex min-w-0 flex-col gap-0.5">
               <h1 className="m-0 truncate text-2xl leading-tight font-extrabold tracking-tight">
-                {savedBasic.fullName}
+                {name}
               </h1>
               <span className="truncate text-sm text-[#6B7280]">{email}</span>
             </div>
@@ -496,42 +621,13 @@ export default function Profile() {
               })}
             </div>
 
-            <section className="flex flex-col gap-3 rounded-[20px] bg-white p-5">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="m-0 text-[15px] font-bold">
-                  {t("resumeCompleteness")}
-                </h2>
-                <span className="text-xl font-extrabold tabular-nums">
-                  {percent}%
-                </span>
-              </div>
-              <div
-                role="progressbar"
-                aria-label={t("resumeCompleteness")}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={percent}
-                className="relative h-2 rounded-full bg-[#F1F2F4]"
-              >
-                <div
-                  className={`absolute inset-y-0 left-0 rounded-full ${meterColor}`}
-                  style={{ width: `${percent}%` }}
-                />
-                {/* The 70% apply threshold (F18). */}
-                <div
-                  aria-hidden
-                  className="absolute -top-1 -bottom-1 w-0.5 rounded bg-[#1F2937]"
-                  style={{ left: `${APPLY_THRESHOLD}%` }}
-                />
-              </div>
-              {!applyOk && (
-                <p className="m-0 rounded-xl bg-[#FFF7E6] px-3.5 py-3 text-sm text-[#92400E]">
-                  {t("completeAtLeastPercentOfYourResumeToApply", {
-                    percent: APPLY_THRESHOLD,
-                  })}
-                </p>
-              )}
-            </section>
+            <CompletenessBar percent={percent} missing={missing} />
+            <Link
+              to={`/${lang}/cv-editor`}
+              className="text-sm font-bold text-[#1F2937]"
+            >
+              {t("completeYourResume")}
+            </Link>
           </aside>
 
           <section

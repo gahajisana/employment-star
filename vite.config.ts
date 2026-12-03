@@ -12,4 +12,9 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  // Pre-bundle dayjs (antd DatePicker) so Vite doesn't re-optimize mid-session
+  // and load a second React copy ("Invalid hook call") in dev.
+  optimizeDeps: {
+    include: ["dayjs"],
+  },
 });

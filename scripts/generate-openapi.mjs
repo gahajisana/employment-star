@@ -10,6 +10,8 @@ import {
   authContracts,
   SESSION_COOKIE_NAME,
 } from "../app/lib/auth/auth.contracts.ts";
+import { resumeContracts } from "../app/resume/resume.contracts.ts";
+import { SECTION_IDS } from "../app/resume/types.ts";
 import routeConfig from "../app/routes.ts";
 
 const schemas = {};
@@ -25,12 +27,12 @@ function schemaRef(name, schema) {
   return { $ref: `#/components/schemas/${name}` };
 }
 
-function requestBody(name, contract) {
+function requestBody(name, contract, mediaTypes = inputMediaTypes) {
   const schema = schemaRef(name, contract);
   return {
     required: true,
     content: Object.fromEntries(
-      inputMediaTypes.map((media) => [media, { schema }]),
+      mediaTypes.map((media) => [media, { schema }]),
     ),
   };
 }
@@ -67,6 +69,55 @@ const sessionCleared = sessionCookieHeader(
 const optionalSession = [{ sessionCookie: [] }, {}];
 const { sendCode, verify, logout, session } = authContracts;
 
+// Résumé endpoints take JSON only and always need the session cookie.
+const requiredSession = [{ sessionCookie: [] }];
+const resumeDescriptions = {
+  200: "Success.",
+  400: "Validation failed; `errors` holds field error keys.",
+  401: "No signed-in session.",
+  404: "Not found.",
+  409: "`baseVersion` is stale; reload and retry.",
+};
+
+function resumeOperation(operationId, summary, name, contract, extra = {}) {
+  const { request, responses } = contract;
+  return {
+    tags: ["Résumé"],
+    operationId,
+    summary,
+    security: requiredSession,
+    ...extra,
+    ...(request && {
+      requestBody: requestBody(`${name}Request`, request, [json]),
+    }),
+    responses: Object.fromEntries(
+      Object.entries(responses).map(([status, schema]) => [
+        status,
+        jsonResponse(
+          resumeDescriptions[status],
+          `${name}${status === "200" ? "Result" : `Error${status}`}`,
+          schema,
+        ),
+      ]),
+    ),
+  };
+}
+
+const sectionParam = {
+  name: "section",
+  in: "path",
+  required: true,
+  description: "Résumé section id.",
+  schema: { type: "string", enum: [...SECTION_IDS] },
+};
+const numberParam = {
+  name: "number",
+  in: "path",
+  required: true,
+  description: "Version number, starting at 1.",
+  schema: { type: "integer", minimum: 1 },
+};
+
 const spec = {
   openapi: "3.1.0",
   info: {
@@ -76,7 +127,10 @@ const spec = {
       "For JSON responses from the auth actions, send `Accept: application/json`.",
   },
   servers: [{ url: "/" }],
-  tags: [{ name: "Auth", description: "Email sign-in and browser sessions." }],
+  tags: [
+    { name: "Auth", description: "Email sign-in and browser sessions." },
+    { name: "Résumé", description: "Online CV, versions and the apply check." },
+  ],
   paths: {
     "/api/auth/send-code": {
       post: {
@@ -183,6 +237,65 @@ const spec = {
         },
       },
     },
+    "/api/resume": {
+      get: resumeOperation(
+        "getResume",
+        "Get the current résumé",
+        "GetResume",
+        resumeContracts.getResume,
+      ),
+    },
+    "/api/resume/sections/{section}": {
+      put: resumeOperation(
+        "saveResumeSection",
+        "Save one résumé section",
+        "SaveResumeSection",
+        resumeContracts.saveSection,
+        { parameters: [sectionParam] },
+      ),
+    },
+    "/api/resume/job-intention": {
+      put: resumeOperation(
+        "saveJobIntention",
+        "Save the job intention",
+        "SaveJobIntention",
+        resumeContracts.saveJobIntention,
+      ),
+    },
+    "/api/resume/versions": {
+      get: resumeOperation(
+        "listResumeVersions",
+        "List résumé versions",
+        "ListResumeVersions",
+        resumeContracts.listVersions,
+      ),
+    },
+    "/api/resume/versions/{number}": {
+      get: resumeOperation(
+        "getResumeVersion",
+        "Get one résumé version",
+        "GetResumeVersion",
+        resumeContracts.getVersion,
+        { parameters: [numberParam] },
+      ),
+    },
+    "/api/resume/versions/{number}/restore": {
+      post: resumeOperation(
+        "restoreResumeVersion",
+        "Restore an earlier version as a new version",
+        "RestoreResumeVersion",
+        resumeContracts.restoreVersion,
+        { parameters: [numberParam] },
+      ),
+    },
+    "/api/resume/apply-check": {
+      get: resumeOperation(
+        "getApplyCheck",
+        "Check whether the résumé is complete enough to apply",
+        "GetApplyCheck",
+        resumeContracts.applyCheck,
+      ),
+    },
   },
   components: {
     schemas,
@@ -199,7 +312,7 @@ const spec = {
 };
 
 // Check coverage against the route config without loading any route handlers.
-function authPaths(routes, parent = "") {
+function apiPaths(routes, parent = "") {
   return routes.flatMap(({ path, children }) => {
     const fullPath = path?.startsWith("/")
       ? path
@@ -207,16 +320,18 @@ function authPaths(routes, parent = "") {
         ? `${parent.replace(/\/$/, "")}/${path}`
         : parent;
     return [
-      ...(path && fullPath.startsWith("/api/auth/") ? [fullPath] : []),
-      ...authPaths(children ?? [], fullPath),
+      ...(path && /^\/api\/(auth|resume)(\/|$)/.test(fullPath)
+        ? [fullPath.replace(/:(\w+)/g, "{$1}")]
+        : []),
+      ...apiPaths(children ?? [], fullPath),
     ];
   });
 }
 
 assert.deepEqual(
   Object.keys(spec.paths).sort(),
-  authPaths(routeConfig).sort(),
-  "OpenAPI paths must match the /api/auth/ routes in app/routes.ts",
+  apiPaths(routeConfig).sort(),
+  "OpenAPI paths must match the /api/auth/ and /api/resume/ routes in app/routes.ts",
 );
 
 // Validation dereferences its input in place. Keep the published spec's refs.

@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
@@ -20,13 +20,16 @@ export function createTestD1(): D1Database {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON;");
 
-  const migrationSql = readFileSync(
-    resolve(process.cwd(), "drizzle/migrations/0000_careful_liz_osborn.sql"),
-    "utf8",
-  );
-  for (const statement of migrationSql.split("--> statement-breakpoint")) {
-    const trimmed = statement.trim();
-    if (trimmed) sqlite.exec(trimmed);
+  const dir = resolve(process.cwd(), "drizzle/migrations");
+  const files = readdirSync(dir)
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  for (const file of files) {
+    const migrationSql = readFileSync(resolve(dir, file), "utf8");
+    for (const statement of migrationSql.split("--> statement-breakpoint")) {
+      const trimmed = statement.trim();
+      if (trimmed) sqlite.exec(trimmed);
+    }
   }
 
   const prepare = (sqlText: string) => {

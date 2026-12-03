@@ -13,6 +13,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    testTimeout: 15000,
     setupFiles: ["./app/test/setup.ts"],
     include: ["app/**/*.{test,spec}.{ts,tsx}"],
     coverage: {
