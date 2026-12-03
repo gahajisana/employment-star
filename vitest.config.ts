@@ -1,6 +1,8 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 
+const testFiles = ["app/**/*.{test,spec}.{ts,tsx}", "scripts/**/*.test.mjs"];
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -15,11 +17,11 @@ export default defineConfig({
     globals: true,
     testTimeout: 15000,
     setupFiles: ["./app/test/setup.ts"],
-    include: ["app/**/*.{test,spec}.{ts,tsx}"],
+    include: testFiles,
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],
-      exclude: ["app/**/*.{test,spec}.{ts,tsx}", "app/test/**"],
+      exclude: [...testFiles, "app/test/**"],
     },
   },
 });

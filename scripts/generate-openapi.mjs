@@ -31,9 +31,7 @@ function requestBody(name, contract, mediaTypes = inputMediaTypes) {
   const schema = schemaRef(name, contract);
   return {
     required: true,
-    content: Object.fromEntries(
-      mediaTypes.map((media) => [media, { schema }]),
-    ),
+    content: Object.fromEntries(mediaTypes.map((media) => [media, { schema }])),
   };
 }
 

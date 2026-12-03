@@ -1,11 +1,27 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRoutesStub, useLocation, useNavigate } from "react-router";
+import {
+  createRoutesStub,
+  createStaticHandler,
+  Outlet,
+  useLocation,
+  useNavigate,
+  type LoaderFunction,
+} from "react-router";
 import { describe, expect, it } from "vitest";
 
 import { LanguageSwitcher } from "../i18n/language-switcher";
+import ComingSoon from "./coming-soon";
 import Home, { meta, shouldRevalidate as homeRevalidate } from "./home";
+import JobDetail, { loader as jobDetailLoader } from "./job-detail";
 import { shouldRevalidate } from "./lang-layout";
+
+// The test router doesn't infer required params from the matched pattern.
+const loadTestJob: LoaderFunction = ({ params, ...args }) =>
+  jobDetailLoader({
+    ...args,
+    params: { lang: params.lang!, jobId: params.jobId! },
+  });
 
 function LocationControls() {
   const location = useLocation();
@@ -40,19 +56,21 @@ function renderHome(
       Component: () => (
         <>
           <LanguageSwitcher />
-          <Home />
+          <Outlet />
           <LocationControls />
         </>
       ),
-    },
-    {
-      path: "/:lang/profile",
-      Component: () => (
-        <>
-          <h1>Profile page</h1>
-          <LocationControls />
-        </>
-      ),
+      children: [
+        {
+          index: true,
+          loader: () => ({ resume }),
+          shouldRevalidate: homeRevalidate,
+          Component: Home,
+        },
+        { path: "profile", Component: () => <h1>Profile page</h1> },
+        { path: "jobs", Component: ComingSoon },
+        { path: "jobs/:jobId", loader: loadTestJob, Component: JobDetail },
+      ],
     },
   ]);
   return render(<Stub initialEntries={[entry]} />);
@@ -66,8 +84,9 @@ const employersRegion = () =>
   screen.getByRole("region", {
     name: /Featured employers|Perusahaan unggulan/,
   });
-const cards = (region: HTMLElement) =>
-  within(region)
+const jobCards = () => within(jobsRegion()).getAllByRole("link");
+const employerCards = () =>
+  within(employersRegion())
     .getAllByRole("button")
     .filter((element) => element.hasAttribute("tabindex"));
 const location = () => screen.getByTestId("location").textContent;
@@ -90,8 +109,8 @@ describe("Home (P01)", () => {
     ]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
-    expect(cards(jobsRegion())).toHaveLength(10);
-    expect(cards(employersRegion())).toHaveLength(4);
+    expect(jobCards()).toHaveLength(10);
+    expect(employerCards()).toHaveLength(4);
     expect(screen.getByRole("status")).toHaveTextContent("24 jobs found");
     expect(screen.queryByLabelText("Province")).toBeNull();
     await openFilter("Location");
@@ -108,12 +127,12 @@ describe("Home (P01)", () => {
     await userEvent.click(
       within(jobsRegion()).getByRole("button", { name: "Load more" }),
     );
-    expect(cards(jobsRegion())).toHaveLength(20);
+    expect(jobCards()).toHaveLength(20);
     expect(location()).toContain("page=2");
     await userEvent.click(
       within(jobsRegion()).getByRole("button", { name: "Load more" }),
     );
-    expect(cards(jobsRegion())).toHaveLength(24);
+    expect(jobCards()).toHaveLength(24);
     expect(
       within(jobsRegion()).queryByRole("button", { name: "Load more" }),
     ).toBeNull();
@@ -128,8 +147,8 @@ describe("Home (P01)", () => {
     await userEvent.click(
       within(employersRegion()).getByRole("button", { name: "View all" }),
     );
-    expect(cards(employersRegion())).toHaveLength(8);
-    expect(cards(jobsRegion())).toHaveLength(20);
+    expect(employerCards()).toHaveLength(8);
+    expect(jobCards()).toHaveLength(20);
     expect(location()).toContain("page=2");
     expect(location()).toContain("employerPage=2");
   });
@@ -140,7 +159,7 @@ describe("Home (P01)", () => {
     await userEvent.click(
       within(jobsRegion()).getByRole("button", { name: "View all" }),
     );
-    expect(cards(jobsRegion())).toHaveLength(24);
+    expect(jobCards()).toHaveLength(24);
     expect(location()).toContain("page=3");
   });
 
@@ -149,8 +168,8 @@ describe("Home (P01)", () => {
     const input = await screen.findByLabelText("Search jobs or companies");
     await userEvent.type(input, "  Telkom  {Enter}");
     expect(screen.getByRole("status")).toHaveTextContent("3 jobs found");
-    expect(cards(jobsRegion())).toHaveLength(3);
-    expect(cards(employersRegion())).toHaveLength(1);
+    expect(jobCards()).toHaveLength(3);
+    expect(employerCards()).toHaveLength(1);
     expect(input).not.toBeInTheDocument();
     expect(screen.getByLabelText("Search jobs or companies")).toHaveValue(
       "Telkom",
@@ -182,7 +201,7 @@ describe("Home (P01)", () => {
     );
     expect(screen.getByLabelText("Search jobs or companies")).toHaveValue("");
     expect(screen.getByRole("status")).toHaveTextContent("24 jobs found");
-    expect(cards(jobsRegion())).toHaveLength(10);
+    expect(jobCards()).toHaveLength(10);
     expect(location()).toBe("/en");
   });
 
@@ -196,9 +215,7 @@ describe("Home (P01)", () => {
     await userEvent.click(await screen.findByTitle("Jakarta Selatan"));
     expect(location()).toContain("city=Jakarta+Selatan");
     expect(
-      cards(jobsRegion()).every((card) =>
-        card.textContent?.includes("Jakarta Selatan"),
-      ),
+      jobCards().every((card) => card.textContent?.includes("Jakarta Selatan")),
     ).toBe(true);
     await userEvent.click(screen.getByLabelText("Province"));
     await userEvent.click(await screen.findByTitle("Jawa Barat"));
@@ -233,9 +250,7 @@ describe("Home (P01)", () => {
     await userEvent.click(screen.getByLabelText("Job language"));
     await userEvent.click(await screen.findByTitle("English"));
     expect(screen.getByRole("status")).toHaveTextContent("1 job found");
-    expect(cards(jobsRegion())[0]).toHaveAccessibleName(
-      "Pengembang Backend Junior",
-    );
+    expect(jobCards()[0]).toHaveAccessibleName("Pengembang Backend Junior");
     expect(location()).toContain("education=S1");
     expect(location()).toContain("workType=hybrid");
     expect(location()).toContain("language=en");
@@ -295,7 +310,7 @@ describe("Home (P01)", () => {
     await userEvent.click(
       within(jobsRegion()).getByRole("button", { name: "Clear all" }),
     );
-    expect(cards(jobsRegion())).toHaveLength(10);
+    expect(jobCards()).toHaveLength(10);
     expect(screen.getByLabelText("Search jobs or companies")).toHaveValue("");
     await openFilter("Location");
     expect(screen.getByLabelText("City")).toBeDisabled();
@@ -375,56 +390,105 @@ describe("Home (P01)", () => {
     renderHome("/en?page=2");
     await userEvent.click(await screen.findByLabelText("Sort by"));
     await userEvent.click(await screen.findByTitle("Highest salary"));
-    expect(cards(jobsRegion())).toHaveLength(10);
-    expect(cards(jobsRegion())[0]).toHaveAccessibleName(
-      "Analis Keamanan Informasi",
-    );
+    expect(jobCards()).toHaveLength(10);
+    expect(jobCards()[0]).toHaveAccessibleName("Analis Keamanan Informasi");
     expect(location()).toContain("sort=highestSalary");
     expect(location()).not.toContain("page=");
   });
 
-  it("opens job/company previews for guests without a login wall or fake application", async () => {
+  it("takes guests to the selected featured job without a login wall or fake application", async () => {
+    renderHome();
+    const title = "Analis Data Junior";
+    const link = await screen.findByRole("link", { name: title });
+    expect(link).toHaveAttribute("href", "/en/jobs/bca-data");
+    await userEvent.click(link);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: title }),
+    ).toBeVisible();
+    expect(location()).toBe("/en/jobs/bca-data");
+    expect(
+      screen.getByRole("heading", { name: "PT. Bank Central Asia Verified" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Responsibilities" }),
+    ).toBeVisible();
+    expect(screen.getByText(/Mengolah data operasional/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Apply now" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save job" })).toBeDisabled();
+    expect(screen.queryByText("Please log in")).toBeNull();
+  });
+
+  it("preserves the home search through similar jobs and the language switch", async () => {
+    renderHome("/en?q=Telkom");
+    await userEvent.click(
+      await screen.findByRole("link", { name: "Pengembang Frontend Junior" }),
+    );
+    const similar = await screen.findByRole("region", { name: "Similar jobs" });
+    const links = within(similar).getAllByRole("link");
+    expect(links).toHaveLength(3);
+    expect(
+      within(similar).queryByRole("link", {
+        name: "Pengembang Frontend Junior",
+      }),
+    ).toBeNull();
+    const title = links[0].getAttribute("aria-label")!;
+    await userEvent.click(links[0]);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: title }),
+    ).toBeVisible();
+    expect(location()).toMatch(/^\/en\/jobs\/.+\?q=Telkom$/);
+    await userEvent.click(
+      screen.getByRole("link", { name: "Bahasa Indonesia" }),
+    );
+    const back = await screen.findByRole("link", {
+      name: "Kembali ke lowongan",
+    });
+    expect(
+      screen.getByRole("heading", { level: 1, name: title }),
+    ).toBeVisible();
+    expect(back).toHaveAttribute("href", "/id?q=Telkom#home-jobs");
+    await userEvent.click(back);
+    expect(
+      await screen.findByLabelText("Cari lowongan atau perusahaan"),
+    ).toHaveValue("Telkom");
+    expect(jobCards()).toHaveLength(3);
+  });
+
+  it("keeps employer previews and links their openings to job details", async () => {
     renderHome();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Analis Data Junior" }),
+      await screen.findByRole("button", { name: "PT. Bank Central Asia" }),
     );
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Front-end preview")).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("heading", { name: "Responsibilities" }),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("button", { name: "Apply now" }),
-    ).toBeDisabled();
-    expect(screen.queryByText("Please log in")).toBeNull();
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "PT. Bank Central Asia" }),
-    );
+    expect(within(dialog).getByText("Front-end preview")).toBeVisible();
     expect(
       within(dialog).getByRole("heading", { name: "PT. Bank Central Asia" }),
-    ).toBeInTheDocument();
+    ).toBeVisible();
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Staf Layanan Nasabah" }),
+      within(dialog).getByRole("link", { name: "Staf Layanan Nasabah" }),
     );
     expect(
-      within(dialog).getByRole("heading", { name: "Staf Layanan Nasabah" }),
-    ).toBeInTheDocument();
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Staf Layanan Nasabah",
+      }),
+    ).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("opens cards with the keyboard and presents undisclosed salary as negotiable", async () => {
     renderHome("/id");
-    const card = await screen.findByRole("button", {
+    const card = await screen.findByRole("link", {
       name: "Penulis Konten Pendidikan",
     });
     card.focus();
     await userEvent.keyboard("{Enter}");
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByText("Dapat dinegosiasikan"),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByText("Tidak dipersyaratkan"),
-    ).toBeInTheDocument();
+    const job = await screen.findByRole("article", {
+      name: "Penulis Konten Pendidikan",
+    });
+    expect(within(job).getByText("Dapat dinegosiasikan")).toBeInTheDocument();
+    expect(within(job).getByText(/Tidak dipersyaratkan/)).toBeInTheDocument();
+    expect(location()).toBe("/id/jobs/ruangguru-content");
   });
 
   it("routes CV editing to the existing localized profile", async () => {
@@ -520,6 +584,54 @@ describe("Home session views", () => {
     await userEvent.click(screen.getByRole("button", { name: "Clear all" }));
     expect(await screen.findByRole("progressbar")).toBeInTheDocument();
     expect(location()).toBe("/en");
+  });
+
+  it("opens a signed-in recommendation using the matching demo record", async () => {
+    renderHome("/en", "member@example.com");
+    await userEvent.click(
+      await screen.findByRole("link", { name: /Frontend Developer/ }),
+    );
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Frontend Developer",
+      }),
+    ).toBeVisible();
+    expect(location()).toBe("/en/jobs/2");
+    expect(
+      screen.getByRole("heading", { name: "PT Awan Kode Nusantara" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "This sample listing does not have a job description yet.",
+      ),
+    ).toBeVisible();
+  });
+});
+
+describe("Job routes", () => {
+  it("keeps the jobs listing as Coming Soon", async () => {
+    renderHome("/en/jobs");
+    expect(await screen.findByRole("heading", { name: "Jobs" })).toBeVisible();
+    expect(screen.getByText("Coming soon")).toBeVisible();
+  });
+
+  it("shows a localized 404 with a way back to home jobs for an unknown ID", async () => {
+    const path = "/id/jobs/unknown";
+    const handler = createStaticHandler([
+      { path: "/:lang/jobs/:jobId", loader: loadTestJob },
+    ]);
+    expect(
+      await handler.query(new Request(`https://example.test${path}`)),
+    ).toHaveProperty("statusCode", 404);
+
+    renderHome(path);
+    expect(
+      await screen.findByRole("heading", { name: "Lowongan tidak ditemukan" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Kembali ke lowongan" }),
+    ).toHaveAttribute("href", "/id#home-jobs");
   });
 });
 
