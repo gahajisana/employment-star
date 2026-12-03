@@ -165,8 +165,7 @@ jobs:
           PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: |
           if [ -n "$PREVIEW_URL" ]; then
-            curl --fail --silent --show-error --retry 5 --retry-delay 2 "$PREVIEW_URL/api/docs" > /dev/null
-            node scripts/smoke-api-docs.mjs "$PREVIEW_URL"
+            node scripts/smoke-api-docs.mjs "$PREVIEW_URL" --wait-for-rollout
           else
             echo "No workers.dev preview URL found; skipping API docs smoke test."
           fi
@@ -221,4 +220,4 @@ jobs:
           fi
           echo "Checking $url"
           curl --fail --silent --show-error --retry 5 --retry-delay 2 "$url" > /dev/null
-          node scripts/smoke-api-docs.mjs "$url"
+          node scripts/smoke-api-docs.mjs "$url" --wait-for-rollout

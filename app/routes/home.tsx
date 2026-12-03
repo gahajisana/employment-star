@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import { Star } from "../components/site-header";
 import { DEMO_COURSES, DEMO_JOBS, type DemoJob } from "../data/home-demo";
@@ -12,6 +12,7 @@ import {
   useLang,
   useT,
 } from "../i18n";
+import { HOME_JOBS_ID, jobDetailLink } from "../jobs/links";
 import { useSessionEmail } from "../lib/auth/use-session-email";
 import {
   APPLY_THRESHOLD,
@@ -108,6 +109,7 @@ function JobList({
 }) {
   const t = useT();
   const lang = useLang();
+  const { search } = useLocation();
   const { salary, posted } = useFormat();
   return (
     <ul className={`m-0 list-none overflow-hidden p-0 ${card}`}>
@@ -117,7 +119,7 @@ function JobList({
           className="border-0 border-b border-solid border-[#F1F2F4] last:border-b-0"
         >
           <Link
-            to={`/${lang}/jobs/${job.id}`}
+            to={jobDetailLink(lang, job.id, search)}
             className="group grid grid-cols-[48px_1fr] items-center gap-x-4 gap-y-3 px-5 py-5 text-[#1F2937] no-underline hover:bg-[#FFF6F5] md:grid-cols-[48px_1fr_auto] md:px-7"
           >
             <span
@@ -506,7 +508,10 @@ function MemberDashboard() {
         </ol>
       </section>
 
-      <section className={`${container} pt-16`}>
+      <section
+        id={HOME_JOBS_ID}
+        className={`${container} scroll-mt-28 pt-16 lg:scroll-mt-20`}
+      >
         <SectionHeading
           title={t("recommendedJobs")}
           to={`${base}/recommendations`}
