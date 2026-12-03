@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 export function loader() {
   const submitMethods =
     import.meta.env.DEV && String(env.EMAIL_PROVIDER) === "console"
-      ? ["get", "post"]
+      ? ["get", "post", "put"]
       : [];
 
   return new Response(
