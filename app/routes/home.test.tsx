@@ -11,9 +11,9 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { LanguageSwitcher } from "../i18n/language-switcher";
-import ComingSoon from "./coming-soon";
 import Home, { meta } from "./home";
 import JobDetail, { loader as jobDetailLoader } from "./job-detail";
+import Jobs from "./jobs";
 import { shouldRevalidate } from "./lang-layout";
 
 // The test router doesn't infer required params from the matched pattern.
@@ -55,7 +55,7 @@ function renderHome(entry = "/en", email: string | null = null) {
       children: [
         { index: true, Component: Home },
         { path: "profile", Component: () => <h1>Profile page</h1> },
-        { path: "jobs", Component: ComingSoon },
+        { path: "jobs", Component: Jobs },
         { path: "jobs/:jobId", loader: loadTestJob, Component: JobDetail },
       ],
     },
@@ -433,12 +433,17 @@ describe("Home (P01)", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: title }),
     ).toBeVisible();
-    expect(back).toHaveAttribute("href", "/id?q=Telkom#home-jobs");
+    expect(back).toHaveAttribute("href", "/id/jobs?q=Telkom");
     await userEvent.click(back);
+    const jobsListing = await screen.findByRole("region", {
+      name: "Lowongan",
+    });
     expect(
-      await screen.findByLabelText("Cari lowongan atau perusahaan"),
+      within(jobsListing).getByRole("textbox", {
+        name: "Cari lowongan atau perusahaan",
+      }),
     ).toHaveValue("Telkom");
-    expect(jobCards()).toHaveLength(3);
+    expect(within(jobsListing).getByText(/lowongan ditemukan/)).toBeVisible();
   });
 
   it("keeps employer previews and links their openings to job details", async () => {
@@ -597,10 +602,16 @@ describe("Home session views", () => {
 });
 
 describe("Job routes", () => {
-  it("keeps the jobs listing as Coming Soon", async () => {
+  it("shows the jobs listing with apply links to details", async () => {
     renderHome("/en/jobs");
-    expect(await screen.findByRole("heading", { name: "Jobs" })).toBeVisible();
-    expect(screen.getByText("Coming soon")).toBeVisible();
+    const region = await screen.findByRole("region", { name: "Jobs" });
+    expect(within(region).getByText(/24 jobs found/)).toBeVisible();
+    const apply = within(region).getAllByRole("link", { name: "Apply now" });
+    expect(apply.length).toBeGreaterThan(0);
+    expect(apply[0]).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^\/en\/jobs\/.+/),
+    );
   });
 
   it("shows a localized 404 with a way back to home jobs for an unknown ID", async () => {
@@ -618,7 +629,7 @@ describe("Job routes", () => {
     ).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Kembali ke lowongan" }),
-    ).toHaveAttribute("href", "/id#home-jobs");
+    ).toHaveAttribute("href", "/id/jobs");
   });
 });
 

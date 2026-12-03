@@ -12,10 +12,10 @@ export default [
     index("routes/home.tsx"),
     route("login", "routes/login.tsx"),
     route("profile", "routes/profile.tsx"),
+    route("jobs", "routes/jobs.tsx"),
     route("jobs/:jobId", "routes/job-detail.tsx"),
     // shortcut: one "coming soon" page per menu item until each feature is built.
     ...[
-      "jobs",
       "companies",
       "classes",
       "cv-editor",

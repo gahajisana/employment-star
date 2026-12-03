@@ -594,6 +594,8 @@ export const en = {
     "This sample listing does not have a job description yet.",
   companiesShouldNeverChargeYouAFeeToApplyForAJob:
     "Companies should never charge you a fee to apply for a job.",
+  oldest: "Oldest",
+  countPages: "{count} pages",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1197,4 +1199,6 @@ export const id: Record<MessageKey, string> = {
     "Contoh lowongan ini belum memiliki deskripsi pekerjaan.",
   companiesShouldNeverChargeYouAFeeToApplyForAJob:
     "Perusahaan tidak boleh meminta biaya untuk melamar pekerjaan.",
+  oldest: "Terlama",
+  countPages: "{count} halaman",
 };

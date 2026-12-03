@@ -579,3 +579,5 @@
 578,Job not found,Lowongan tidak ditemukan,Job detail page,,,,,,,,,,,,,,,,
 579,This sample listing does not have a job description yet.,Contoh lowongan ini belum memiliki deskripsi pekerjaan.,Job detail placeholder,,,,,,,,,,,,,,,,
 580,Companies should never charge you a fee to apply for a job.,Perusahaan tidak boleh meminta biaya untuk melamar pekerjaan.,Job detail safety notice,,,,,,,,,,,,,,,,
+581,Oldest,Terlama,Jobs sort,,,,,,,,,,,,,,,,
+582,{count} pages,{count} halaman,Jobs pagination,,,,,,,,,,,,,,,,

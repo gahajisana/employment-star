@@ -15,7 +15,7 @@ import { data, Link, useLoaderData, useLocation } from "react-router";
 import { DEFAULT_LANG, isLang, translate, useLang, useT } from "../i18n";
 import { formatPosted, formatSalary } from "../home/search";
 import { getDemoJobDetail, type JobSummary } from "../jobs/demo.server";
-import { HOME_JOBS_ID, jobDetailLink } from "../jobs/links";
+import { jobDetailLink } from "../jobs/links";
 import type { Route } from "./+types/job-detail";
 
 export function loader({ params }: Route.LoaderArgs) {
@@ -115,7 +115,7 @@ export default function JobDetail() {
   const { search } = useLocation();
   const backLink = (
     <Link
-      to={{ pathname: `/${lang}`, search, hash: `#${HOME_JOBS_ID}` }}
+      to={{ pathname: `/${lang}/jobs`, search }}
       className="inline-flex items-center gap-2 text-sm font-bold text-[#4B5563] no-underline hover:text-[#1F2937] hover:underline"
     >
       <ArrowLeftOutlined aria-hidden />
