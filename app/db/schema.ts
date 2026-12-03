@@ -1,4 +1,10 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
@@ -46,6 +52,39 @@ export const sessions = sqliteTable(
   (table) => [index("sessions_user_id_idx").on(table.userId)],
 );
 
+export const resumes = sqliteTable("resumes", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  jobIntention: text("job_intention"),
+  version: integer("version").notNull().default(0),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export const resumeVersions = sqliteTable(
+  "resume_versions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    content: text("content").notNull(),
+    completeness: integer("completeness").notNull(),
+    change: text("change").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("resume_versions_user_number_uq").on(
+      table.userId,
+      table.number,
+    ),
+  ],
+);
+
 export type UserRecord = typeof users.$inferSelect;
 export type OtpChallengeRecord = typeof otpChallenges.$inferSelect;
 export type SessionRecord = typeof sessions.$inferSelect;
+export type ResumeRecord = typeof resumes.$inferSelect;
+export type ResumeVersionRecord = typeof resumeVersions.$inferSelect;

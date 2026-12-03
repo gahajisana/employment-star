@@ -40,9 +40,12 @@ the OpenAPI 3.1 document at `/api/docs/openapi.json`. `npm run dev` and
 contracts. Cloudflare Workers serves the spec and Swagger assets from the same
 deployment as the app.
 
+The Résumé group covers the online CV, its versions and the apply check; it
+uses the same session cookie as Auth.
+
 Run `npm run docs:watch` alongside the dev server to regenerate the spec when
 contract files change, then reload the docs page. Generation fails if the spec's
-paths don't match the `/api/auth/` routes registered in `app/routes.ts`.
+paths don't match the `/api/auth/` and `/api/resume/` routes registered in `app/routes.ts`.
 
 The deployed UI is read-only. Local "Try it out" is enabled when `.dev.vars`
 sets `EMAIL_PROVIDER=console`; run `npm run db:migrate:local` before exercising

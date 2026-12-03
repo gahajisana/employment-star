@@ -49,7 +49,9 @@ export function validateBasicInfo(
   const required: FieldError = { key: "thisFieldIsRequired" };
 
   // Phones auto-type ’ (e.g. Ma’ruf); store the plain apostrophe.
-  const fullName = text(raw.fullName).replace(/[‘’]/g, "'");
+  const fullName = text(raw.fullName)
+    .replace(/[‘’]/g, "'")
+    .replace(/\s+/g, " ");
   if (!fullName) errors.fullName = required;
   else if (fullName.length < NAME_MIN || fullName.length > NAME_MAX)
     errors.fullName = {

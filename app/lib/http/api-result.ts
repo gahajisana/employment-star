@@ -6,6 +6,10 @@ export const API_ERROR_CODES = {
   OTP_EXPIRED: "OTP_EXPIRED",
   OTP_INVALID: "OTP_INVALID",
   OTP_TOO_MANY_ATTEMPTS: "OTP_TOO_MANY_ATTEMPTS",
+  UNAUTHORIZED: "UNAUTHORIZED",
+  VALIDATION_FAILED: "VALIDATION_FAILED",
+  NOT_FOUND: "NOT_FOUND",
+  VERSION_CONFLICT: "VERSION_CONFLICT",
   METHOD_NOT_ALLOWED: "METHOD_NOT_ALLOWED",
   INTERNAL_ERROR: "INTERNAL_ERROR",
 } as const;
@@ -13,7 +17,8 @@ export const API_ERROR_CODES = {
 export type ApiErrorCode =
   (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES];
 
-export type ApiErrorStatus = 400 | 401 | 403 | 404 | 405 | 429 | 500 | 502;
+export type ApiErrorStatus =
+  400 | 401 | 403 | 404 | 405 | 409 | 429 | 500 | 502;
 
 export type ApiSuccess<TData = Record<never, never>> = { ok: true } & TData;
 
