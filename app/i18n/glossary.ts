@@ -620,6 +620,30 @@ export const en = {
   currentVersion: "Current version",
   oldest: "Oldest",
   countPages: "{count} pages",
+  offSite: "Off-site",
+  businessProficiency: "Business proficiency",
+  diplomaLevelNotSpecified: "Diploma (level not specified)",
+  postingDateNotAvailable: "Posting date not available",
+  onlyListingsWithConfirmedMonthlyPayAreIncludedInMonthlySalaryComparisons:
+    "Only listings with confirmed monthly pay are included in monthly salary comparisons.",
+  noListingsHaveConfirmedMonthlyPayYet:
+    "No listings have confirmed monthly pay yet.",
+  couldNotLoadJobs: "Could not load jobs.",
+  couldNotLoadThisJob: "Could not load this job.",
+  applicationsAreNotAvailableHereYet:
+    "Applications are not available here yet.",
+  vacancyStatusNotConfirmed: "Vacancy status not confirmed.",
+  requiredLanguages: "Required languages",
+  countYear: "{count} year",
+  countYears: "{count} years",
+  minMaxYears: "{min}–{max} years",
+  numberOfOpenings: "Number of openings",
+  removeFilter: "Remove {filter}",
+  activeFilters: "Active filters",
+  moreFilters: "More filters",
+  highestMonthlySalary: "Highest monthly salary",
+  usesListedAmountsWithoutAssumingAPayPeriodKnownHourlyAndYearlyPayAreExcluded:
+    "Uses listed amounts without assuming a pay period. Known hourly and yearly pay are excluded.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1250,4 +1274,27 @@ export const id: Record<MessageKey, string> = {
   currentVersion: "Versi saat ini",
   oldest: "Terlama",
   countPages: "{count} halaman",
+  offSite: "Di luar kantor",
+  businessProficiency: "Tingkat bisnis",
+  diplomaLevelNotSpecified: "Diploma (jenjang tidak disebutkan)",
+  postingDateNotAvailable: "Tanggal tayang tidak tersedia",
+  onlyListingsWithConfirmedMonthlyPayAreIncludedInMonthlySalaryComparisons:
+    "Perbandingan gaji bulanan hanya mencakup lowongan dengan gaji bulanan yang telah dikonfirmasi.",
+  noListingsHaveConfirmedMonthlyPayYet:
+    "Belum ada lowongan dengan gaji bulanan yang telah dikonfirmasi.",
+  couldNotLoadJobs: "Lowongan gagal dimuat.",
+  couldNotLoadThisJob: "Lowongan ini gagal dimuat.",
+  applicationsAreNotAvailableHereYet: "Lamaran belum dapat diajukan di sini.",
+  vacancyStatusNotConfirmed: "Status lowongan belum dikonfirmasi.",
+  requiredLanguages: "Bahasa yang dipersyaratkan",
+  countYear: "{count} tahun",
+  countYears: "{count} tahun",
+  minMaxYears: "{min}–{max} tahun",
+  numberOfOpenings: "Jumlah posisi",
+  removeFilter: "Hapus {filter}",
+  activeFilters: "Filter aktif",
+  moreFilters: "Filter lainnya",
+  highestMonthlySalary: "Gaji bulanan tertinggi",
+  usesListedAmountsWithoutAssumingAPayPeriodKnownHourlyAndYearlyPayAreExcluded:
+    "Menggunakan nominal yang tercantum tanpa mengasumsikan periode gaji. Gaji per jam dan per tahun yang sudah diketahui tidak disertakan.",
 };

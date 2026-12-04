@@ -7,6 +7,8 @@ export default [
   route("api/auth/verify", "routes/api/auth/verify.ts"),
   route("api/auth/logout", "routes/api/auth/logout.ts"),
   route("api/auth/session", "routes/api/auth/session.ts"),
+  route("api/jobs", "routes/api/jobs/index.ts"),
+  route("api/jobs/:jobId", "routes/api/jobs/detail.ts"),
   route("api/resume", "routes/api/resume/index.ts"),
   route("api/resume/job-intention", "routes/api/resume/job-intention.ts"),
   route("api/resume/apply-check", "routes/api/resume/apply-check.ts"),

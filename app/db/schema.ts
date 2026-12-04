@@ -1,10 +1,21 @@
+import { sql } from "drizzle-orm";
 import {
+  check,
   index,
   integer,
   sqliteTable,
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+
+import {
+  JOB_STATUSES,
+  JOB_TYPES,
+  SALARY_PERIODS,
+  WORK_TYPES,
+  type EducationLevel,
+  type LanguageRequirement,
+} from "../jobs/types";
 
 export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
@@ -79,6 +90,82 @@ export const resumeVersions = sqliteTable(
     uniqueIndex("resume_versions_user_number_uq").on(
       table.userId,
       table.number,
+    ),
+  ],
+);
+
+export const companies = sqliteTable("companies", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  industry: text("industry").notNull(),
+  size: text("size"),
+  province: text("province").notNull(),
+  city: text("city").notNull(),
+  // Storage-neutral object key, shared by bundled assets and a future R2 bucket.
+  logoKey: text("logo_key"),
+  descriptionId: text("description_id"),
+  descriptionEn: text("description_en"),
+  websiteUrl: text("website_url"),
+  sourceUrl: text("source_url").notNull(),
+  collectedOn: text("collected_on").notNull(),
+  collector: text("collector").notNull(),
+});
+
+export const jobs = sqliteTable(
+  "jobs",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    titleId: text("title_id").notNull(),
+    titleEn: text("title_en"),
+    responsibilitiesId: text("responsibilities_id").notNull(),
+    responsibilitiesEn: text("responsibilities_en"),
+    requirementsId: text("requirements_id").notNull(),
+    requirementsEn: text("requirements_en"),
+    province: text("province").notNull(),
+    city: text("city").notNull(),
+    workAddress: text("work_address"),
+    jobType: text("job_type", { enum: JOB_TYPES }).notNull(),
+    workType: text("work_type", { enum: WORK_TYPES }).notNull(),
+    // Typed arrays retain alternative degrees and each language's proficiency.
+    educationLevels: text("education_levels", { mode: "json" })
+      .$type<EducationLevel[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    languageRequirements: text("language_requirements", { mode: "json" })
+      .$type<LanguageRequirement[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    experienceMinYears: integer("experience_min_years"),
+    experienceMaxYears: integer("experience_max_years"),
+    headcount: integer("headcount"),
+    salaryMin: integer("salary_min_idr"),
+    salaryMax: integer("salary_max_idr"),
+    salaryPeriod: text("salary_period", { enum: SALARY_PERIODS }),
+    postedAt: text("posted_at"), // ISO date (YYYY-MM-DD), distinct from collectedOn.
+    status: text("status", { enum: JOB_STATUSES }),
+    sourceUrl: text("source_url").notNull(),
+    collectedOn: text("collected_on").notNull(),
+    collector: text("collector").notNull(),
+  },
+  (table) => [
+    index("jobs_company_idx").on(table.companyId),
+    index("jobs_region_idx").on(table.province, table.city),
+    index("jobs_type_idx").on(table.jobType),
+    index("jobs_posted_idx").on(table.postedAt, table.collectedOn, table.id),
+    check(
+      "jobs_salary_bounds",
+      sql`(${table.salaryMin} IS NULL OR ${table.salaryMin} > 0)
+        AND (${table.salaryMax} IS NULL OR ${table.salaryMax} > 0)
+        AND (${table.salaryMin} IS NULL OR ${table.salaryMax} IS NULL OR ${table.salaryMin} <= ${table.salaryMax})`,
+    ),
+    check(
+      "jobs_experience_bounds",
+      sql`(${table.experienceMinYears} IS NULL AND ${table.experienceMaxYears} IS NULL)
+        OR (${table.experienceMinYears} IS NOT NULL AND ${table.experienceMaxYears} IS NOT NULL
+          AND ${table.experienceMinYears} >= 0 AND ${table.experienceMinYears} <= ${table.experienceMaxYears})`,
     ),
   ],
 );

@@ -1,53 +1,81 @@
 import { describe, expect, it } from "vitest";
 
-import { DEMO_JOBS } from "../home/demo";
 import {
-  browseJobs,
   DEFAULT_JOBS_FILTERS,
-  listIndustries,
   readFilters,
+  salaryError,
   writeFilters,
 } from "./browse";
 
 describe("readFilters", () => {
   it("returns defaults for an empty query", () => {
-    expect(readFilters(new URLSearchParams())).toEqual(DEFAULT_JOBS_FILTERS);
+    expect(readFilters(new URLSearchParams())).toEqual({
+      filters: DEFAULT_JOBS_FILTERS,
+      errors: {},
+    });
   });
 
   it("reads valid filter values from the URL", () => {
-    const filters = readFilters(
+    const { filters, errors } = readFilters(
       new URLSearchParams(
-        "q=React&industry=Perbankan&province=DKI+Jakarta&city=Jakarta+Pusat&jobType=internship&language=en&salaryRange=from5to10&sort=highestSalary&page=3",
+        "q=++React++&industry=Perbankan&province=DKI+Jakarta&city=Jakarta+Pusat&jobType=internship&jobType=fullTime&jobType=internship&education=S1&workType=offSite&language=en&salaryRange=from5to10&sort=highestSalary&page=3&size=5",
       ),
     );
+    expect(errors).toEqual({});
     expect(filters).toEqual({
       keyword: "React",
       industry: "Perbankan",
       province: "DKI Jakarta",
       city: "Jakarta Pusat",
-      jobType: "internship",
+      jobTypes: ["internship", "fullTime"],
+      education: "bachelorSDegree",
+      workType: "offSite",
       language: "en",
       salaryRange: "from5to10",
+      salaryMin: null,
+      salaryMax: null,
       sort: "highestSalary",
       page: 3,
+      size: 5,
     });
   });
 
-  it("falls back to defaults for invalid or stale values", () => {
-    const filters = readFilters(
+  it("describes invalid values and gives the UI a safe fallback", () => {
+    const { filters, errors } = readFilters(
       new URLSearchParams(
-        "industry=Nowhere&province=Atlantis&city=Jakarta+Pusat&jobType=ceo&language=fr&salaryRange=millionaire&sort=random&page=-2",
+        "city=Jakarta+Pusat&jobType=ceo&workType=anywhere&language=fr&education=unknown&salaryRange=millionaire&sort=random&page=-2&size=51",
       ),
     );
     expect(filters).toEqual(DEFAULT_JOBS_FILTERS);
+    expect(errors).toEqual({
+      city: "REQUIRES_PROVINCE",
+      jobType: "INVALID_OPTION",
+      workType: "INVALID_OPTION",
+      language: "INVALID_OPTION",
+      education: "INVALID_OPTION",
+      salaryRange: "INVALID_OPTION",
+      sort: "INVALID_OPTION",
+      page: "INVALID_NUMBER",
+      size: "INVALID_NUMBER",
+    });
   });
 
-  it("drops a city that does not belong to the selected province", () => {
-    const filters = readFilters(
-      new URLSearchParams("province=Bali&city=Jakarta+Pusat"),
+  it("limits keywords, rejects reversed salary bounds, and prefers explicit bounds", () => {
+    const { filters, errors } = readFilters(
+      new URLSearchParams({
+        q: "a".repeat(51),
+        salaryMin: "10",
+        salaryMax: "0",
+        salaryRange: "from5to10",
+      }),
     );
-    expect(filters.province).toBe("Bali");
-    expect(filters.city).toBe("");
+    expect(errors).toEqual({ salaryMax: "INVALID_RANGE", q: "TOO_LONG" });
+    expect(filters).toMatchObject({
+      keyword: "a".repeat(50),
+      salaryRange: "",
+      salaryMin: null,
+      salaryMax: null,
+    });
   });
 });
 
@@ -64,15 +92,37 @@ describe("writeFilters", () => {
     expect(params.get("industry")).toBeNull();
   });
 
-  it("round-trips through readFilters", () => {
+  it("round-trips a listed salary preset without turning it into monthly bounds", () => {
+    const filters = {
+      ...DEFAULT_JOBS_FILTERS,
+      salaryRange: "above20" as const,
+      sort: "highestListedSalary" as const,
+    };
+    const params = writeFilters(filters);
+    expect(params.toString()).toBe(
+      "salaryRange=above20&sort=highestListedSalary",
+    );
+    expect(readFilters(params)).toEqual({ filters, errors: {} });
+  });
+
+  it("round-trips explicit bounds and repeated job types", () => {
     const filters = {
       ...DEFAULT_JOBS_FILTERS,
       province: "DKI Jakarta",
       city: "Jakarta Selatan",
+      jobTypes: ["internship", "contract"] as const,
+      salaryMin: 0,
+      salaryMax: 8_000_000,
       sort: "oldest" as const,
       page: 2,
     };
-    expect(readFilters(writeFilters(filters))).toEqual(filters);
+    const params = writeFilters(
+      { ...filters, jobTypes: [...filters.jobTypes] },
+      new URLSearchParams("salaryRange=from5to10"),
+    );
+    expect(params.get("salaryRange")).toBeNull();
+    expect(params.getAll("jobType")).toEqual(filters.jobTypes);
+    expect(readFilters(params)).toEqual({ filters, errors: {} });
   });
 
   it("keeps unrelated query parameters", () => {
@@ -84,100 +134,17 @@ describe("writeFilters", () => {
   });
 });
 
-describe("listIndustries", () => {
-  it("returns unique industries in employer order", () => {
-    const industries = listIndustries();
-    expect(industries.length).toBeGreaterThan(3);
-    expect(new Set(industries).size).toBe(industries.length);
-    expect(industries).toContain("Perbankan");
-    expect(industries).toContain("E-commerce");
-  });
-});
-
-describe("browseJobs", () => {
-  it("returns all jobs with default filters, newest first", () => {
-    const jobs = browseJobs(DEMO_JOBS, DEFAULT_JOBS_FILTERS);
-    expect(jobs).toHaveLength(DEMO_JOBS.length);
-    expect(jobs[0].postedDaysAgo).toBe(0);
-    expect(jobs[0].id).toBe("telkom-frontend");
-  });
-
-  it("sorts oldest first and by highest salary", () => {
-    const oldest = browseJobs(DEMO_JOBS, {
-      ...DEFAULT_JOBS_FILTERS,
-      sort: "oldest",
-    });
-    expect(oldest[0].postedDaysAgo).toBe(23);
-
-    const richest = browseJobs(DEMO_JOBS, {
-      ...DEFAULT_JOBS_FILTERS,
-      sort: "highestSalary",
-    });
-    expect(richest[0].salaryMax).toBe(
-      Math.max(...DEMO_JOBS.map((job) => job.salaryMax ?? 0)),
+describe("salaryError", () => {
+  it("rejects negative or fractional salaries and a reversed bound", () => {
+    expect(salaryError({ salaryMin: -1, salaryMax: null })).toBe(
+      "salaryValuesMustBeZeroOrMore",
     );
-  });
-
-  it("filters by keyword across title, company, and skills", () => {
-    const jobs = browseJobs(DEMO_JOBS, {
-      ...DEFAULT_JOBS_FILTERS,
-      keyword: "react",
-    });
-    expect(jobs.length).toBeGreaterThan(0);
-    expect(
-      jobs.every((job) =>
-        [job.title, job.companyName, ...job.skills]
-          .join(" ")
-          .toLowerCase()
-          .includes("react"),
-      ),
-    ).toBe(true);
-  });
-
-  it("filters by industry and province/city", () => {
-    const banking = browseJobs(DEMO_JOBS, {
-      ...DEFAULT_JOBS_FILTERS,
-      industry: "Perbankan",
-    });
-    expect(banking.length).toBeGreaterThan(0);
-    expect(
-      banking.every((job) => job.companyName === "PT. Bank Central Asia"),
-    ).toBe(true);
-
-    const surabaya = browseJobs(DEMO_JOBS, {
-      ...DEFAULT_JOBS_FILTERS,
-      province: "Jawa Timur",
-      city: "Kota Surabaya",
-    });
-    expect(surabaya.length).toBe(1);
-    expect(surabaya[0].id).toBe("gojek-operations");
-  });
-
-  it("filters by job type and language", () => {
-    const internships = browseJobs(DEMO_JOBS, {
-      ...DEFAULT_JOBS_FILTERS,
-      jobType: "internship",
-    });
-    expect(internships.every((job) => job.jobType === "internship")).toBe(true);
-
-    const english = browseJobs(DEMO_JOBS, {
-      ...DEFAULT_JOBS_FILTERS,
-      language: "en",
-    });
-    expect(english.every((job) => job.languages.includes("en"))).toBe(true);
-  });
-
-  it("filters by salary range and skips undisclosed salaries", () => {
-    const jobs = browseJobs(DEMO_JOBS, {
-      ...DEFAULT_JOBS_FILTERS,
-      salaryRange: "from5to10",
-    });
-    expect(jobs.length).toBeGreaterThan(0);
-    for (const job of jobs) {
-      expect(job.salaryMin).not.toBeNull();
-      const min = job.salaryMin!;
-      const max = job.salaryMax ?? min;
-      expect(max >= 5_000_000 && min <= 10_000_000).toBe(true);
-    }
+    expect(salaryError({ salaryMin: null, salaryMax: 1.5 })).toBe(
+      "salaryValuesMustBeZeroOrMore",
+    );
+    expect(salaryError({ salaryMin: 2, salaryMax: 1 })).toBe(
+      "minimumSalaryCannotBeHigherThanMaximumSalary",
+    );
+    expect(salaryError({ salaryMin: 0, salaryMax: null })).toBeUndefined();
   });
 });

@@ -1,51 +1,55 @@
-import { REGIONS, isCityOf } from "../data/regions";
 import {
-  DEMO_EMPLOYERS,
+  EDUCATION_LEVELS,
+  JOB_LANGUAGES,
   JOB_TYPES,
-  type DemoJob,
+  WORK_TYPES,
+  type EducationLevel,
+  type JobLanguage,
   type JobType,
-} from "../home/demo";
-import { formatPosted, formatSalary, KEYWORD_MAX } from "../home/search";
-import type { Lang } from "../i18n";
+  type WorkType,
+} from "./types";
 
-export { formatPosted, formatSalary, KEYWORD_MAX };
+export const KEYWORD_MAX = 50;
+export const JOBS_PAGE_SIZE = 10;
+export const MAX_JOBS_PAGE_SIZE = 50;
+export const SALARY_STEP = 500_000;
 
-export const JOBS_PAGE_SIZE = 8;
-
-// Single-select salary buckets for the mockup's "Salary Range" dropdown.
-export const SALARY_RANGES = [
-  "under5",
-  "from5to10",
-  "from10to15",
-  "from15to20",
-  "above20",
+export const SORTS = [
+  "newest",
+  "oldest",
+  "highestSalary",
+  "highestListedSalary",
 ] as const;
-export type SalaryRangeId = (typeof SALARY_RANGES)[number];
-
-const SALARY_BOUNDS: Record<
-  SalaryRangeId,
-  { min: number | null; max: number | null }
-> = {
-  under5: { min: null, max: 5_000_000 },
-  from5to10: { min: 5_000_000, max: 10_000_000 },
-  from10to15: { min: 10_000_000, max: 15_000_000 },
-  from15to20: { min: 15_000_000, max: 20_000_000 },
-  above20: { min: 20_000_000, max: null },
-};
-
-export const SORTS = ["newest", "oldest", "highestSalary"] as const;
 export type JobsSort = (typeof SORTS)[number];
 
-export interface JobsFilters {
+export type SalaryBounds = {
+  salaryMin: number | null;
+  salaryMax: number | null;
+};
+
+export const SALARY_RANGES = {
+  under5: { salaryMin: null, salaryMax: 5_000_000 },
+  from5to10: { salaryMin: 5_000_000, salaryMax: 10_000_000 },
+  from10to15: { salaryMin: 10_000_000, salaryMax: 15_000_000 },
+  from15to20: { salaryMin: 15_000_000, salaryMax: 20_000_000 },
+  above20: { salaryMin: 20_000_000, salaryMax: null },
+} satisfies Record<string, SalaryBounds>;
+export type SalaryRangeId = keyof typeof SALARY_RANGES;
+export const SALARY_RANGE_IDS = Object.keys(SALARY_RANGES) as SalaryRangeId[];
+
+export interface JobsFilters extends SalaryBounds {
   keyword: string;
   industry: string;
   province: string;
   city: string;
-  jobType: JobType | "";
-  language: Lang | "";
+  education: EducationLevel | "";
+  jobTypes: JobType[];
+  workType: WorkType | "";
+  language: JobLanguage | "";
   salaryRange: SalaryRangeId | "";
   sort: JobsSort;
   page: number;
+  size: number;
 }
 
 export const DEFAULT_JOBS_FILTERS: JobsFilters = {
@@ -53,64 +57,114 @@ export const DEFAULT_JOBS_FILTERS: JobsFilters = {
   industry: "",
   province: "",
   city: "",
-  jobType: "",
+  education: "",
+  jobTypes: [],
+  workType: "",
   language: "",
   salaryRange: "",
+  salaryMin: null,
+  salaryMax: null,
   sort: "newest",
   page: 1,
+  size: JOBS_PAGE_SIZE,
 };
 
-function option<T extends string>(
-  value: string | null,
-  choices: readonly T[],
-): T | "" {
-  return choices.includes(value as T) ? (value as T) : "";
+const educationAliases = new Map<string, EducationLevel>([
+  ["SMA", "highSchool"],
+  ["D3", "diploma"],
+  ["D4", "appliedBachelorSDegree"],
+  ["S1", "bachelorSDegree"],
+  ["S2", "masterSDegree"],
+]);
+
+export function salaryError({ salaryMin, salaryMax }: SalaryBounds) {
+  if (
+    [salaryMin, salaryMax].some(
+      (value) => value !== null && (!Number.isSafeInteger(value) || value < 0),
+    )
+  )
+    return "salaryValuesMustBeZeroOrMore";
+  if (salaryMin !== null && salaryMax !== null && salaryMin > salaryMax)
+    return "minimumSalaryCannotBeHigherThanMaximumSalary";
 }
 
-/** Industries in the same order as the demo employers, deduplicated. */
-export function listIndustries(): string[] {
-  return [...new Set(DEMO_EMPLOYERS.map((employer) => employer.industry))];
-}
+/** Resource routes reject errors, while the page can still open a stale URL. */
+export function readFilters(params: URLSearchParams): {
+  filters: JobsFilters;
+  errors: Record<string, string>;
+} {
+  const errors: Record<string, string> = {};
+  const text = (key: string, limit = 150) => {
+    const value = (params.get(key) ?? "").trim();
+    if (value.length > limit) errors[key] = "TOO_LONG";
+    return value.slice(0, limit);
+  };
+  const option = <T extends string>(
+    key: string,
+    raw: string,
+    choices: readonly T[],
+  ): T | "" => {
+    if (choices.includes(raw as T)) return raw as T;
+    if (raw) errors[key] = "INVALID_OPTION";
+    return "";
+  };
+  const number = (key: string, min: number, max = Number.MAX_SAFE_INTEGER) => {
+    const raw = params.get(key)?.trim();
+    if (!raw) return null;
+    const value = Number(raw);
+    if (
+      /^\d+$/.test(raw) &&
+      Number.isSafeInteger(value) &&
+      value >= min &&
+      value <= max
+    )
+      return value;
+    errors[key] = "INVALID_NUMBER";
+    return null;
+  };
 
-function page(value: string | null): number {
-  if (value === null || !/^\d+$/.test(value)) return 1;
-  const number = Number(value);
-  return Number.isSafeInteger(number) ? Math.max(1, number) : 1;
-}
-
-/** Invalid/stale URL values fall back to the unfiltered defaults. */
-export function readFilters(params: URLSearchParams): JobsFilters {
-  const rawProvince = params.get("province") ?? "";
-  const province = Object.hasOwn(REGIONS, rawProvince) ? rawProvince : "";
-  const rawCity = params.get("city") ?? "";
-  const city = province && isCityOf(province, rawCity) ? rawCity : "";
+  const province = text("province");
+  const city = text("city");
+  if (city && !province) errors.city = "REQUIRES_PROVINCE";
+  const education = text("education");
+  const jobTypes = params
+    .getAll("jobType")
+    .map((raw) => option("jobType", raw.trim(), JOB_TYPES))
+    .filter((value) => value !== "");
+  let salaryMin = number("salaryMin", 0);
+  let salaryMax = number("salaryMax", 0);
+  // Explicit bounds keep their existing confirmed-monthly meaning.
+  const salaryRange =
+    params.has("salaryMin") || params.has("salaryMax")
+      ? ""
+      : option("salaryRange", text("salaryRange"), SALARY_RANGE_IDS);
+  if (salaryError({ salaryMin, salaryMax })) {
+    errors.salaryMax = "INVALID_RANGE";
+    salaryMin = salaryMax = null;
+  }
 
   return {
-    keyword: (params.get("q") ?? "").trim().slice(0, KEYWORD_MAX),
-    industry: listIndustries().includes(params.get("industry") ?? "")
-      ? params.get("industry")!
-      : "",
-    province,
-    city,
-    jobType: option(params.get("jobType"), JOB_TYPES),
-    language: option(params.get("language"), ["en", "id"] as const),
-    salaryRange: option(params.get("salaryRange"), SALARY_RANGES),
-    sort: option(params.get("sort"), SORTS) || "newest",
-    page: page(params.get("page")),
+    filters: {
+      keyword: text("q", KEYWORD_MAX),
+      industry: text("industry"),
+      province,
+      city: province ? city : "",
+      education:
+        educationAliases.get(education) ??
+        option("education", education, EDUCATION_LEVELS),
+      jobTypes: [...new Set(jobTypes)],
+      workType: option("workType", text("workType"), WORK_TYPES),
+      language: option("language", text("language"), JOB_LANGUAGES),
+      salaryRange,
+      salaryMin,
+      salaryMax,
+      sort: option("sort", text("sort"), SORTS) || "newest",
+      page: number("page", 1) ?? 1,
+      size: number("size", 1, MAX_JOBS_PAGE_SIZE) ?? JOBS_PAGE_SIZE,
+    },
+    errors,
   };
 }
-
-const FILTER_PARAMS = [
-  "q",
-  "industry",
-  "province",
-  "city",
-  "jobType",
-  "language",
-  "salaryRange",
-  "sort",
-  "page",
-] as const;
 
 /** Keep unrelated query parameters, including shared-link campaign tags. */
 export function writeFilters(
@@ -118,71 +172,29 @@ export function writeFilters(
   current = new URLSearchParams(),
 ): URLSearchParams {
   const params = new URLSearchParams(current);
-  FILTER_PARAMS.forEach((key) => params.delete(key));
-  const put = (key: string, value: string | number) => {
-    if (value !== "") params.set(key, String(value));
+  const values = {
+    q: filters.keyword.trim().slice(0, KEYWORD_MAX),
+    industry: filters.industry,
+    province: filters.province,
+    city: filters.province ? filters.city : "",
+    education: filters.education,
+    workType: filters.workType,
+    language: filters.language,
+    salaryRange:
+      filters.salaryMin === null && filters.salaryMax === null
+        ? filters.salaryRange
+        : null,
+    salaryMin: filters.salaryMin,
+    salaryMax: filters.salaryMax,
+    sort: filters.sort !== "newest" ? filters.sort : null,
+    page: filters.page > 1 ? filters.page : null,
+    size: filters.size !== JOBS_PAGE_SIZE ? filters.size : null,
   };
-
-  put("q", filters.keyword.trim().slice(0, KEYWORD_MAX));
-  put("industry", filters.industry);
-  put("province", filters.province);
-  put("city", filters.city);
-  put("jobType", filters.jobType);
-  put("language", filters.language);
-  put("salaryRange", filters.salaryRange);
-  if (filters.sort !== "newest") put("sort", filters.sort);
-  if (filters.page > 1) put("page", filters.page);
+  for (const [key, value] of Object.entries(values)) {
+    params.delete(key);
+    if (value !== "" && value !== null) params.set(key, String(value));
+  }
+  params.delete("jobType");
+  filters.jobTypes.forEach((value) => params.append("jobType", value));
   return params;
-}
-
-const industryOf = (job: DemoJob) =>
-  DEMO_EMPLOYERS.find((employer) => employer.id === job.employerId)?.industry ??
-  "";
-
-export function browseJobs(
-  jobs: readonly DemoJob[],
-  filters: JobsFilters,
-): DemoJob[] {
-  const keyword = filters.keyword.toLowerCase();
-  const bounds = filters.salaryRange
-    ? SALARY_BOUNDS[filters.salaryRange]
-    : null;
-
-  return jobs
-    .filter((job) => {
-      const searchable = [job.title, job.companyName, ...job.skills]
-        .join(" ")
-        .toLowerCase();
-      if (keyword && !searchable.includes(keyword)) return false;
-      if (filters.industry && industryOf(job) !== filters.industry)
-        return false;
-      if (filters.province && job.province !== filters.province) return false;
-      if (filters.city && job.city !== filters.city) return false;
-      if (filters.jobType && job.jobType !== filters.jobType) return false;
-      if (filters.language && !job.languages.includes(filters.language))
-        return false;
-
-      if (bounds) {
-        const min = job.salaryMin ?? job.salaryMax;
-        const max = job.salaryMax ?? job.salaryMin;
-        // Undisclosed salaries cannot be assumed to match a numeric range.
-        if (min === null || max === null) return false;
-        if (bounds.min !== null && max < bounds.min) return false;
-        if (bounds.max !== null && min > bounds.max) return false;
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      if (filters.sort === "highestSalary") {
-        const difference =
-          (b.salaryMax ?? b.salaryMin ?? -1) -
-          (a.salaryMax ?? a.salaryMin ?? -1);
-        if (difference) return difference;
-      }
-      const posted =
-        filters.sort === "oldest"
-          ? b.postedDaysAgo - a.postedDaysAgo
-          : a.postedDaysAgo - b.postedDaysAgo;
-      return posted || a.id.localeCompare(b.id);
-    });
 }
