@@ -50,8 +50,7 @@ export default function LangLayout() {
           colorPrimary: "#2563EB",
           borderRadius: 6,
           fontSize: 15,
-          fontFamily:
-            '"Inter", ui-sans-serif, system-ui, sans-serif',
+          fontFamily: '"Inter", ui-sans-serif, system-ui, sans-serif',
         },
       }}
     >
