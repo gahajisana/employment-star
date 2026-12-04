@@ -618,6 +618,8 @@ export const en = {
   title: "Title",
   certificateName: "Certificate name",
   currentVersion: "Current version",
+  oldest: "Oldest",
+  countPages: "{count} pages",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1246,4 +1248,6 @@ export const id: Record<MessageKey, string> = {
   title: "Judul",
   certificateName: "Nama sertifikat",
   currentVersion: "Versi saat ini",
+  oldest: "Terlama",
+  countPages: "{count} halaman",
 };
