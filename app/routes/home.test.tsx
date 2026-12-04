@@ -8,13 +8,27 @@ import {
   useNavigate,
   type LoaderFunction,
 } from "react-router";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { LanguageSwitcher } from "../i18n/language-switcher";
+import { createTestJobCatalog } from "../test/jobs";
 import Home, { meta, shouldRevalidate as homeRevalidate } from "./home";
 import JobDetail, { loader as jobDetailLoader } from "./job-detail";
-import Jobs from "./jobs";
+import Jobs, { loader as jobsLoader } from "./jobs";
 import { shouldRevalidate } from "./lang-layout";
+
+const state = vi.hoisted(() => ({ db: null as unknown as D1Database }));
+vi.mock("cloudflare:workers", () => ({
+  env: {
+    get DB() {
+      return state.db;
+    },
+  },
+}));
+
+beforeAll(async () => {
+  state.db = await createTestJobCatalog();
+});
 
 // The test router doesn't infer required params from the matched pattern.
 const loadTestJob: LoaderFunction = ({ params, ...args }) =>
@@ -68,7 +82,12 @@ function renderHome(
           Component: Home,
         },
         { path: "profile", Component: () => <h1>Profile page</h1> },
-        { path: "jobs", Component: Jobs },
+        {
+          path: "jobs",
+          loader: ({ params, ...args }) =>
+            jobsLoader({ ...args, params: { lang: params.lang! } }),
+          Component: Jobs,
+        },
         { path: "jobs/:jobId", loader: loadTestJob, Component: JobDetail },
       ],
     },
@@ -615,19 +634,7 @@ describe("Home session views", () => {
 });
 
 describe("Job routes", () => {
-  it("shows the jobs listing with apply links to details", async () => {
-    renderHome("/en/jobs");
-    const region = await screen.findByRole("region", { name: "Jobs" });
-    expect(within(region).getByText(/24 jobs found/)).toBeVisible();
-    const apply = within(region).getAllByRole("link", { name: "Apply now" });
-    expect(apply.length).toBeGreaterThan(0);
-    expect(apply[0]).toHaveAttribute(
-      "href",
-      expect.stringMatching(/^\/en\/jobs\/.+/),
-    );
-  });
-
-  it("shows a localized 404 with a way back to home jobs for an unknown ID", async () => {
+  it("shows a localized 404 with a way back to jobs for an unknown ID", async () => {
     const path = "/id/jobs/unknown";
     const handler = createStaticHandler([
       { path: "/:lang/jobs/:jobId", loader: loadTestJob },

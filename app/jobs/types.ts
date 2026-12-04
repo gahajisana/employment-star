@@ -1,0 +1,43 @@
+export const JOB_TYPES = [
+  "fullTime",
+  "partTime",
+  "internship",
+  "contract",
+] as const;
+export type JobType = (typeof JOB_TYPES)[number];
+
+export const WORK_TYPES = ["onSite", "hybrid", "remote", "offSite"] as const;
+export type WorkType = (typeof WORK_TYPES)[number];
+
+export const EDUCATION_LEVELS = [
+  "highSchool",
+  "vocationalHighSchool",
+  "generalDiploma",
+  "diploma",
+  "appliedBachelorSDegree",
+  "bachelorSDegree",
+  "masterSDegree",
+  "doctorate",
+] as const;
+export type EducationLevel = (typeof EDUCATION_LEVELS)[number];
+
+export const JOB_LANGUAGES = ["id", "en"] as const;
+export type JobLanguage = (typeof JOB_LANGUAGES)[number];
+
+export const LANGUAGE_LEVELS = [
+  "basic",
+  "conversational",
+  "businessProficiency",
+  "fluent",
+  "native",
+] as const;
+export type LanguageLevel = (typeof LANGUAGE_LEVELS)[number];
+export type LanguageRequirement = {
+  language: JobLanguage;
+  level: LanguageLevel | null;
+};
+
+export const SALARY_PERIODS = ["month", "year", "hour"] as const;
+export type SalaryPeriod = (typeof SALARY_PERIODS)[number];
+
+export const JOB_STATUSES = ["open", "closed"] as const;

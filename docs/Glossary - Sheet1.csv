@@ -604,3 +604,23 @@
 603,Current version,Versi saat ini,proofread: Najma,,,,,,,,,,,,,,,
 604,Oldest,Terlama,Jobs sort,,,,,,,,,,,,,,,,
 605,{count} pages,{count} halaman,Jobs pagination,,,,,,,,,,,,,,,,
+606,Off-site,Di luar kantor,Work mode
+607,Business proficiency,Tingkat bisnis,Language proficiency
+608,Diploma (level not specified),Diploma (jenjang tidak disebutkan),Education level
+609,Posting date not available,Tanggal tayang tidak tersedia,Jobs date
+610,Only listings with confirmed monthly pay are included in monthly salary comparisons.,Perbandingan gaji bulanan hanya mencakup lowongan dengan gaji bulanan yang telah dikonfirmasi.,Jobs filter help
+611,No listings have confirmed monthly pay yet.,Belum ada lowongan dengan gaji bulanan yang telah dikonfirmasi.,Jobs filter help
+612,Could not load jobs.,Lowongan gagal dimuat.,Jobs error
+613,Could not load this job.,Lowongan ini gagal dimuat.,Job detail error
+614,Applications are not available here yet.,Lamaran belum dapat diajukan di sini.,Job detail notice
+615,Vacancy status not confirmed.,Status lowongan belum dikonfirmasi.,Job detail notice
+616,Required languages,Bahasa yang dipersyaratkan,Job detail label
+617,{count} year,{count} tahun,Job experience
+618,{count} years,{count} tahun,Job experience
+619,{min}–{max} years,{min}–{max} tahun,Job experience
+620,Number of openings,Jumlah posisi,Job detail label
+621,Remove {filter},Hapus {filter},Jobs filter chip
+622,Active filters,Filter aktif,Jobs filter chips
+623,More filters,Filter lainnya,Jobs filters
+624,Highest monthly salary,Gaji bulanan tertinggi,Jobs sort
+625,Uses listed amounts without assuming a pay period. Known hourly and yearly pay are excluded.,Menggunakan nominal yang tercantum tanpa mengasumsikan periode gaji. Gaji per jam dan per tahun yang sudah diketahui tidak disertakan.,Jobs filter help

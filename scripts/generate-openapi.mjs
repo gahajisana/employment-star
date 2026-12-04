@@ -7,6 +7,21 @@ import SwaggerParser from "@apidevtools/swagger-parser";
 import swaggerUiPath from "swagger-ui-dist/absolute-path.js";
 
 import {
+  JOBS_PAGE_SIZE,
+  KEYWORD_MAX,
+  MAX_JOBS_PAGE_SIZE,
+  SALARY_RANGE_IDS,
+  SALARY_RANGES,
+  SORTS,
+} from "../app/jobs/browse.ts";
+import { jobsContracts } from "../app/jobs/jobs.contracts.ts";
+import {
+  EDUCATION_LEVELS,
+  JOB_LANGUAGES,
+  JOB_TYPES,
+  WORK_TYPES,
+} from "../app/jobs/types.ts";
+import {
   authContracts,
   SESSION_COOKIE_NAME,
 } from "../app/lib/auth/auth.contracts.ts";
@@ -116,6 +131,114 @@ const numberParam = {
   schema: { type: "integer", minimum: 1 },
 };
 
+function query(name, schema, description) {
+  return { name, in: "query", schema, description };
+}
+
+const monthlySalaryParam = {
+  type: "integer",
+  minimum: 0,
+  maximum: Number.MAX_SAFE_INTEGER,
+};
+const salaryRangeDescription = SALARY_RANGE_IDS.map((id) => {
+  const { salaryMin, salaryMax } = SALARY_RANGES[id];
+  return `${id}: ${salaryMin ?? "no minimum"} to ${salaryMax ?? "no maximum"}`;
+}).join("; ");
+const filterParams = [
+  query(
+    "q",
+    { type: "string", maxLength: KEYWORD_MAX },
+    "Search titles, companies, and requirements.",
+  ),
+  query("industry", { type: "string" }, "Industry from the response facets."),
+  query("province", { type: "string" }, "Province from the response facets."),
+  query("city", { type: "string" }, "Exact city name; requires a province."),
+  query(
+    "education",
+    { type: "string", enum: [...EDUCATION_LEVELS] },
+    "One accepted education level.",
+  ),
+  {
+    ...query(
+      "jobType",
+      { type: "array", items: { type: "string", enum: [...JOB_TYPES] } },
+      "Repeat to match any of the selected job types.",
+    ),
+    style: "form",
+    explode: true,
+  },
+  query("workType", { type: "string", enum: [...WORK_TYPES] }, "Work mode."),
+  query(
+    "language",
+    { type: "string", enum: [...JOB_LANGUAGES] },
+    "A language required by the job, independent of the page locale.",
+  ),
+  query(
+    "salaryRange",
+    { type: "string", enum: SALARY_RANGE_IDS },
+    "Inclusive overlap with listed IDR amounts for monthly or unspecified pay periods. " +
+      "Undisclosed pay is excluded. Ignored if salaryMin or salaryMax is supplied. " +
+      salaryRangeDescription +
+      ".",
+  ),
+  query(
+    "salaryMin",
+    monthlySalaryParam,
+    "Lower IDR bound. Only confirmed monthly salaries are compared.",
+  ),
+  query(
+    "salaryMax",
+    monthlySalaryParam,
+    "Upper IDR bound; must not be below salaryMin.",
+  ),
+  query(
+    "sort",
+    { type: "string", enum: [...SORTS], default: "newest" },
+    "highestSalary ranks confirmed monthly salaries first. highestListedSalary ranks listed IDR amounts for monthly or unspecified pay periods first.",
+  ),
+  query(
+    "page",
+    { type: "integer", minimum: 1, default: 1 },
+    "Requested page (clamped to the last page).",
+  ),
+  query(
+    "size",
+    {
+      type: "integer",
+      minimum: 1,
+      maximum: MAX_JOBS_PAGE_SIZE,
+      default: JOBS_PAGE_SIZE,
+    },
+    "Results per page.",
+  ),
+];
+
+function jobsOperation(operationId, summary, contract, parameters) {
+  const descriptions = {
+    200: "Success.",
+    400: "Invalid filters.",
+    404: "Job not found.",
+  };
+  return {
+    tags: ["Jobs"],
+    operationId,
+    summary,
+    parameters,
+    responses: Object.fromEntries(
+      Object.entries(contract.responses)
+        .filter(([status]) => status !== "405")
+        .map(([status, schema]) => [
+          status,
+          jsonResponse(
+            descriptions[status],
+            `${operationId}Result${status}`,
+            schema,
+          ),
+        ]),
+    ),
+  };
+}
+
 const spec = {
   openapi: "3.1.0",
   info: {
@@ -128,6 +251,7 @@ const spec = {
   tags: [
     { name: "Auth", description: "Email sign-in and browser sessions." },
     { name: "Résumé", description: "Online CV, versions and the apply check." },
+    { name: "Jobs", description: "Public job browsing and job details." },
   ],
   paths: {
     "/api/auth/send-code": {
@@ -235,6 +359,29 @@ const spec = {
         },
       },
     },
+    "/api/jobs": {
+      get: jobsOperation(
+        "listJobs",
+        "Browse and search jobs",
+        jobsContracts.list,
+        filterParams,
+      ),
+    },
+    "/api/jobs/{jobId}": {
+      get: jobsOperation(
+        "getJobDetail",
+        "Get a job and related jobs",
+        jobsContracts.detail,
+        [
+          {
+            name: "jobId",
+            in: "path",
+            required: true,
+            schema: { type: "string", minLength: 1, maxLength: 100 },
+          },
+        ],
+      ),
+    },
     "/api/resume": {
       get: resumeOperation(
         "getResume",
@@ -318,7 +465,7 @@ function apiPaths(routes, parent = "") {
         ? `${parent.replace(/\/$/, "")}/${path}`
         : parent;
     return [
-      ...(path && /^\/api\/(auth|resume)(\/|$)/.test(fullPath)
+      ...(path && /^\/api\/(auth|resume|jobs)(\/|$)/.test(fullPath)
         ? [fullPath.replace(/:(\w+)/g, "{$1}")]
         : []),
       ...apiPaths(children ?? [], fullPath),
@@ -329,7 +476,7 @@ function apiPaths(routes, parent = "") {
 assert.deepEqual(
   Object.keys(spec.paths).sort(),
   apiPaths(routeConfig).sort(),
-  "OpenAPI paths must match the /api/auth/ and /api/resume/ routes in app/routes.ts",
+  "OpenAPI paths must match the auth, résumé, and jobs API routes in app/routes.ts",
 );
 
 // Validation dereferences its input in place. Keep the published spec's refs.
