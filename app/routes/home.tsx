@@ -1,5 +1,8 @@
+import { ArrowRightOutlined } from "@ant-design/icons";
+import { useState, type CSSProperties } from "react";
 import { Link, useLocation } from "react-router";
 
+import { toneFor } from "../components/tones";
 import { Star } from "../components/site-header";
 import { DEMO_COURSES, DEMO_JOBS, type DemoJob } from "../data/home-demo";
 import { HomePage } from "../home/home-page";
@@ -38,10 +41,10 @@ export function meta({ params }: Route.MetaArgs) {
 
 const LANGUAGES = { en: "english", id: "indonesian" } as const;
 
-const container = "mx-auto w-full max-w-[1240px] px-5";
-const card = "rounded-[20px] bg-white";
+const container = "page-wrap px-gutter";
+const card = "rounded-2xl border border-solid border-[#E8ECF2] bg-white";
 const darkButton =
-  "rounded-full bg-[#1F2937] px-5 py-2.5 text-center text-sm font-bold text-white no-underline hover:bg-black";
+  "rounded-full bg-brand px-5 py-2.5 text-center text-sm font-semibold text-white no-underline hover:bg-brand-dark";
 
 const monogram = (name: string) => name.replace(/^PT\s+/, "")[0];
 
@@ -62,13 +65,13 @@ function SectionHeading({ title, to }: { title: string; to?: string }) {
   const t = useT();
   return (
     <div className="mb-6 flex items-end justify-between gap-4">
-      <h2 className="m-0 text-2xl leading-tight font-extrabold tracking-tight md:text-[28px]">
+      <h2 className="m-0 text-2xl leading-tight font-bold tracking-[-0.02em] md:text-[30px]">
         {title}
       </h2>
       {to && (
         <Link
           to={to}
-          className="flex-none rounded-full border border-solid border-[#D1D5DB] px-4 py-2 text-sm font-bold text-[#1F2937] no-underline hover:border-[#1F2937]"
+          className="flex-none rounded-full border border-solid border-[#D6DEEA] bg-white px-5 py-2 text-sm font-bold text-ink no-underline hover:border-brand hover:text-brand"
         >
           {t("viewAll")}
         </Link>
@@ -120,16 +123,16 @@ function JobList({
         >
           <Link
             to={jobDetailLink(lang, job.id, search)}
-            className="group grid grid-cols-[48px_1fr] items-center gap-x-4 gap-y-3 px-5 py-5 text-[#1F2937] no-underline hover:bg-[#FFF6F5] md:grid-cols-[48px_1fr_auto] md:px-7"
+            className="group grid grid-cols-[48px_1fr] items-center gap-x-4 gap-y-3 px-5 py-5 text-ink no-underline transition-colors hover:bg-page md:grid-cols-[48px_1fr_auto] md:px-7"
           >
             <span
               aria-hidden
-              className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F4F5F7] text-lg font-extrabold text-[#6B7280] group-hover:bg-[#1F2937] group-hover:text-white"
+              className={`flex h-12 w-12 items-center justify-center rounded-lg text-lg font-bold transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 ${toneFor(job.company)}`}
             >
               {monogram(job.company)}
             </span>
             <span className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-[17px] font-extrabold group-hover:underline">
+              <span className="text-[17px] font-semibold group-hover:text-brand">
                 {job.title}
               </span>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#6B7280]">
@@ -150,7 +153,7 @@ function JobList({
             </span>
             <span className="col-start-2 flex flex-col md:col-start-auto md:items-end">
               <span
-                className={`text-lg font-extrabold tracking-tight tabular-nums ${
+                className={`text-lg font-semibold tracking-tight tabular-nums ${
                   job.salaryMin === null ? "text-[#6B7280]" : ""
                 }`}
               >
@@ -173,104 +176,28 @@ export default function Home() {
   const email = useSessionEmail();
   return email ? (
     <HomePage
-      title={t("welcomeBack")}
+      title={t("letSLandYourNextRole")}
       subtitle={t("jobsPickedFromYourResumeAndJobIntention")}
       dashboard={<MemberDashboard />}
     />
   ) : (
     <HomePage
-      title={t("findTheJobThatFitsYourNextStep")}
-      subtitle={t("employersAcrossIndonesiaAreHiringGraduatesAndInterns")}
-      heroPreview={<ProductPreview />}
+      title={t("yourNextCareerStep")}
+      titleAccent={t("startsHere")}
+      subtitle={t(
+        "openingsFromVerifiedEmployersWithSalariesClearlyListedBuildYourCvOnceThenApplyAndTrackEverythingInOnePlace",
+      )}
       intro={<HowItWorks />}
       outro={<GuestLoginCall />}
     />
   );
 }
 
-/**
- * Guest hero visual: the product loop in three real UI pieces (a matched job,
- * a résumé past 70%, an interview update) instead of decoration.
- */
-function ProductPreview() {
-  const t = useT();
-  const { salary, posted } = useFormat();
-  const job = DEMO_JOBS[0];
-  const invited = DEMO_JOBS[3];
-  const shadow = "shadow-[0_24px_48px_-24px_rgba(31,41,55,0.35)]";
-  return (
-    <div aria-hidden className="relative hidden h-[450px] xl:block">
-      <div
-        className={`absolute top-0 right-0 z-10 w-[260px] p-5 ${card} ${shadow}`}
-      >
-        <span className="text-xs font-bold text-[#6B7280]">
-          {t("applicationProgress")}
-        </span>
-        <div className="mt-2 text-sm font-extrabold">{invited.title}</div>
-        <div className="text-xs text-[#6B7280]">{invited.company}</div>
-        <span className="mt-3 inline-block rounded-full bg-[#ECFDF3] px-3 py-1 text-xs font-bold text-[#15803D]">
-          {t("interviewInvited")}
-        </span>
-      </div>
-
-      <div
-        className={`absolute top-[138px] left-0 z-20 w-[310px] p-6 ${card} ${shadow}`}
-      >
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-[#6B7280]">
-            {t("smartMatching")}
-          </span>
-          <span className="text-xs text-[#6B7280]">
-            {posted(job.postedDaysAgo)}
-          </span>
-        </div>
-        <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1F2937] text-lg font-extrabold text-white">
-            {monogram(job.company)}
-          </span>
-          <div>
-            <div className="font-extrabold">{job.title}</div>
-            <div className="text-sm text-[#6B7280]">{job.company}</div>
-          </div>
-        </div>
-        <div className="mt-4 text-xl font-extrabold tracking-tight tabular-nums">
-          {salary(job)}
-        </div>
-        <ul className="m-0 mt-4 flex list-none flex-col gap-1.5 border-0 border-t border-dashed border-[#E5E7EB] p-0 pt-4 text-sm">
-          {(["matchesYourSkills", "matchesYourPreferredCity"] as const).map(
-            (k) => (
-              <li key={k} className="flex items-center gap-2">
-                <Star className="h-4 w-4 text-[#15803D]" />
-                {t(k)}
-              </li>
-            ),
-          )}
-        </ul>
-      </div>
-
-      <div
-        className={`absolute right-0 bottom-0 z-30 w-[230px] p-5 ${card} ${shadow}`}
-      >
-        <div className="flex items-baseline justify-between">
-          <span className="text-xs font-bold text-[#6B7280]">
-            {t("resumeCompleteness")}
-          </span>
-          <span className="text-xl font-extrabold tabular-nums">72%</span>
-        </div>
-        <div className="relative mt-3 h-2 rounded-full bg-[#F1F2F4]">
-          <div className="absolute inset-y-0 left-0 w-[72%] rounded-full bg-[#15803D]" />
-          <div
-            className="absolute -top-1 -bottom-1 w-0.5 rounded bg-[#1F2937]"
-            style={{ left: `${APPLY_THRESHOLD}%` }}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
+/** Four steps on one line; hovering or clicking a step fills the line to it. */
 function HowItWorks() {
   const t = useT();
+  const lang = useLang();
+  const [active, setActive] = useState(0);
   const steps: { title: MessageKey; text: string }[] = [
     {
       title: "logInWithYourEmail",
@@ -282,6 +209,7 @@ function HowItWorks() {
         percent: APPLY_THRESHOLD,
       }),
     },
+    { title: "smartMatching", text: t("recommendedFromYourResume") },
     {
       title: "applyAndTrack",
       text: t("everyApplicationShowsUpInMessagesAndYourGrowthRecord"),
@@ -289,24 +217,67 @@ function HowItWorks() {
   ];
 
   return (
-    <section className="bg-[#1F2937] py-14 text-white">
-      <div className={container}>
-        <SectionHeading title={t("howItWorks")} />
-        <ol className="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
+    <section className={`${container} py-20`}>
+      <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
+        <div className="flex flex-col gap-3">
+          <span className="text-xs font-bold tracking-[0.14em] text-brand uppercase">
+            {t("howItWorks")}
+          </span>
+          <h2 className="m-0 font-[family-name:var(--font-display)] text-[clamp(28px,3vw,44px)] leading-[1.08] font-bold tracking-[-0.03em]">
+            {t("fourStepsToYourInterview")}
+          </h2>
+        </div>
+        <Link
+          to={`/${lang}/login`}
+          className="press inline-flex items-center gap-2 rounded-full bg-navy px-6 py-3 text-sm font-semibold text-white no-underline hover:bg-brand"
+        >
+          {t("getStarted")}
+          <ArrowRightOutlined aria-hidden className="text-xs" />
+        </Link>
+      </div>
+      <div className="relative">
+        {/* Track, then the filled part up to the chosen step (desktop only). */}
+        <span
+          aria-hidden
+          className="absolute top-[22px] right-[22px] left-[22px] hidden h-0.5 bg-[#E2E6EE] md:block"
+        />
+        <span
+          aria-hidden
+          className="absolute top-[22px] left-[22px] hidden h-0.5 bg-brand transition-[width] duration-500 ease-out md:block"
+          style={{
+            width: `calc((100% - 44px) * ${active / (steps.length - 1)})`,
+          }}
+        />
+        <ol className="relative m-0 grid list-none gap-8 p-0 sm:grid-cols-2 md:grid-cols-4">
           {steps.map(({ title, text }, i) => (
-            <li
-              key={title}
-              className="flex gap-4 rounded-[20px] border border-solid border-white/10 bg-white/[0.04] p-6"
-            >
-              <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-white text-base font-extrabold text-[#1F2937]">
-                {i + 1}
-              </span>
-              <span className="flex flex-col gap-1">
-                <span className="text-lg font-extrabold tracking-tight">
+            <li key={title}>
+              <button
+                type="button"
+                aria-pressed={i === active}
+                onClick={() => setActive(i)}
+                onMouseEnter={() => setActive(i)}
+                className="flex cursor-pointer flex-col items-start gap-3 border-0 bg-transparent p-0 text-left font-[inherit] text-ink"
+              >
+                <span
+                  className={`grid h-11 w-11 place-items-center rounded-full border-2 border-solid text-sm font-bold transition-colors duration-300 ${
+                    i <= active
+                      ? "border-brand bg-brand text-white"
+                      : "border-[#D9DEE8] bg-white text-[#64748B]"
+                  }`}
+                >
+                  {i + 1}
+                </span>
+                <span
+                  className={`font-[family-name:var(--font-display)] text-xl font-bold ${
+                    i === active ? "text-ink" : "text-[#475569]"
+                  }`}
+                >
                   {t(title)}
                 </span>
-                <span className="text-sm text-white/70">{text}</span>
-              </span>
+                <span className="max-w-[30ch] text-sm leading-relaxed text-[#64748B]">
+                  {text}
+                </span>
+              </button>
             </li>
           ))}
         </ol>
@@ -319,22 +290,30 @@ function GuestLoginCall() {
   const t = useT();
   const lang = useLang();
   return (
-    <section className={`${container} pb-16`}>
-      <div className="relative flex flex-col items-start gap-5 overflow-hidden rounded-[20px] bg-[#1F2937] p-8 text-white md:flex-row md:items-center md:justify-between md:p-10">
-        <Star className="pointer-events-none absolute -right-12 -bottom-16 h-60 w-60 text-white/[0.06]" />
-        <div className="relative flex flex-col gap-2">
-          <h2 className="m-0 text-2xl font-extrabold tracking-tight md:text-[28px]">
-            {t("yourNextJobStartsHere")}
-          </h2>
-          <p className="m-0 text-white/80">
-            {t("newHereLoggingInWithYourEmailCreatesYourAccount")}
-          </p>
-        </div>
+    <section className={`${container} pb-24`}>
+      <div
+        className="flex flex-col items-center gap-4 rounded-3xl bg-navy px-8 py-16 text-center text-white"
+        style={{
+          backgroundImage:
+            "radial-gradient(rgba(96,140,255,0.35) 1.4px, transparent 1.6px)",
+          backgroundSize: "14px 14px",
+        }}
+      >
+        <img src="/logo.png" alt="" className="h-12 w-12" />
+        <h2 className="m-0 max-w-[24ch] font-[family-name:var(--font-display)] text-[clamp(28px,3vw,40px)] leading-[1.1] font-bold tracking-[-0.03em] text-balance">
+          {t("readyToTakeTheNextStep")}
+        </h2>
+        <p className="m-0 max-w-[48ch] text-[#C7D0E3]">
+          {t(
+            "signInWithYourEmailToSaveOpeningsCompleteYourCvAndTrackApplicationsYourAccountIsCreatedAutomatically",
+          )}
+        </p>
         <Link
           to={`/${lang}/login`}
-          className="relative rounded-full bg-[#E8392B] px-7 py-3 text-base font-bold text-white no-underline hover:bg-[#C2281B]"
+          className="press mt-2 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-[15px] font-bold text-navy no-underline hover:bg-brand-soft"
         >
           {t("logIn")}
+          <ArrowRightOutlined aria-hidden />
         </Link>
       </div>
     </section>
@@ -391,11 +370,11 @@ function MemberDashboard() {
             <div className="flex items-start justify-between gap-4">
               <div className="flex flex-col gap-1">
                 {stepLabel(1)}
-                <h2 className="m-0 text-xl font-extrabold tracking-tight">
+                <h2 className="m-0 text-xl font-semibold tracking-tight">
                   {t("completeYourResume")}
                 </h2>
               </div>
-              <span className="text-4xl font-extrabold tracking-tight tabular-nums">
+              <span className="text-4xl font-semibold tracking-tight tabular-nums">
                 {percent}%
               </span>
             </div>
@@ -413,7 +392,7 @@ function MemberDashboard() {
               />
               <div
                 aria-hidden
-                className="absolute -top-1 -bottom-1 w-0.5 rounded bg-[#1F2937]"
+                className="absolute -top-1 -bottom-1 w-0.5 rounded bg-navy"
                 style={{ left: `${APPLY_THRESHOLD}%` }}
               />
             </div>
@@ -429,10 +408,10 @@ function MemberDashboard() {
                     <li key={key}>
                       <Link
                         to={`${base}/cv-editor`}
-                        className="flex items-center gap-2 rounded-full border border-solid border-[#F3D9B1] bg-[#FFF7E6] px-3.5 py-1.5 text-sm font-semibold text-[#1F2937] no-underline hover:border-[#D97706]"
+                        className="flex items-center gap-2 rounded-md border border-solid border-[#F3D9B1] bg-[#FFF7E6] px-3.5 py-1.5 text-sm font-semibold text-ink no-underline hover:border-[#D97706]"
                       >
                         {t(key)}
-                        <span className="font-extrabold text-[#15803D]">
+                        <span className="font-bold text-[#15803D]">
                           +{weight}%
                         </span>
                       </Link>
@@ -448,7 +427,7 @@ function MemberDashboard() {
           >
             <div className="flex flex-col gap-1">
               {stepLabel(2)}
-              <h2 className="m-0 text-xl font-extrabold tracking-tight">
+              <h2 className="m-0 text-xl font-semibold tracking-tight">
                 {t("applyToJobs")}
               </h2>
             </div>
@@ -457,7 +436,7 @@ function MemberDashboard() {
                 {t("applyNow")}
               </Link>
             ) : (
-              <span className="flex items-center gap-2 rounded-xl bg-[#F4F5F7] px-3.5 py-3 text-sm font-semibold text-[#4B5563]">
+              <span className="flex items-center gap-2 rounded-xl bg-page px-3.5 py-3 text-sm font-semibold text-[#4B5563]">
                 <Lock className="h-4 w-4 flex-none" />
                 {t("unlocksAtPercent", { percent: APPLY_THRESHOLD })}
               </span>
@@ -466,9 +445,7 @@ function MemberDashboard() {
               to={`${base}/applications`}
               className="mt-auto flex flex-col gap-0.5 text-sm no-underline"
             >
-              <span className="font-bold text-[#1F2937]">
-                {t("myApplications")}
-              </span>
+              <span className="font-bold text-ink">{t("myApplications")}</span>
               <span className="text-[#6B7280]">{t("noApplicationsYet")}</span>
             </Link>
           </li>
@@ -478,7 +455,7 @@ function MemberDashboard() {
           >
             <div className="flex flex-col gap-1">
               {stepLabel(3)}
-              <h2 className="m-0 text-xl font-extrabold tracking-tight">
+              <h2 className="m-0 text-xl font-semibold tracking-tight">
                 {t("trackYourProgress")}
               </h2>
             </div>
@@ -498,7 +475,7 @@ function MemberDashboard() {
                     to={base + path}
                     className="flex flex-col gap-0.5 no-underline"
                   >
-                    <span className="font-bold text-[#1F2937]">{t(title)}</span>
+                    <span className="font-bold text-ink">{t(title)}</span>
                     <span className="text-[#6B7280]">{t(text)}</span>
                   </Link>
                 </li>
@@ -530,20 +507,26 @@ function MemberDashboard() {
       <section className={`${container} pt-16`}>
         <SectionHeading title={t("suggestedCourses")} to={`${base}/classes`} />
         <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
-          {DEMO_COURSES.map((c) => (
-            <li key={c.id}>
+          {DEMO_COURSES.map((c, i) => (
+            <li
+              key={c.id}
+              data-reveal
+              style={{ "--d": `${i * 90}ms` } as CSSProperties}
+            >
               <Link
                 to={`${base}/classes`}
-                className={`group flex h-full flex-col gap-3 p-6 no-underline ${card}`}
+                className={`lift group flex h-full flex-col items-start gap-3 p-6 no-underline ${card}`}
               >
-                <span className="text-xs font-bold text-[#6B7280]">
+                <span
+                  className={`rounded px-2 py-0.5 text-xs font-semibold ${toneFor(c.category)}`}
+                >
                   {c.category}
                 </span>
-                <span className="text-lg leading-snug font-extrabold tracking-tight text-[#1F2937] group-hover:underline">
+                <span className="text-lg leading-snug font-semibold tracking-tight text-ink group-hover:text-brand">
                   {c.title}
                 </span>
                 <span className="mt-auto flex flex-wrap items-center gap-2 pt-2 text-sm">
-                  <span className="rounded-full bg-[#ECFDF3] px-3 py-1 font-bold text-[#15803D]">
+                  <span className="rounded-md bg-[#ECFDF3] px-3 py-1 font-bold text-[#15803D]">
                     {t("chapters1And2AreFree")}
                   </span>
                   <span className="text-[#6B7280]">

@@ -594,6 +594,45 @@ export const en = {
     "This sample listing does not have a job description yet.",
   companiesShouldNeverChargeYouAFeeToApplyForAJob:
     "Companies should never charge you a fee to apply for a job.",
+  openJobs: "Open jobs",
+  hiringCompanies: "Hiring companies",
+  provinces: "Provinces",
+  resumeNeededToApply: "Résumé needed to apply",
+  getHiredInThreeSteps: "Get hired in three steps",
+  fromYourFirstLoginToYourFirstInterviewEverythingHappensInOnePlace:
+    "From your first login to your first interview, everything happens in one place.",
+  features: "Features",
+  everythingYouNeedToLandTheJob: "Everything you need to land the job",
+  letSLandYourNextRole: "Let's land your next role",
+  startTheCareerYouTrainedFor: "Start the career you trained for",
+  verifiedEmployersAResumeThatWorksForYouAndOnePlaceToTrackEveryApplication:
+    "Verified employers, a résumé that works for you, and one place to track every application.",
+  hiringNow: "Hiring now",
+  openingsWorthALook: "Openings worth a look",
+  teamsHiringRightNow: "Teams hiring right now",
+  builtForYourFirstCareerMove: "Built for your first career move",
+  fromSignUpToInterview: "From sign-up to interview",
+  yourFirstOfferCouldBeOneLoginAway: "Your first offer could be one login away",
+  whyEmploymentStar: "Why Employment Star",
+  yourNextCareerStep: "Your next career step,",
+  startsHere: "starts here.",
+  openingsFromVerifiedEmployersWithSalariesClearlyListedBuildYourCvOnceThenApplyAndTrackEverythingInOnePlace:
+    "Openings from verified employers with salaries clearly listed. Build your CV once, then apply and track everything in one place.",
+  moreThanAListOfOpenings: "More than a list of openings",
+  openingsMatchedToYourCvAndPreferences:
+    "Openings matched to your CV and preferences.",
+  buildYourCvOnceAndUseItForEveryApplication:
+    "Build your CV once and use it for every application.",
+  prepareForCvReviewsInterviewsAndTechnicalTests:
+    "Prepare for CV reviews, interviews and technical tests.",
+  seeYourApplicationHistoryAndCareerProgress:
+    "See your application history and career progress.",
+  fourStepsToYourInterview: "Four steps to your interview",
+  readyToTakeTheNextStep: "Ready to take the next step?",
+  signInWithYourEmailToSaveOpeningsCompleteYourCvAndTrackApplicationsYourAccountIsCreatedAutomatically:
+    "Sign in with your email to save openings, complete your CV and track applications. Your account is created automatically.",
+  openingsFromVerifiedEmployersAcrossIndonesiaForEveryStepOfYourCareer:
+    "Openings from verified employers across Indonesia, for every step of your career.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1197,4 +1236,45 @@ export const id: Record<MessageKey, string> = {
     "Contoh lowongan ini belum memiliki deskripsi pekerjaan.",
   companiesShouldNeverChargeYouAFeeToApplyForAJob:
     "Perusahaan tidak boleh meminta biaya untuk melamar pekerjaan.",
+  openJobs: "Lowongan aktif",
+  hiringCompanies: "Perusahaan yang merekrut",
+  provinces: "Provinsi",
+  resumeNeededToApply: "Kelengkapan CV untuk melamar",
+  getHiredInThreeSteps: "Diterima kerja dalam tiga langkah",
+  fromYourFirstLoginToYourFirstInterviewEverythingHappensInOnePlace:
+    "Dari login pertama sampai wawancara pertama, semuanya ada di satu tempat.",
+  features: "Fitur",
+  everythingYouNeedToLandTheJob:
+    "Semua yang Anda butuhkan untuk diterima kerja",
+  letSLandYourNextRole: "Mari raih pekerjaan berikutnya Anda",
+  startTheCareerYouTrainedFor: "Mulai karier yang sudah Anda siapkan",
+  verifiedEmployersAResumeThatWorksForYouAndOnePlaceToTrackEveryApplication:
+    "Perusahaan terverifikasi, CV yang bekerja untuk Anda, dan satu tempat untuk memantau setiap lamaran.",
+  hiringNow: "Sedang merekrut",
+  openingsWorthALook: "Lowongan yang layak dilirik",
+  teamsHiringRightNow: "Tim yang sedang merekrut",
+  builtForYourFirstCareerMove: "Dirancang untuk langkah karier pertama Anda",
+  fromSignUpToInterview: "Dari daftar hingga wawancara",
+  yourFirstOfferCouldBeOneLoginAway:
+    "Tawaran kerja pertama Anda bisa dimulai dari satu login",
+  whyEmploymentStar: "Kenapa Employment Star",
+  yourNextCareerStep: "Langkah karier berikutnya,",
+  startsHere: "dimulai di sini.",
+  openingsFromVerifiedEmployersWithSalariesClearlyListedBuildYourCvOnceThenApplyAndTrackEverythingInOnePlace:
+    "Lowongan dari perusahaan terverifikasi dengan gaji yang tercantum jelas. Buat CV sekali, lalu lamar dan pantau semuanya dari satu tempat.",
+  moreThanAListOfOpenings: "Lebih dari sekadar daftar lowongan",
+  openingsMatchedToYourCvAndPreferences:
+    "Lowongan yang sesuai dengan CV dan preferensi Anda.",
+  buildYourCvOnceAndUseItForEveryApplication:
+    "Susun CV sekali, gunakan untuk setiap lamaran.",
+  prepareForCvReviewsInterviewsAndTechnicalTests:
+    "Persiapkan diri untuk seleksi CV, wawancara, dan tes teknis.",
+  seeYourApplicationHistoryAndCareerProgress:
+    "Lihat riwayat lamaran dan kemajuan karier Anda.",
+  fourStepsToYourInterview: "Empat langkah menuju wawancara",
+  readyToTakeTheNextStep: "Siap mengambil langkah berikutnya?",
+  signInWithYourEmailToSaveOpeningsCompleteYourCvAndTrackApplicationsYourAccountIsCreatedAutomatically:
+    "Masuk dengan email untuk menyimpan lowongan, melengkapi CV, dan memantau lamaran. Akun Anda dibuat secara otomatis.",
+  openingsFromVerifiedEmployersAcrossIndonesiaForEveryStepOfYourCareer:
+    "Lowongan dari perusahaan terverifikasi di seluruh Indonesia, untuk setiap tahap karier Anda.",
 };

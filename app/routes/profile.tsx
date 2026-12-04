@@ -422,23 +422,23 @@ export default function Profile() {
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: "#E8392B",
-          borderRadius: 12,
+          colorPrimary: "#2563EB",
+          borderRadius: 6,
           controlHeight: 44,
         },
       }}
     >
-      <main className="mx-auto flex max-w-[1240px] flex-col gap-6 px-5 py-10 text-[#1F2937]">
-        <section className="flex flex-col gap-5 rounded-[20px] bg-white p-6 sm:flex-row sm:items-center sm:justify-between md:px-8">
+      <main className="flex w-full flex-col gap-6 px-gutter py-10 text-ink">
+        <section className="flex flex-col gap-5 rounded-xl bg-white p-6 sm:flex-row sm:items-center sm:justify-between md:px-8">
           <div className="flex items-center gap-4">
             <div
               aria-hidden="true"
-              className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-[#1F2937] text-xl font-extrabold text-white"
+              className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-navy text-xl font-bold text-white"
             >
               {initials(savedBasic.fullName)}
             </div>
             <div className="flex min-w-0 flex-col gap-0.5">
-              <h1 className="m-0 truncate text-2xl leading-tight font-extrabold tracking-tight">
+              <h1 className="m-0 truncate text-2xl leading-tight font-semibold tracking-tight">
                 {savedBasic.fullName}
               </h1>
               <span className="truncate text-sm text-[#6B7280]">{email}</span>
@@ -448,7 +448,7 @@ export default function Profile() {
             <input type="hidden" name="redirectTo" value={`/${lang}/login`} />
             <button
               type="submit"
-              className="flex cursor-pointer items-center gap-2 rounded-full border border-solid border-[#D9DCE1] bg-white px-4 py-2 text-sm font-bold text-[#374151] hover:border-[#B42318] hover:text-[#B42318] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F2937]"
+              className="flex cursor-pointer items-center gap-2 rounded-md border border-solid border-[#D9DCE1] bg-white px-4 py-2 text-sm font-bold text-[#374151] hover:border-[#B42318] hover:text-[#B42318] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <svg
                 aria-hidden
@@ -470,7 +470,7 @@ export default function Profile() {
               aria-orientation="vertical"
               aria-label={t("myProfile")}
               onKeyDown={onTabKey}
-              className="flex flex-col gap-1 rounded-[20px] bg-white p-2"
+              className="flex flex-col gap-1 rounded-xl bg-white p-2"
             >
               {TABS.map((id) => {
                 const selected = tab === id;
@@ -484,10 +484,10 @@ export default function Profile() {
                     aria-controls={`panel-${id}`}
                     tabIndex={selected ? 0 : -1}
                     onClick={() => setTab(id)}
-                    className={`min-h-11 w-full cursor-pointer rounded-xl border-0 px-4 py-2.5 text-left text-[15px] focus-visible:outline-2 focus-visible:outline-[#1F2937] ${
+                    className={`min-h-11 w-full cursor-pointer rounded-xl border-0 px-4 py-2.5 text-left text-[15px] focus-visible:outline-2 focus-visible:outline-brand ${
                       selected
-                        ? "bg-[#F4F5F7] font-bold text-[#1F2937]"
-                        : "bg-transparent font-medium text-[#374151] hover:bg-[#F4F5F7]"
+                        ? "bg-page font-bold text-ink"
+                        : "bg-transparent font-medium text-[#374151] hover:bg-page"
                     }`}
                   >
                     {t(id)}
@@ -496,12 +496,12 @@ export default function Profile() {
               })}
             </div>
 
-            <section className="flex flex-col gap-3 rounded-[20px] bg-white p-5">
+            <section className="flex flex-col gap-3 rounded-xl bg-white p-5">
               <div className="flex items-baseline justify-between gap-2">
                 <h2 className="m-0 text-[15px] font-bold">
                   {t("resumeCompleteness")}
                 </h2>
-                <span className="text-xl font-extrabold tabular-nums">
+                <span className="text-xl font-bold tabular-nums">
                   {percent}%
                 </span>
               </div>
@@ -520,7 +520,7 @@ export default function Profile() {
                 {/* The 70% apply threshold (F18). */}
                 <div
                   aria-hidden
-                  className="absolute -top-1 -bottom-1 w-0.5 rounded bg-[#1F2937]"
+                  className="absolute -top-1 -bottom-1 w-0.5 rounded bg-navy"
                   style={{ left: `${APPLY_THRESHOLD}%` }}
                 />
               </div>
@@ -538,9 +538,9 @@ export default function Profile() {
             id={`panel-${tab}`}
             role="tabpanel"
             aria-labelledby={`tab-${tab}`}
-            className="rounded-[20px] bg-white p-6 md:p-8"
+            className="rounded-xl bg-white p-6 md:p-8"
           >
-            <h2 className="mt-0 mb-6 text-xl font-extrabold tracking-tight">
+            <h2 className="mt-0 mb-6 text-xl font-semibold tracking-tight">
               {t(tab)}
             </h2>
             {panels[tab]()}

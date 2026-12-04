@@ -6,19 +6,15 @@ import { describe, expect, it, vi } from "vitest";
 import Login from "./login";
 
 describe("login page", () => {
-  it("keeps phone disabled, switches to email, and clears verification code", async () => {
+  it("signs in by email only and starts with empty, guarded fields", async () => {
     const Stub = createRoutesStub([{ path: "/:lang/login", Component: Login }]);
     render(<Stub initialEntries={["/en/login"]} />);
 
-    expect(screen.getByLabelText("Phone number")).toBeDisabled();
-    expect(screen.getByLabelText("Verification code")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Send code" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Log in" })).toBeDisabled();
-
-    await userEvent.click(screen.getByRole("tab", { name: "Email" }));
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByLabelText("Phone number")).toBeNull();
     expect(screen.getByLabelText("Email address")).toBeEnabled();
-    expect(screen.getByLabelText("Verification code")).toBeEnabled();
     expect(screen.getByLabelText("Verification code")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Send code" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Log in" })).toBeDisabled();
     expect(
       screen.getByRole("link", { name: "Continue as guest" }),
@@ -62,7 +58,6 @@ describe("login page", () => {
       ]);
       render(<Stub initialEntries={[`/${lang}/login`]} />);
 
-      await userEvent.click(screen.getByRole("tab", { name: "Email" }));
       await userEvent.type(
         screen.getByLabelText(emailLabel),
         "user@example.com",
@@ -77,7 +72,7 @@ describe("login page", () => {
     },
   );
 
-  it("submits send-code and verify requests on the email tab", async () => {
+  it("submits send-code and verify requests", async () => {
     const sendSpy = vi.fn().mockResolvedValue({
       ok: true,
       cooldownSeconds: 60,
@@ -108,7 +103,6 @@ describe("login page", () => {
 
     render(<Stub initialEntries={["/en/login"]} />);
 
-    await userEvent.click(screen.getByRole("tab", { name: "Email" }));
     await userEvent.type(
       screen.getByLabelText("Email address"),
       "user@example.com",

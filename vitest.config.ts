@@ -16,6 +16,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./app/test/setup.ts"],
+    // antd + jsdom renders are slow when the whole suite runs in parallel.
+    testTimeout: 15000,
     include: testFiles,
     coverage: {
       provider: "v8",

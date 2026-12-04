@@ -41,15 +41,15 @@ export default function ComingSoon() {
   const { pathname } = useLocation();
 
   return (
-    <main className="mx-auto max-w-[1180px] px-5 py-16">
-      <section className="flex flex-col items-start gap-3 rounded-[20px] bg-white p-8">
-        <h1 className="m-0 text-3xl font-extrabold tracking-tight">
+    <main className="w-full px-gutter py-16">
+      <section className="flex flex-col items-start gap-3 rounded-xl bg-white p-8">
+        <h1 className="m-0 text-3xl font-semibold tracking-tight">
           {t(titleKey(pathname))}
         </h1>
         <p className="m-0 text-[#6B7280]">{t("comingSoon")}</p>
         <Link
           to={`/${lang}`}
-          className="mt-2 rounded-full bg-[#E8392B] px-5 py-2 text-sm font-bold text-white no-underline hover:bg-[#C2281B]"
+          className="mt-2 rounded-md bg-brand px-5 py-2 text-sm font-bold text-white no-underline hover:bg-brand-dark"
         >
           {t("goToHome")}
         </Link>
