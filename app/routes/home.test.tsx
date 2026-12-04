@@ -97,17 +97,22 @@ function renderHome(
 
 const jobsRegion = () =>
   screen.getByRole("region", {
-    name: /Hot jobs|Search results|Lowongan populer|Hasil pencarian/,
+    name: /Latest jobs|Search results|Lowongan terbaru|Hasil pencarian/,
   });
 const employersRegion = () =>
   screen.getByRole("region", {
-    name: /Featured employers|Perusahaan unggulan/,
+    name: /Hiring companies|Perusahaan yang merekrut/,
   });
-const jobCards = () => within(jobsRegion()).getAllByRole("link");
+// Job rows open a job; the preview's button and "View all" are not rows.
+const jobCards = () =>
+  within(jobsRegion())
+    .getAllByRole("link")
+    .filter((link) => link.hasAttribute("data-job-row"));
+// Company names in the sliding strip; the loop's second copy is hidden.
 const employerCards = () =>
   within(employersRegion())
     .getAllByRole("button")
-    .filter((element) => element.hasAttribute("tabindex"));
+    .filter((element) => element.hasAttribute("data-employer"));
 const location = () => screen.getByTestId("location").textContent;
 
 async function openFilter(name: string) {
@@ -115,10 +120,10 @@ async function openFilter(name: string) {
 }
 
 describe("Home (P01)", () => {
-  it("shows the search, four shortcuts, ten guest-accessible jobs and four employers", async () => {
+  it("shows the search, four shortcuts, six guest-accessible jobs and every hiring company", async () => {
     renderHome();
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "Find the job that fits your next step",
+      "Your next career step,",
     );
     for (const name of [
       "Smart matching",
@@ -128,8 +133,8 @@ describe("Home (P01)", () => {
     ]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
-    expect(jobCards()).toHaveLength(10);
-    expect(employerCards()).toHaveLength(4);
+    expect(jobCards()).toHaveLength(6);
+    expect(employerCards()).toHaveLength(8);
     expect(screen.getByRole("status")).toHaveTextContent("24 jobs found");
     expect(screen.queryByLabelText("Province")).toBeNull();
     await openFilter("Location");
@@ -140,46 +145,26 @@ describe("Home (P01)", () => {
     expect(screen.queryByText("React Router Docs")).not.toBeInTheDocument();
   });
 
-  it("appends job pages without duplicates and replaces load more at the end", async () => {
-    renderHome();
+  it("keeps home short: no load more, View all opens the full listings", async () => {
+    renderHome("/en?sort=highestSalary");
     await screen.findByRole("heading", { level: 1 });
-    await userEvent.click(
-      within(jobsRegion()).getByRole("button", { name: "Load more" }),
-    );
-    expect(jobCards()).toHaveLength(20);
-    expect(location()).toContain("page=2");
-    await userEvent.click(
-      within(jobsRegion()).getByRole("button", { name: "Load more" }),
-    );
-    expect(jobCards()).toHaveLength(24);
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
     expect(
-      within(jobsRegion()).queryByRole("button", { name: "Load more" }),
-    ).toBeNull();
+      within(jobsRegion()).getByRole("link", { name: "View all" }),
+    ).toHaveAttribute("href", "/en/jobs?sort=highestSalary");
     expect(
-      within(jobsRegion()).getByText("You have seen all jobs"),
-    ).toBeInTheDocument();
+      within(employersRegion()).getByRole("link", { name: "View all" }),
+    ).toHaveAttribute("href", "/en/companies");
   });
 
-  it("expands employers independently from job paging", async () => {
-    renderHome("/en?page=2");
+  it("shows every matching job when searching", async () => {
+    renderHome("/en?jobType=fullTime");
     await screen.findByRole("heading", { level: 1 });
-    await userEvent.click(
-      within(employersRegion()).getByRole("button", { name: "View all" }),
+    const count = Number(
+      screen.getByRole("status").textContent!.match(/\d+/)![0],
     );
-    expect(employerCards()).toHaveLength(8);
-    expect(jobCards()).toHaveLength(20);
-    expect(location()).toContain("page=2");
-    expect(location()).toContain("employerPage=2");
-  });
-
-  it("shows every matching job with View all", async () => {
-    renderHome();
-    await screen.findByRole("heading", { level: 1 });
-    await userEvent.click(
-      within(jobsRegion()).getByRole("button", { name: "View all" }),
-    );
-    expect(jobCards()).toHaveLength(24);
-    expect(location()).toContain("page=3");
+    expect(count).toBeGreaterThan(6);
+    expect(jobCards()).toHaveLength(count);
   });
 
   it("searches on Enter, trims the keyword, searches companies too, and resets paging", async () => {
@@ -220,7 +205,7 @@ describe("Home (P01)", () => {
     );
     expect(screen.getByLabelText("Search jobs or companies")).toHaveValue("");
     expect(screen.getByRole("status")).toHaveTextContent("24 jobs found");
-    expect(jobCards()).toHaveLength(10);
+    expect(jobCards()).toHaveLength(6);
     expect(location()).toBe("/en");
   });
 
@@ -329,7 +314,7 @@ describe("Home (P01)", () => {
     await userEvent.click(
       within(jobsRegion()).getByRole("button", { name: "Clear all" }),
     );
-    expect(jobCards()).toHaveLength(10);
+    expect(jobCards()).toHaveLength(6);
     expect(screen.getByLabelText("Search jobs or companies")).toHaveValue("");
     await openFilter("Location");
     expect(screen.getByLabelText("City")).toBeDisabled();
@@ -383,7 +368,7 @@ describe("Home (P01)", () => {
     expect(location()).toContain("jobType=fullTime");
     expect(location()).toContain("page=2");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Temukan pekerjaan yang tepat untuk langkah Anda selanjutnya",
+      "Langkah karier berikutnya,",
     );
   });
 
@@ -409,7 +394,7 @@ describe("Home (P01)", () => {
     renderHome("/en?page=2");
     await userEvent.click(await screen.findByLabelText("Sort by"));
     await userEvent.click(await screen.findByTitle("Highest salary"));
-    expect(jobCards()).toHaveLength(10);
+    expect(jobCards()).toHaveLength(6);
     expect(jobCards()[0]).toHaveAccessibleName("Analis Keamanan Informasi");
     expect(location()).toContain("sort=highestSalary");
     expect(location()).not.toContain("page=");
@@ -581,7 +566,9 @@ describe("Home session views", () => {
   it("keeps the guest landing and its localized login link", async () => {
     renderHome("/id");
     const main = within(await screen.findByRole("main"));
-    expect(main.getByRole("heading", { name: "Cara kerjanya" })).toBeVisible();
+    expect(
+      main.getByRole("heading", { name: "Empat langkah menuju wawancara" }),
+    ).toBeVisible();
     expect(main.getByRole("link", { name: "Masuk" })).toHaveAttribute(
       "href",
       "/id/login",
@@ -595,7 +582,9 @@ describe("Home session views", () => {
     expect(
       screen.getByRole("heading", { name: "Recommended jobs" }),
     ).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "How it works" })).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Four steps to your interview" }),
+    ).toBeNull();
 
     const input = screen.getByRole("textbox", {
       name: "Search jobs or companies",

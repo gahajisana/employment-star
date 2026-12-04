@@ -8,6 +8,7 @@ import { SiteFooter, SiteHeader } from "../components/site-header";
 import { isLang, useLang } from "../i18n";
 import { getCurrentUser } from "../lib/auth/session.server";
 import { useSessionEmail } from "../lib/auth/use-session-email";
+import { useSiteMotion } from "../lib/site-motion";
 import type { Route } from "./+types/lang-layout";
 
 const antdLocales = { en: enUS, id: idID };
@@ -40,19 +41,20 @@ export function shouldRevalidate({
 export default function LangLayout() {
   const lang = useLang();
   const email = useSessionEmail();
+  useSiteMotion();
   return (
     <ConfigProvider
       locale={antdLocales[lang]}
       theme={{
         token: {
-          colorPrimary: "#E8392B",
-          borderRadius: 12,
-          fontFamily:
-            "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
+          colorPrimary: "#2563EB",
+          borderRadius: 6,
+          fontSize: 15,
+          fontFamily: '"Inter", ui-sans-serif, system-ui, sans-serif',
         },
       }}
     >
-      <div className="flex min-h-screen flex-col bg-[#F4F5F7] text-[#1F2937]">
+      <div className="flex min-h-screen flex-col bg-page text-ink">
         <SiteHeader email={email} />
         <div className="flex-1">
           <Outlet />

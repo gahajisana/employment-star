@@ -4,9 +4,46 @@
 @import "tailwindcss" source(".");
 
 @theme {
+  /* Brand = the two halves of the Employment Star logo.
+     Blue leads (actions, links); red is the spark (highlights, live dots).
+     "navy" = dark surface for footer and CTA bands. */
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
+  --color-brand-soft: #eef3ff;
+  --color-navy: #0f1b3d;
+  --color-navy-deep: #0a1430;
+  --color-accent: #ef3b2d;
+  --color-accent-soft: #fff0ee;
+  --color-accent-ink: #c62a1e;
+  --color-ink: #0f172a;
+  --color-page: #f7f8fc;
+  /* Page gutter shared by header, sections and footer; content never
+     grows wider than --container, so cards don't stretch edge to edge. */
+  --container: 1680px;
+  /* Page gutter shared by header, sections and footer. */
+  --spacing-gutter: clamp(20px, 4vw, 64px);
+  /* Secondary accents so the UI is not blue-only. */
+  --color-teal: #0d9488;
+  --color-teal-soft: #e6f6f4;
+  --color-violet: #7c3aed;
+  --color-violet-soft: #f1ebfe;
+  --color-amber: #d97706;
+  --color-amber-soft: #fdf3e3;
+  --color-coral: #e5484d;
+  --color-coral-soft: #fdecec;
+  /* Soft, friendly corners (still crisp enough to read as corporate). */
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+
+  /* Inter Tight for headings, Inter for reading, Instrument Serif (italic)
+     for the one accent phrase per heading. */
+  --font-display: "Inter Tight", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
   --font-sans:
-    "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
 
 html,
@@ -38,5 +75,154 @@ body {
 
   [data-resume-document] .break-inside-avoid {
     break-inside: avoid;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Motion. Everything is off for prefers-reduced-motion.
+   ------------------------------------------------------------------ */
+@layer components {
+  body {
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  .reveal-ready [data-reveal] {
+    transition:
+      opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: var(--d, 0ms);
+  }
+
+  .reveal-ready [data-reveal]:not(.is-visible) {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  /* Hero intro plays once on load, no JS needed. */
+  .intro {
+    animation: intro-up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  /* Hero accent words: brand blue with a hand-drawn red swoosh under them. */
+  .text-shine {
+    position: relative;
+    color: var(--color-brand);
+    white-space: nowrap;
+  }
+
+  .text-shine::after {
+    position: absolute;
+    right: 2%;
+    bottom: -0.08em;
+    left: 2%;
+    height: 0.16em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 9C50 3 120 1 198 6' fill='none' stroke='%23ef3b2d' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat;
+    content: "";
+  }
+
+  .lift {
+    transition:
+      transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.25s,
+      border-color 0.25s;
+  }
+
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 22px 44px -28px rgba(15, 23, 42, 0.45);
+  }
+
+  /* Tactile press on every button. */
+  button:not(:disabled),
+  .ant-btn,
+  .press {
+    transition:
+      transform 0.12s,
+      background-color 0.2s,
+      color 0.2s,
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+
+  button:not(:disabled):active,
+  .ant-btn:not(:disabled):active,
+  .press:active {
+    transform: scale(0.96);
+  }
+
+  /* Animated underline for header links. */
+  .nav-link {
+    position: relative;
+  }
+
+  .nav-link::after {
+    position: absolute;
+    right: 0;
+    bottom: -6px;
+    left: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--color-accent);
+    content: "";
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .nav-link:hover::after,
+  .nav-link[aria-current="page"]::after {
+    transform: scaleX(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .intro {
+      animation: none;
+    }
+
+    .lift:hover {
+      transform: none;
+    }
+  }
+}
+
+@keyframes intro-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes fade-swap {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@utility page-wrap {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+}
+
+/* Unlayered so it beats antd's own heading font. */
+:is(h1, h2, h3, h4) {
+  font-family: var(--font-display);
+}
+
+/* Clicking a job card morphs it into the detail page (see JobCard). */
+::view-transition-group(job-card) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
   }
 }

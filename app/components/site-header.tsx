@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router";
 
 import { type MessageKey, useLang, useT } from "../i18n";
@@ -32,19 +33,24 @@ export function Star({ className }: { className: string }) {
 export function Logo({ inverted = false }: { inverted?: boolean }) {
   return (
     <span
-      className={`flex items-center gap-2 text-[15px] whitespace-nowrap sm:text-[17px] font-extrabold tracking-tight ${
-        inverted ? "text-white" : "text-[#1F2937]"
+      className={`flex items-center gap-2 text-[15px] font-extrabold sm:gap-2.5 tracking-[-0.02em] whitespace-nowrap sm:text-[18px] ${
+        inverted ? "text-white" : "text-navy"
       }`}
     >
-      <svg
-        aria-hidden
-        viewBox="0 0 24 24"
-        className={`h-6 w-6 sm:h-7 sm:w-7 ${inverted ? "text-white" : "text-[#E8392B]"}`}
-        fill="currentColor"
-      >
-        <path d={STAR_PATH} />
-      </svg>
-      Employment Star
+      <img
+        src="/logo.png"
+        alt=""
+        width={34}
+        height={34}
+        className="h-7 w-7 sm:h-[34px] sm:w-[34px]"
+      />
+      <span>
+        Employment
+        <span className={inverted ? "text-[#8FB3FF]" : "text-brand"}>
+          {" "}
+          Star
+        </span>
+      </span>
     </span>
   );
 }
@@ -53,17 +59,29 @@ export function SiteHeader({ email }: { email: string | null }) {
   const lang = useLang();
   const t = useT();
   const base = `/${lang}`;
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-20 border-0 border-b border-solid border-[#E5E7EB] bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-3 px-5 pt-3 sm:gap-x-6 lg:h-16 lg:flex-nowrap lg:pt-0">
-        <Link to={base} className="no-underline" aria-label={t("home")}>
+    <header
+      className={`sticky top-0 z-20 border-0 border-b border-solid border-[#EEF0F5] bg-white/90 backdrop-blur-xl transition-shadow duration-300 ${
+        scrolled ? "shadow-[0_10px_30px_-24px_rgba(15,23,42,0.35)]" : ""
+      }`}
+    >
+      <div className="page-wrap flex flex-wrap items-center gap-x-3 px-gutter pt-3 sm:gap-x-6 lg:h-[68px] lg:flex-nowrap lg:pt-0">
+        <Link to={base} className="group no-underline" aria-label={t("home")}>
           <Logo />
         </Link>
 
         <nav
           aria-label={t("menu")}
-          className="order-last -mx-5 flex w-[calc(100%+2.5rem)] gap-5 overflow-x-auto px-5 lg:order-none lg:mx-0 lg:w-auto lg:overflow-visible lg:px-0"
+          className="order-last -mx-gutter flex w-[calc(100%+2*var(--spacing-gutter))] gap-7 overflow-x-auto px-gutter lg:order-none lg:mx-0 lg:ml-4 lg:w-auto lg:overflow-visible lg:px-0 [scrollbar-width:none]"
         >
           {NAV.filter((n) => email || !n.signedIn).map(({ path, key }) => (
             <NavLink
@@ -71,10 +89,10 @@ export function SiteHeader({ email }: { email: string | null }) {
               to={base + path}
               end={path === ""}
               className={({ isActive }) =>
-                `border-0 border-b-2 border-solid py-3 text-sm whitespace-nowrap no-underline lg:py-[21px] ${
+                `nav-link my-3 text-sm whitespace-nowrap no-underline lg:my-0 ${
                   isActive
-                    ? "border-[#1F2937] font-bold text-[#1F2937]"
-                    : "border-transparent font-medium text-[#6B7280] hover:text-[#1F2937]"
+                    ? "font-semibold text-ink"
+                    : "font-medium text-[#475569] hover:text-ink"
                 }`
               }
             >
@@ -90,14 +108,14 @@ export function SiteHeader({ email }: { email: string | null }) {
               to={`${base}/profile`}
               aria-label={t("myProfile")}
               title={email}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1F2937] text-sm font-bold text-white no-underline ring-[#E8392B] ring-offset-2 hover:ring-2"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-navy text-sm font-bold text-white no-underline ring-brand/40 hover:ring-2"
             >
               {email[0].toUpperCase()}
             </Link>
           ) : (
             <Link
               to={`${base}/login`}
-              className="rounded-full bg-[#E8392B] px-4 py-2 text-sm font-bold whitespace-nowrap sm:px-5 text-white no-underline hover:bg-[#C2281B]"
+              className="press rounded-lg bg-brand px-4 py-2 text-sm font-semibold whitespace-nowrap text-white no-underline hover:bg-brand-dark sm:px-5 sm:py-2.5"
             >
               {t("logIn")}
             </Link>
@@ -111,34 +129,35 @@ export function SiteHeader({ email }: { email: string | null }) {
 export function SiteFooter({ email }: { email: string | null }) {
   const lang = useLang();
   const t = useT();
+  const links = NAV.slice(1).filter((n) => email || !n.signedIn);
   return (
-    <footer className="mt-24 bg-[#1F2937] text-white">
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-8 px-5 py-12 md:flex-row md:items-start md:justify-between">
-        <div className="flex max-w-sm flex-col gap-3">
+    <footer className="bg-navy-deep text-white">
+      <div className="page-wrap grid gap-10 px-gutter py-14 md:grid-cols-[1.3fr_2fr]">
+        <div className="flex max-w-sm flex-col gap-4">
           <Logo inverted />
-          <p className="m-0 text-sm leading-relaxed text-white/75">
-            {t("employersAcrossIndonesiaAreHiringGraduatesAndInterns")}
+          <p className="m-0 text-sm leading-relaxed text-white/70">
+            {t(
+              "openingsFromVerifiedEmployersAcrossIndonesiaForEveryStepOfYourCareer",
+            )}
           </p>
         </div>
-        <nav
-          aria-label={t("menu")}
-          className="grid grid-cols-2 gap-x-10 gap-y-2.5 sm:grid-cols-3"
-        >
-          {NAV.slice(1)
-            .filter((n) => email || !n.signedIn)
-            .map(({ path, key }) => (
+        <nav aria-label={t("menu")} className="flex flex-col gap-4">
+          <span className="text-base font-semibold">Employment Star</span>
+          <div className="grid grid-cols-2 gap-x-10 gap-y-3 sm:grid-cols-3">
+            {links.map(({ path, key }) => (
               <Link
                 key={key}
                 to={`/${lang}${path}`}
-                className="text-sm text-white/85 no-underline hover:text-white"
+                className="text-sm text-white/70 no-underline hover:text-white"
               >
                 {t(key)}
               </Link>
             ))}
+          </div>
         </nav>
       </div>
       <div className="border-0 border-t border-solid border-white/10">
-        <p className="mx-auto my-0 max-w-[1240px] px-5 py-5 text-xs text-white/60">
+        <p className="m-0 px-gutter py-6 text-center text-xs text-white/60">
           © {new Date().getFullYear()} Employment Star. {t("allRightsReserved")}
         </p>
       </div>

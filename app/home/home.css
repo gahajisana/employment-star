@@ -1,31 +1,46 @@
-/* Layout details only; colors and component styling come from Ant Design tokens. */
-.home-container {
-  width: min(1200px, calc(100% - 32px));
-  margin: 20px auto 60px;
+/* Home page styles. This file is unlayered, so it wins over antd's `@layer antd`. */
+.home-page {
+  background: #fff;
+  font-family: var(--font-sans);
 }
 
+.home-page :is(h1, h2, h3, h4) {
+  font-family: var(--font-display);
+}
+
+/* The one italic accent phrase per heading. */
+.home-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Search + filters ---------- */
 .home-search {
-  width: min(752px, 100%);
+  width: min(760px, 100%);
 }
 
 .home-keyword-bar {
-  padding: 6px 6px 6px 10px;
-  border: 1px solid #d9dce1;
+  padding: 6px 6px 6px 18px;
+  border: 1px solid #d9dee8;
   border-radius: 999px;
-  background: var(--ant-color-bg-container);
-  box-shadow: 0 10px 30px -14px rgba(31, 41, 55, 0.3);
+  background: #fff;
+  box-shadow: 0 16px 36px -24px rgba(15, 23, 42, 0.35);
 }
 
 .home-keyword-bar:focus-within {
-  border-color: #1f2937;
+  border-color: var(--ant-color-primary);
+  box-shadow:
+    0 0 0 4px rgba(37, 99, 235, 0.12),
+    0 16px 36px -24px rgba(15, 23, 42, 0.35);
 }
 
-/* Pill search button and filters, matching the rest of the site. */
 .home-page .home-keyword-bar .ant-btn {
-  height: 44px;
-  padding-inline: 24px;
+  height: 46px;
+  padding-inline: 28px;
   border-radius: 999px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .home-keyword-input {
@@ -33,14 +48,16 @@
 }
 
 .home-filter {
-  width: 126px;
+  width: 128px;
   max-width: calc(50% - 5px);
 }
 
 .home-page .home-filter-trigger {
   justify-content: space-between;
-  padding-inline: 14px;
+  padding-inline: 18px 14px;
+  border-color: #d9dee8;
   border-radius: 999px;
+  background: #fff;
 }
 
 .home-page .home-filter-chevron {
@@ -48,7 +65,7 @@
 }
 
 .home-page .home-clear {
-  color: var(--ant-color-text);
+  color: #64748b;
 }
 
 .home-filter-panel {
@@ -71,205 +88,56 @@
   text-overflow: ellipsis;
 }
 
-.home-preview {
-  height: 100%;
-  cursor: pointer;
-}
-
-.home-preview:focus-visible {
-  outline: 2px solid var(--ant-color-primary);
-  outline-offset: 3px;
-}
-
-.home-shortcut {
-  min-height: 96px;
-}
-
-.home-page .home-caption {
-  font-size: 12px;
-}
-
-.home-page .home-section {
-  box-shadow: var(--ant-box-shadow-tertiary);
-}
-
-.home-page .home-section-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.home-section-title::before {
-  width: 4px;
-  height: 18px;
-  border-radius: 2px;
-  background: var(--ant-color-primary);
-  content: "";
-}
-
-.home-page .home-job {
-  border-bottom: 1px solid var(--ant-color-border-secondary);
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.home-page .home-job-title {
-  font-size: 15px;
-}
-
-.home-page .home-job-meta {
-  font-size: 13px;
-}
-
-.home-employer-grid {
-  width: min(1010px, 100%);
-  margin-inline: auto;
-}
-
-.home-page .home-employer-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 200px;
-}
-
-.home-page .home-verified {
-  color: var(--ant-color-success);
-  font-size: 20px;
-}
-
-@media (max-width: 575px) {
-  .home-page .home-section-body {
-    padding: 16px;
-  }
-}
-
 .home-page .home-filter.ant-select,
 .home-page .home-filter .ant-select-selector {
   border-radius: 999px;
 }
 
-/* ------------------------------------------------------------------
-   Site look (layout/header/landing style): visual overrides only.
-   This file is unlayered, so it wins over antd's `@layer antd`.
-   ------------------------------------------------------------------ */
-.home-page {
-  font-family: var(--font-sans);
+/* ---------- Company strip: slides slowly, pausable ---------- */
+.home-belt {
+  animation: home-belt 50s linear infinite;
 }
 
-.home-page * {
-  font-family: inherit;
+@keyframes home-belt {
+  to {
+    transform: translateX(-50%);
+  }
 }
 
-.home-container {
-  width: min(1200px, calc(100% - 40px));
-  margin: 64px auto;
-  row-gap: 64px !important;
+/* ---------- "Why" cards: a fan that straightens on hover ---------- */
+.home-fan {
+  box-shadow: 0 16px 34px -26px rgba(15, 23, 42, 0.5);
+  transform: translateY(var(--y, 0)) rotate(var(--r, 0));
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.35s;
 }
 
-/* Filters line up with the left-aligned hero title. */
-.home-page .home-search .ant-flex-justify-center {
-  justify-content: flex-start;
+.home-fan:hover,
+.home-fan:focus-visible {
+  z-index: 20 !important;
+  box-shadow: 0 30px 50px -28px rgba(15, 23, 42, 0.55);
+  transform: translateY(-14px) rotate(0);
 }
 
-.home-page .home-preview.ant-card {
-  border: 0;
-  border-radius: 20px;
-  background: #fff;
+.home-fan:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 3px;
 }
 
-.home-page .home-shortcut .ant-card-body {
-  padding: 24px;
+/* Below desktop the cards wrap, so the fan's tilt would look accidental. */
+@media (max-width: 1023px) {
+  .home-fan {
+    transform: none;
+  }
 }
 
-.home-page .home-shortcut .ant-typography h4,
-.home-page .home-shortcut h4.ant-typography {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
+@media (prefers-reduced-motion: reduce) {
+  .home-belt {
+    animation: none;
+  }
 
-.home-page .home-shortcut .home-caption {
-  font-size: 14px;
-}
-
-/* Sections sit on the page background, like the rest of Home. */
-.home-page .home-section.ant-card {
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.home-page .home-section .home-section-body {
-  padding: 0;
-}
-
-.home-page .home-section-title.ant-typography {
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.home-page .home-section-title::before {
-  content: none;
-}
-
-.home-page .home-job.ant-card {
-  margin-bottom: 12px;
-  border: 1px solid transparent;
-  border-radius: 20px;
-  transition: border-color 0.15s;
-}
-
-.home-page .home-job.ant-card:hover {
-  border-color: #1f2937;
-}
-
-.home-page .home-job .ant-card-body {
-  padding: 20px 24px;
-}
-
-.home-page .home-job-title.ant-typography,
-.home-page .home-job-title strong {
-  font-size: 17px;
-  font-weight: 800;
-}
-
-.home-page .home-job-meta.ant-typography {
-  font-size: 14px;
-  color: #6b7280;
-}
-
-.home-page .home-job .ant-tag {
-  border: 0;
-  border-radius: 999px;
-  background: #f4f5f7;
-  color: #374151;
-  font-weight: 600;
-}
-
-.home-page .home-employer-grid {
-  width: 100%;
-}
-
-.home-page .home-employer-body .ant-avatar {
-  border-radius: 16px;
-  background: #1f2937;
-  color: #fff;
-  font-weight: 800;
-}
-
-.home-page .home-employer-body h3.ant-typography {
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.home-page .home-verified {
-  color: #15803d;
-}
-
-.home-page .home-section .ant-btn,
-.home-page .home-section .ant-select-selector,
-.home-page .home-section .ant-select {
-  border-radius: 999px;
+  .home-fan {
+    transition: none;
+  }
 }
