@@ -23,6 +23,8 @@ function stubDocs(stylesheet) {
             "/api/auth/verify": { post: {} },
             "/api/auth/logout": { post: {} },
             "/api/auth/session": { get: {} },
+            "/api/jobs": { get: {} },
+            "/api/jobs/{jobId}": { get: {} },
           },
         });
       case "/api/docs/assets/swagger-ui-bundle.js":

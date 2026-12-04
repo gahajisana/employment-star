@@ -8,13 +8,27 @@ import {
   useNavigate,
   type LoaderFunction,
 } from "react-router";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { LanguageSwitcher } from "../i18n/language-switcher";
-import ComingSoon from "./coming-soon";
-import Home, { meta } from "./home";
+import { createTestJobCatalog } from "../test/jobs";
+import Home, { meta, shouldRevalidate as homeRevalidate } from "./home";
 import JobDetail, { loader as jobDetailLoader } from "./job-detail";
+import Jobs, { loader as jobsLoader } from "./jobs";
 import { shouldRevalidate } from "./lang-layout";
+
+const state = vi.hoisted(() => ({ db: null as unknown as D1Database }));
+vi.mock("cloudflare:workers", () => ({
+  env: {
+    get DB() {
+      return state.db;
+    },
+  },
+}));
+
+beforeAll(async () => {
+  state.db = await createTestJobCatalog();
+});
 
 // The test router doesn't infer required params from the matched pattern.
 const loadTestJob: LoaderFunction = ({ params, ...args }) =>
@@ -38,12 +52,20 @@ function LocationControls() {
   );
 }
 
-function renderHome(entry = "/en", email: string | null = null) {
+function renderHome(
+  entry = "/en",
+  email: string | null = null,
+  resume: {
+    percent: number;
+    missing: string[];
+    province: string | null;
+  } | null = email ? { percent: 0, missing: [], province: null } : null,
+) {
   const Stub = createRoutesStub([
     {
       id: "routes/lang-layout",
       path: "/:lang",
-      loader: () => ({ email }),
+      loader: () => ({ email, resume }),
       shouldRevalidate,
       Component: () => (
         <>
@@ -53,9 +75,19 @@ function renderHome(entry = "/en", email: string | null = null) {
         </>
       ),
       children: [
-        { index: true, Component: Home },
+        {
+          index: true,
+          loader: () => ({ resume }),
+          shouldRevalidate: homeRevalidate,
+          Component: Home,
+        },
         { path: "profile", Component: () => <h1>Profile page</h1> },
-        { path: "jobs", Component: ComingSoon },
+        {
+          path: "jobs",
+          loader: ({ params, ...args }) =>
+            jobsLoader({ ...args, params: { lang: params.lang! } }),
+          Component: Jobs,
+        },
         { path: "jobs/:jobId", loader: loadTestJob, Component: JobDetail },
       ],
     },
@@ -418,12 +450,17 @@ describe("Home (P01)", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: title }),
     ).toBeVisible();
-    expect(back).toHaveAttribute("href", "/id?q=Telkom#home-jobs");
+    expect(back).toHaveAttribute("href", "/id/jobs?q=Telkom");
     await userEvent.click(back);
+    const jobsListing = await screen.findByRole("region", {
+      name: "Lowongan",
+    });
     expect(
-      await screen.findByLabelText("Cari lowongan atau perusahaan"),
+      within(jobsListing).getByRole("textbox", {
+        name: "Cari lowongan atau perusahaan",
+      }),
     ).toHaveValue("Telkom");
-    expect(jobCards()).toHaveLength(3);
+    expect(within(jobsListing).getByText(/lowongan ditemukan/)).toBeVisible();
   });
 
   it("keeps employer previews and links their openings to job details", async () => {
@@ -586,13 +623,7 @@ describe("Home session views", () => {
 });
 
 describe("Job routes", () => {
-  it("keeps the jobs listing as Coming Soon", async () => {
-    renderHome("/en/jobs");
-    expect(await screen.findByRole("heading", { name: "Jobs" })).toBeVisible();
-    expect(screen.getByText("Coming soon")).toBeVisible();
-  });
-
-  it("shows a localized 404 with a way back to home jobs for an unknown ID", async () => {
+  it("shows a localized 404 with a way back to jobs for an unknown ID", async () => {
     const path = "/id/jobs/unknown";
     const handler = createStaticHandler([
       { path: "/:lang/jobs/:jobId", loader: loadTestJob },
@@ -607,7 +638,45 @@ describe("Job routes", () => {
     ).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Kembali ke lowongan" }),
-    ).toHaveAttribute("href", "/id#home-jobs");
+    ).toHaveAttribute("href", "/id/jobs");
+  });
+});
+
+describe("Home member dashboard on real résumé data", () => {
+  it("shows the stored completeness and the cheapest missing sections", async () => {
+    renderHome("/en", "member@example.com", {
+      percent: 60,
+      missing: ["jobIntention", "workHistory", "careerPlan"],
+      province: null,
+    });
+    expect(await screen.findByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "60",
+    );
+    expect(
+      screen.getByText("Fill in 1 more sections to start applying"),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: /Work history/ })).toBeVisible();
+  });
+});
+
+describe("home shouldRevalidate", () => {
+  const args = (next: string, formMethod?: string) =>
+    ({
+      currentParams: { lang: "en" },
+      currentUrl: new URL("http://localhost/en"),
+      nextUrl: new URL(`http://localhost${next}`),
+      formMethod,
+      defaultShouldRevalidate: true,
+    }) as unknown as Parameters<typeof homeRevalidate>[0];
+
+  it("skips the loader for filter-only URL changes", () => {
+    expect(homeRevalidate(args("/en?q=Telkom"))).toBe(false);
+  });
+
+  it("revalidates for a real navigation or an action", () => {
+    expect(homeRevalidate(args("/en/profile"))).toBe(true);
+    expect(homeRevalidate(args("/en?q=x", "POST"))).toBe(true);
   });
 });
 

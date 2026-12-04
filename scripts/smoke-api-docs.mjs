@@ -44,16 +44,15 @@ export async function smokeApiDocs(base, { waitForRollout = false } = {}) {
   assert.match(await page.text(), /id="swagger-ui"/);
   const spec = await definition.json();
   assert.match(spec.openapi, /^3\.1\./);
-  for (const [name, method] of [
-    ["send-code", "post"],
-    ["verify", "post"],
-    ["logout", "post"],
-    ["session", "get"],
+  for (const [path, method] of [
+    ["/api/auth/send-code", "post"],
+    ["/api/auth/verify", "post"],
+    ["/api/auth/logout", "post"],
+    ["/api/auth/session", "get"],
+    ["/api/jobs", "get"],
+    ["/api/jobs/{jobId}", "get"],
   ]) {
-    assert.ok(
-      spec.paths[`/api/auth/${name}`]?.[method],
-      `Missing ${method} /api/auth/${name}`,
-    );
+    assert.ok(spec.paths[path]?.[method], `Missing ${method} ${path}`);
   }
   await Promise.all([css.body?.cancel(), js.body?.cancel()]);
   console.log(

@@ -1,22 +1,95 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createDb } from "../db/index.server";
 import type { UserRecord } from "../db/schema";
 import { LanguageSwitcher } from "../i18n/language-switcher";
 import { getCurrentUser } from "../lib/auth/session.server";
-import Profile, { loader } from "./profile";
+import type { BasicInfo } from "../profile/basic-info";
+import type { JobIntention } from "../profile/job-intention";
+import {
+  getResume,
+  saveJobIntention,
+  saveSection,
+} from "../resume/resume.server";
+import { createTestD1 } from "../test/d1";
+import Profile, { action, loader } from "./profile";
 
+const state = vi.hoisted(() => ({ db: null as unknown as D1Database }));
+
+vi.mock("cloudflare:workers", () => ({
+  env: {
+    get DB() {
+      return state.db;
+    },
+  },
+}));
 vi.mock("../lib/auth/session.server", () => ({ getCurrentUser: vi.fn() }));
 
 const SIGNED_IN_EMAIL = "dewi@example.com";
+
+const BASIC: BasicInfo = {
+  fullName: "Nama",
+  whatsapp: "+6281234567890",
+  province: "DKI Jakarta",
+  city: "Jakarta Selatan",
+  linkedinUrl: "",
+};
+const INTENTION: JobIntention = {
+  expectedRole: "Pengembang Frontend Junior",
+  salaryMin: 6_000_000,
+  salaryMax: 9_000_000,
+  province: "DKI Jakarta",
+  city: "Jakarta Selatan",
+  jobSeekingStatus: "lookingForAJob",
+};
+
+const db = () => createDb(state.db);
+const seed = async () => {
+  await saveSection(db(), "u1", "basicInformation", BASIC, 0);
+  await saveJobIntention(db(), "u1", INTENTION);
+};
+
+beforeEach(async () => {
+  state.db = createTestD1();
+  await state.db
+    .prepare(
+      "INSERT INTO users (id, preferred_lang, created_at, updated_at) VALUES ('u1', 'en', 1, 1)",
+    )
+    .run();
+  vi.mocked(getCurrentUser).mockResolvedValue({
+    id: "u1",
+    email: SIGNED_IN_EMAIL,
+  } as UserRecord);
+});
+
+const runLoader = (lang: string) =>
+  loader({
+    request: new Request(`http://localhost/${lang}/profile`),
+    params: { lang },
+  } as Parameters<typeof loader>[0]);
+
+const runAction = (fields: Record<string, string>, lang = "en") =>
+  action({
+    request: new Request(`http://localhost/${lang}/profile`, {
+      method: "POST",
+      body: new URLSearchParams(fields),
+    }),
+    params: { lang },
+  } as Parameters<typeof action>[0]);
+
+const status = (r: unknown) =>
+  (r as { init?: { status?: number } }).init?.status;
+const body = (r: unknown) => (r as { data: unknown }).data;
 
 function renderProfile(lang = "en") {
   const Stub = createRoutesStub([
     {
       path: "/:lang/profile",
-      loader: () => ({ email: SIGNED_IN_EMAIL }),
+      loader: () => runLoader(lang),
+      action: ({ request }) => action({ request, params: { lang } } as never),
       Component: () => (
         <>
           <LanguageSwitcher />
@@ -27,12 +100,6 @@ function renderProfile(lang = "en") {
   ]);
   render(<Stub initialEntries={[`/${lang}/profile`]} />);
 }
-
-const runLoader = (lang: string) =>
-  loader({
-    request: new Request(`http://localhost/${lang}/profile`),
-    params: { lang },
-  } as Parameters<typeof loader>[0]);
 
 describe("Profile loader (login guard, F04 / AC12)", () => {
   it("sends a guest to login and back to this page afterwards", async () => {
@@ -45,26 +112,130 @@ describe("Profile loader (login guard, F04 / AC12)", () => {
     );
   });
 
-  it("returns the signed-in user's email", async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({
-      id: "u1",
+  it("falls back to the default language for an invalid lang", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    const response = await runLoader("xx").catch((thrown: unknown) => thrown);
+    expect((response as Response).headers.get("Location")).toMatch(
+      /^\/en\/login\?/,
+    );
+  });
+
+  it("returns empty data for a new user", async () => {
+    await expect(runLoader("en")).resolves.toEqual({
       email: SIGNED_IN_EMAIL,
-    } as UserRecord);
-    await expect(runLoader("en")).resolves.toEqual({ email: SIGNED_IN_EMAIL });
+      basic: null,
+      jobIntention: null,
+      version: 0,
+      percent: 0,
+      missing: expect.any(Array),
+    });
+  });
+});
+
+describe("Profile actions", () => {
+  it("saves basic info as one version", async () => {
+    const result = await runAction({
+      intent: "saveBasicInfo",
+      baseVersion: "0",
+      data: JSON.stringify(BASIC),
+    });
+    expect(result).toEqual({ ok: true, intent: "saveBasicInfo" });
+    expect(await runLoader("en")).toMatchObject({ basic: BASIC, version: 1 });
+  });
+
+  it("saves job intention, adds 10% and creates no version", async () => {
+    const result = await runAction({
+      intent: "saveJobIntention",
+      data: JSON.stringify(INTENTION),
+    });
+    expect(result).toEqual({ ok: true, intent: "saveJobIntention" });
+    expect(await runLoader("en")).toMatchObject({
+      jobIntention: INTENTION,
+      percent: 10,
+      version: 0,
+    });
+  });
+
+  it("answers 400 for a missing baseVersion or a null save", async () => {
+    const noBase = await runAction({
+      intent: "saveBasicInfo",
+      data: JSON.stringify(BASIC),
+    });
+    expect(status(noBase)).toBe(400);
+    const nullData = await runAction({
+      intent: "saveBasicInfo",
+      baseVersion: "0",
+      data: "null",
+    });
+    expect(status(nullData)).toBe(400);
+    expect(await runLoader("en")).toMatchObject({ version: 0 });
+  });
+
+  it("answers 409 for a stale base version", async () => {
+    await seed();
+    const result = await runAction({
+      intent: "saveBasicInfo",
+      baseVersion: "0",
+      data: JSON.stringify({ ...BASIC, fullName: "Dewi" }),
+    });
+    expect(status(result)).toBe(409);
+    expect(body(result)).toMatchObject({ conflict: true });
+  });
+
+  it("answers 400, not 500, for bad input", async () => {
+    for (const fields of [
+      { intent: "saveBasicInfo", baseVersion: "0", data: "{oops" },
+      { intent: "saveBasicInfo", baseVersion: "abc", data: "{}" },
+      { intent: "saveBasicInfo", baseVersion: "0", data: "{}" },
+      { intent: "saveJobIntention", data: "null" },
+      { intent: "nope", data: "{}" },
+    ] as Record<string, string>[]) {
+      expect(status(await runAction(fields))).toBe(400);
+    }
+    const textBody = new Request("http://localhost/en/profile", {
+      method: "POST",
+      body: "x",
+      headers: { "content-type": "text/plain" },
+    });
+    const r = await action({
+      request: textBody,
+      params: { lang: "en" },
+    } as Parameters<typeof action>[0]);
+    expect(status(r)).toBe(400);
   });
 });
 
 const tab = (name: string) => screen.getByRole("tab", { name });
 
+describe("Profile page for a new user", () => {
+  it("shows 0%, an empty form and the email in the header", async () => {
+    renderProfile();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: SIGNED_IN_EMAIL }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
+    expect(screen.getByLabelText("Full name")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(
+      screen.getByRole("link", { name: "Complete your résumé" }),
+    ).toHaveAttribute("href", "/en/cv-editor");
+  });
+});
+
 describe("Profile page (Figma layout)", () => {
-  it("shows the saved name, completeness 58% and the 70% box", async () => {
+  beforeEach(seed);
+
+  it("shows the saved name, completeness 25% and the 70% box", async () => {
     renderProfile();
     expect(
       await screen.findByRole("heading", { level: 1, name: "Nama" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
-      "58",
+      "25",
     );
     expect(
       screen.getByText("Complete at least 70% of your résumé to apply"),
@@ -81,16 +252,60 @@ describe("Profile page (Figma layout)", () => {
     expect(email).toHaveAttribute("readonly");
   });
 
-  it("saving a new full name updates the name card", async () => {
+  it("saving a new full name persists it and updates the name card", async () => {
     renderProfile();
     const name = await screen.findByLabelText("Full name");
     await userEvent.clear(name);
     await userEvent.type(name, "Dewi Lestari");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(
-      screen.getByRole("heading", { level: 1, name: "Dewi Lestari" }),
+      await screen.findByRole("heading", { level: 1, name: "Dewi Lestari" }),
     ).toBeInTheDocument();
     expect(screen.getByText("DL")).toBeInTheDocument();
+    expect(screen.getByText("Saved")).toBeInTheDocument();
+    expect(
+      (await getResume(db(), "u1")).content.basicInformation,
+    ).toMatchObject({ fullName: "Dewi Lestari" });
+  });
+
+  it("shows the conflict message and disables Save after a stale save", async () => {
+    renderProfile();
+    const name = await screen.findByLabelText("Full name");
+    await saveSection(
+      db(),
+      "u1",
+      "basicInformation",
+      { ...BASIC, fullName: "Other" },
+      1,
+    );
+    await userEvent.clear(name);
+    await userEvent.type(name, "Dewi");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByText(
+        "This CV was changed in another tab. Reload to continue.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByLabelText("Full name")).toHaveValue("Dewi");
+  });
+
+  it("keeps unsaved job intention edits when basic info is saved", async () => {
+    renderProfile();
+    await userEvent.click(
+      await screen.findByRole("tab", { name: "Job intention" }),
+    );
+    const role = screen.getByLabelText("Expected role");
+    await userEvent.clear(role);
+    await userEvent.type(role, "Data Analyst");
+    await userEvent.click(tab("Basic information"));
+    const name = screen.getByLabelText("Full name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Dewi");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Saved");
+    await userEvent.click(tab("Job intention"));
+    expect(screen.getByLabelText("Expected role")).toHaveValue("Data Analyst");
   });
 
   it("blocks an invalid WhatsApp number", async () => {
@@ -135,13 +350,28 @@ describe("Profile page (Figma layout)", () => {
     expect(tab("Job intention")).toHaveFocus();
   });
 
-  it("shows the job intention form in its tab", async () => {
+  it("shows the saved job intention in its tab", async () => {
     renderProfile();
     await userEvent.click(
       await screen.findByRole("tab", { name: "Job intention" }),
     );
     expect(screen.getByLabelText("Expected role")).toHaveValue(
       "Pengembang Frontend Junior",
+    );
+  });
+
+  it("saves a changed job intention", async () => {
+    renderProfile();
+    await userEvent.click(
+      await screen.findByRole("tab", { name: "Job intention" }),
+    );
+    const role = screen.getByLabelText("Expected role");
+    await userEvent.clear(role);
+    await userEvent.type(role, "Data Analyst");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect((await getResume(db(), "u1")).jobIntention?.expectedRole).toBe(
+      "Data Analyst",
     );
   });
 
@@ -152,7 +382,7 @@ describe("Profile page (Figma layout)", () => {
     );
     const min = screen.getByLabelText("Minimum salary");
     await userEvent.clear(min);
-    await userEvent.type(min, "9500000"); // demo maximum is 9,000,000
+    await userEvent.type(min, "9500000"); // saved maximum is 9,000,000
     await userEvent.tab();
     expect(
       screen.getByText("Minimum salary cannot be higher than maximum salary"),

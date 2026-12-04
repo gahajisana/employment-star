@@ -55,6 +55,29 @@ body {
   }
 }
 
+@media print {
+  header,
+  footer,
+  [data-print-hide] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: white;
+  }
+
+  [data-resume-document] {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  [data-resume-document] .break-inside-avoid {
+    break-inside: avoid;
+  }
+}
+
 /* ------------------------------------------------------------------
    Motion. Everything is off for prefers-reduced-motion.
    ------------------------------------------------------------------ */

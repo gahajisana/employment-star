@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import {
   ArrowLeftOutlined,
   ArrowRightOutlined,
@@ -12,15 +13,38 @@ import {
 } from "@ant-design/icons";
 import { data, Link, useLoaderData, useLocation } from "react-router";
 
-import { DEFAULT_LANG, isLang, translate, useLang, useT } from "../i18n";
-import { formatPosted, formatSalary } from "../home/search";
-import { getDemoJobDetail, type JobSummary } from "../jobs/demo.server";
-import { HOME_JOBS_ID, jobDetailLink } from "../jobs/links";
+import { createDb } from "../db/index.server";
+import {
+  DEFAULT_LANG,
+  isLang,
+  LOCALES,
+  translate,
+  useLang,
+  useT,
+} from "../i18n";
+import { getJobDetail } from "../jobs/catalog.server";
+import { CompanyLogo } from "../jobs/company-logo";
+import { getDemoJobDetail } from "../jobs/demo.server";
+import {
+  formatEducation,
+  formatExperience,
+  formatLanguages,
+  formatSalary,
+} from "../jobs/format";
+import { JobText } from "../jobs/job-text";
+import type { JobSummary } from "../jobs/jobs.contracts";
+import { jobDetailLink } from "../jobs/links";
+import { JobsLoadError } from "../jobs/load-error";
+import { PostedDate } from "../jobs/posted-date";
 import type { Route } from "./+types/job-detail";
 
-export function loader({ params }: Route.LoaderArgs) {
-  const detail = getDemoJobDetail(params.jobId);
-  return detail ? { detail } : data({ detail: null }, { status: 404 });
+export async function loader({ params }: Route.LoaderArgs) {
+  const demo = getDemoJobDetail(params.jobId);
+  if (demo) return demo;
+  const detail = await getJobDetail(createDb(env.DB), params.jobId);
+  return detail
+    ? { detail, demo: null }
+    : data({ detail: null, demo: null }, { status: 404 });
 }
 
 export function meta({ params, loaderData }: Route.MetaArgs) {
@@ -29,38 +53,27 @@ export function meta({ params, loaderData }: Route.MetaArgs) {
   return [{ title: `${title} | Employment Star` }];
 }
 
+export function ErrorBoundary() {
+  return <JobsLoadError message="couldNotLoadThisJob" />;
+}
+
 const container = "w-full px-gutter pt-7 sm:pt-9";
 const panel = "rounded-xl border border-[#E5E7EB] bg-white shadow-sm";
 const unavailableButton =
   "inline-flex h-11 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] text-sm font-semibold text-[#6B7280]";
 
-function CompanyMark({
-  initials,
-  large = false,
-  muted = false,
+function CompanyName({
+  company,
+  verified,
 }: {
-  initials: string;
-  large?: boolean;
-  muted?: boolean;
+  company: JobSummary["company"];
+  verified?: boolean;
 }) {
-  return (
-    <span
-      aria-hidden
-      className={`grid shrink-0 place-items-center rounded-xl font-bold ${
-        large ? "size-13 text-lg sm:size-16 sm:text-xl" : "size-10 text-xs"
-      } ${muted ? "bg-[#EEF2FF] text-[#1E40AF]" : "bg-brand text-white"}`}
-    >
-      {initials}
-    </span>
-  );
-}
-
-function CompanyName({ company }: { company: JobSummary["company"] }) {
   const t = useT();
   return (
     <span className="inline-flex items-center gap-1.5">
       {company.name}
-      {company.verified && (
+      {verified && (
         <SafetyCertificateFilled
           aria-label={t("verified")}
           className="shrink-0 text-sm text-[#1D5DD8]"
@@ -81,7 +94,7 @@ function SimilarJob({ job, search }: { job: JobSummary; search: string }) {
     >
       <div className="p-4">
         <div className="mb-3 flex items-start gap-3">
-          <CompanyMark initials={job.company.initials} muted />
+          <CompanyLogo company={job.company} muted />
           <div className="min-w-0">
             <h3 className="m-0 text-sm font-bold wrap-break-word text-ink group-hover:underline">
               {job.title}
@@ -94,26 +107,27 @@ function SimilarJob({ job, search }: { job: JobSummary; search: string }) {
         <ul className="m-0 list-none space-y-1 p-0 text-xs text-[#4B5563]">
           <li>{t(job.jobType)}</li>
           <li>
-            {t(job.workType)} · {job.city}
+            {t(job.workType)}
+            {job.workType !== "remote" && ` · ${job.city}, ${job.province}`}
           </li>
           <li className="font-bold text-ink">{formatSalary(job, lang)}</li>
         </ul>
       </div>
       <p className="m-0 border-t border-[#E5E7EB] bg-[#F8F9FA] px-4 py-2 text-xs text-[#4B5563]">
-        {formatPosted(job.postedDaysAgo, lang)}
+        <PostedDate postedAt={job.postedAt} />
       </p>
     </Link>
   );
 }
 
 export default function JobDetail() {
-  const { detail } = useLoaderData<typeof loader>();
+  const { detail, demo } = useLoaderData<typeof loader>();
   const lang = useLang();
   const t = useT();
   const { search } = useLocation();
   const backLink = (
     <Link
-      to={{ pathname: `/${lang}`, search, hash: `#${HOME_JOBS_ID}` }}
+      to={{ pathname: `/${lang}/jobs`, search }}
       className="inline-flex items-center gap-2 text-sm font-bold text-[#4B5563] no-underline hover:text-ink hover:underline"
     >
       <ArrowLeftOutlined aria-hidden />
@@ -135,15 +149,29 @@ export default function JobDetail() {
     );
   }
 
-  const { job, description, education, languages, similarJobs } = detail;
-  const location = `${job.city}, ${job.province}`;
+  const {
+    job,
+    companyDescription,
+    responsibilities,
+    requirements,
+    experience,
+    headcount,
+    workAddress,
+    similarJobs,
+  } = detail;
+  const location =
+    job.workType === "remote" ? t("remote") : `${job.city}, ${job.province}`;
+  const education = job.educationLevels
+    .map((level) => formatEducation(level, lang))
+    .join(" / ");
+  const languages = formatLanguages(job.languageRequirements, lang);
 
   return (
     <main className={container}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {backLink}
         <p className="m-0 text-xs text-[#4B5563]">
-          {formatPosted(job.postedDaysAgo, lang)}
+          <PostedDate postedAt={job.postedAt} />
         </p>
       </div>
 
@@ -155,35 +183,43 @@ export default function JobDetail() {
           className={`${panel} min-w-0 overflow-hidden`}
         >
           <header className="flex items-start gap-3 p-5 sm:gap-5 sm:p-8">
-            <CompanyMark initials={job.company.initials} large />
+            <CompanyLogo company={job.company} large />
             <div className="min-w-0 flex-1">
               <h1
                 id="job-title"
-                className="m-0 text-[clamp(1.375rem,3vw,1.75rem)] leading-tight font-semibold tracking-tight wrap-break-word"
+                lang={demo ? undefined : "id"}
+                title={job.title}
+                className="m-0 line-clamp-2 text-[clamp(1.375rem,3vw,1.75rem)] leading-tight font-semibold tracking-tight wrap-break-word"
               >
                 {job.title}
               </h1>
               <p className="m-0 mt-1.5 text-sm font-bold text-brand">
-                <CompanyName company={job.company} />
+                <CompanyName
+                  company={job.company}
+                  verified={demo?.companyVerified}
+                />
               </p>
 
               <ul className="mt-4 mb-0 list-none space-y-2 p-0 text-sm text-[#4B5563]">
                 <li className="flex items-baseline gap-2">
                   <SolutionOutlined aria-hidden />
                   <span>
-                    {t(job.jobType)} · {t(education ?? "notRequired")}
+                    {t(job.jobType)} · {education || t("notRequired")}
                   </span>
                 </li>
                 <li className="flex items-baseline gap-2">
                   <EnvironmentOutlined aria-hidden />
                   <span>
-                    {t(job.workType)} · {location}
+                    {job.workType !== "remote" && `${t(job.workType)} · `}
+                    {location}
                   </span>
                 </li>
-                {description && (
+                {(!demo || responsibilities) && (
                   <li className="flex items-baseline gap-2">
                     <ClockCircleOutlined aria-hidden />
-                    <span>{t("freshGraduatesWelcome")}</span>
+                    <span>
+                      {t("experience")}: {formatExperience(experience, lang)}
+                    </span>
                   </li>
                 )}
                 <li className="flex items-baseline gap-2">
@@ -192,14 +228,19 @@ export default function JobDetail() {
                     <span className="font-bold text-ink">
                       {formatSalary(job, lang)}
                     </span>
-                    <span className="rounded border border-[#E5E7EB] bg-page px-1.5 py-0.5 text-xs font-bold">
-                      <span className="sr-only">{t("jobLanguage")}: </span>
-                      {languages
-                        .map((language) => language.toUpperCase())
-                        .join(" / ")}
-                    </span>
                   </div>
                 </li>
+                {languages && (
+                  <li className="font-semibold">
+                    {t("requiredLanguages")}: {languages}
+                  </li>
+                )}
+                {headcount !== null && (
+                  <li>
+                    {t("numberOfOpenings")}:{" "}
+                    {new Intl.NumberFormat(LOCALES[lang]).format(headcount)}
+                  </li>
+                )}
               </ul>
 
               <div className="mt-5 flex flex-wrap gap-2">
@@ -224,12 +265,20 @@ export default function JobDetail() {
                   disabled
                   className="h-11 cursor-not-allowed rounded-xl bg-brand-soft px-5 text-sm font-bold text-brand sm:px-8"
                 >
-                  {t("applyNow")}
+                  {t(job.status === "closed" ? "jobClosed" : "applyNow")}
                 </button>
               </div>
               <p className="m-0 mt-3 text-xs leading-relaxed text-[#4B5563]">
-                {t(
-                  "theseAreSampleListingsApplicationsAndLiveCompanyDataWillBeConnectedLater",
+                {demo ? (
+                  t(
+                    "theseAreSampleListingsApplicationsAndLiveCompanyDataWillBeConnectedLater",
+                  )
+                ) : (
+                  <>
+                    {job.status === null &&
+                      `${t("vacancyStatusNotConfirmed")} `}
+                    {t("applicationsAreNotAvailableHereYet")}
+                  </>
                 )}
               </p>
             </div>
@@ -251,36 +300,34 @@ export default function JobDetail() {
               >
                 {t("jobDescription")}
               </h2>
-              {description ? (
+              {responsibilities || requirements ? (
                 <div className="mt-4 space-y-5 text-sm leading-relaxed text-[#4B5563]">
                   <div>
                     <h3 className="m-0 mb-1.5 font-bold text-ink">
                       {t("responsibilities")}
                     </h3>
-                    <p lang="id" className="m-0">
-                      {description.responsibilities}
-                    </p>
+                    <JobText key={job.id} text={responsibilities} />
                   </div>
                   <div>
                     <h3 className="m-0 mb-1.5 font-bold text-ink">
                       {t("requirements")}
                     </h3>
-                    <p lang="id" className="m-0">
-                      {description.requirements}
-                    </p>
-                    <ul
-                      aria-label={t("skillsRequired")}
-                      className="mt-3 mb-0 flex list-none flex-wrap gap-2 p-0"
-                    >
-                      {description.skills.map((skill) => (
-                        <li
-                          key={skill}
-                          className="rounded-md bg-page px-2.5 py-0.5 text-xs font-semibold"
-                        >
-                          {skill}
-                        </li>
-                      ))}
-                    </ul>
+                    <JobText key={job.id} text={requirements} />
+                    {demo && demo.skills.length > 0 && (
+                      <ul
+                        aria-label={t("skillsRequired")}
+                        className="mt-3 mb-0 flex list-none flex-wrap gap-2 p-0"
+                      >
+                        {demo.skills.map((skill) => (
+                          <li
+                            key={skill}
+                            className="rounded-md bg-page px-2.5 py-0.5 text-xs font-semibold"
+                          >
+                            {skill}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 </div>
               ) : (
@@ -301,6 +348,7 @@ export default function JobDetail() {
                 {t("workLocation")}
               </h2>
               <p className="m-0 mt-1 text-sm font-semibold">{location}</p>
+              {workAddress && <p className="m-0 mt-1 text-sm">{workAddress}</p>}
             </section>
           </div>
         </article>
@@ -308,24 +356,32 @@ export default function JobDetail() {
         <aside className="grid min-w-0 gap-5">
           <section aria-label={t("aboutTheCompany")} className={`${panel} p-5`}>
             <div className="flex items-center gap-3">
-              <CompanyMark initials={job.company.initials} />
+              <CompanyLogo company={job.company} />
               <div className="min-w-0">
                 <h2 className="m-0 text-base font-bold">
-                  <CompanyName company={job.company} />
+                  <CompanyName
+                    company={job.company}
+                    verified={demo?.companyVerified}
+                  />
                 </h2>
                 {job.company.industry && (
                   <p className="m-0 mt-0.5 text-sm text-[#4B5563]">
                     {job.company.industry}
                   </p>
                 )}
+                {job.company.size && (
+                  <p className="m-0 mt-0.5 text-xs text-[#4B5563]">
+                    {t("companySize")}: {job.company.size}
+                  </p>
+                )}
               </div>
             </div>
-            {job.company.description && (
+            {companyDescription && (
               <p
                 lang="id"
-                className="m-0 mt-4 text-sm leading-relaxed text-[#4B5563]"
+                className="m-0 mt-4 text-sm leading-relaxed whitespace-pre-wrap text-[#4B5563]"
               >
-                {job.company.description}
+                {companyDescription}
               </p>
             )}
             <button
@@ -337,21 +393,23 @@ export default function JobDetail() {
             </button>
           </section>
 
-          <section aria-labelledby="similar-jobs" className={`${panel} p-5`}>
-            <h2
-              id="similar-jobs"
-              className="m-0 mb-4 text-lg font-semibold tracking-tight"
-            >
-              {t("similarJobs")}
-            </h2>
-            <ul className="m-0 list-none space-y-3 p-0">
-              {similarJobs.map((otherJob) => (
-                <li key={otherJob.id}>
-                  <SimilarJob job={otherJob} search={search} />
-                </li>
-              ))}
-            </ul>
-          </section>
+          {similarJobs.length > 0 && (
+            <section aria-labelledby="similar-jobs" className={`${panel} p-5`}>
+              <h2
+                id="similar-jobs"
+                className="m-0 mb-4 text-lg font-semibold tracking-tight"
+              >
+                {t("similarJobs")}
+              </h2>
+              <ul className="m-0 list-none space-y-3 p-0">
+                {similarJobs.map((otherJob) => (
+                  <li key={otherJob.id}>
+                    <SimilarJob job={otherJob} search={search} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </aside>
       </div>
     </main>

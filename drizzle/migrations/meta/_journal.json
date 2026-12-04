@@ -8,6 +8,20 @@
       "when": 1795575180674,
       "tag": "0000_careful_liz_osborn",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796212224554,
+      "tag": "0001_fair_ink",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796350618858,
+      "tag": "0002_jobs_catalog",
+      "breakpoints": true
     }
   ]
 }

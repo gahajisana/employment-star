@@ -36,13 +36,26 @@ Your application will be available at `http://localhost:5173`.
 
 Open [Swagger UI at `/api/docs`](http://localhost:5173/api/docs) or download
 the OpenAPI 3.1 document at `/api/docs/openapi.json`. `npm run dev` and
-`npm run build` both generate and validate the spec from the ArkType auth
+`npm run build` both generate and validate the spec from the ArkType API
 contracts. Cloudflare Workers serves the spec and Swagger assets from the same
 deployment as the app.
 
+The Résumé group covers the online CV, its versions and the apply check; it
+uses the same session cookie as Auth.
+
+The Jobs group is public and read-only. `GET /api/jobs` returns a page of job
+summaries (10 results by default), a total, and province/city and industry
+facets. `GET /api/jobs/{jobId}` returns the posting, company, and related jobs.
+The pages at `/:lang/jobs` and `/:lang/jobs/:jobId` read the same D1 catalog.
+The Salary range dropdown (`salaryRange`) and Highest salary option
+(`sort=highestListedSalary`) use listed IDR amounts for monthly or unspecified
+pay periods, without treating unspecified amounts as monthly. Explicit numeric
+bounds (`salaryMin`/`salaryMax`) and `sort=highestSalary` still compare only
+confirmed monthly pay.
+
 Run `npm run docs:watch` alongside the dev server to regenerate the spec when
 contract files change, then reload the docs page. Generation fails if the spec's
-paths don't match the `/api/auth/` routes registered in `app/routes.ts`.
+paths don't match the auth, résumé, and jobs API routes registered in `app/routes.ts`.
 
 The deployed UI is read-only. Local "Try it out" is enabled when `.dev.vars`
 sets `EMAIL_PROVIDER=console`; run `npm run db:migrate:local` before exercising
@@ -50,6 +63,36 @@ the auth flow locally.
 
 To check the docs against a running dev server or Worker preview, run
 `npm run docs:smoke -- http://localhost:5173` with the appropriate base URL.
+
+## Seed jobs locally
+
+With Python 3 available, run the migration and import the original workbook (it
+is not checked in):
+
+```bash
+npm run db:migrate:local
+npm run db:seed:jobs -- "/path/to/Data Baseline.xlsx" --dry-run
+npm run db:seed:jobs -- "/path/to/Data Baseline.xlsx"
+```
+
+The import validates both sheets before it writes and inserts missing D1 rows by
+workbook ID. It never replaces existing rows, including logo edits and cleared
+logos. It only targets local D1. The baseline has no verified posting date,
+pay period, or vacancy status; collection dates are not displayed as posting
+dates. Verify the individual postings before publishing the dataset.
+Apply the catalog migration to the target D1 database before releasing the routes
+there; the workbook import itself is local-only.
+
+Run `npm run test:seed:jobs` to test the importer without the original workbook
+or a Wrangler database.
+
+The baseline PNGs live in `public/company-logos/`. D1 stores a nullable object
+key such as `company-logos/cmp_004_bni.png`; the API returns the corresponding
+same-origin `logoUrl`. For an R2 cutover, copy the files to R2 under those same
+keys, then serve `/company-logos/*` from a Worker with the bundled assets as a
+fallback until the copy is verified. No D1 rewrite or client changes are needed.
+Future authenticated uploads can use new versioned keys and update D1 only once
+the upload succeeds.
 
 ## Previewing the Production Build
 

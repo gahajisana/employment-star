@@ -1,0 +1,121 @@
+import { render, screen } from "@testing-library/react";
+import { createRoutesStub } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createDb } from "../db/index.server";
+import type { UserRecord } from "../db/schema";
+import { getCurrentUser } from "../lib/auth/session.server";
+import { saveSection } from "../resume/resume.server";
+import { SECTION_IDS } from "../resume/types";
+import { createTestD1 } from "../test/d1";
+import CvEditor, { loader } from "./cv-editor";
+
+const state = vi.hoisted(() => ({ db: null as unknown as D1Database }));
+
+vi.mock("cloudflare:workers", () => ({
+  env: {
+    get DB() {
+      return state.db;
+    },
+  },
+}));
+vi.mock("../lib/auth/session.server", () => ({ getCurrentUser: vi.fn() }));
+
+const runLoader = (lang = "en") =>
+  loader({
+    request: new Request(`http://localhost/${lang}/cv-editor`),
+    params: { lang },
+  } as Parameters<typeof loader>[0]);
+
+function renderPage() {
+  const Stub = createRoutesStub([
+    {
+      path: "/:lang/cv-editor",
+      loader: () => runLoader(),
+      Component: CvEditor,
+    },
+  ]);
+  render(<Stub initialEntries={["/en/cv-editor"]} />);
+}
+
+beforeEach(async () => {
+  state.db = createTestD1();
+  await state.db
+    .prepare(
+      "INSERT INTO users (id, preferred_lang, created_at, updated_at) VALUES ('u1', 'en', 1, 1)",
+    )
+    .run();
+  vi.mocked(getCurrentUser).mockResolvedValue({
+    id: "u1",
+    email: "dewi@example.com",
+  } as UserRecord);
+});
+
+describe("CV editor loader", () => {
+  it("sends a guest to login and back", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    const response = await runLoader().catch((thrown: unknown) => thrown);
+    expect((response as Response).status).toBe(302);
+    expect((response as Response).headers.get("Location")).toBe(
+      "/en/login?redirectTo=%2Fen%2Fcv-editor",
+    );
+  });
+});
+
+describe("CV editor page", () => {
+  it("lists the 11 sections in order, all Not filled, at 0%", async () => {
+    renderPage();
+    const items = await screen.findAllByRole("listitem");
+    expect(items).toHaveLength(SECTION_IDS.length);
+    expect(items[0]).toHaveTextContent("Basic information");
+    expect(items[1]).toHaveTextContent("Education");
+    expect(items[10]).toHaveTextContent("Career plan");
+    expect(screen.getAllByText("Not filled")).toHaveLength(11);
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
+    expect(screen.getByRole("link", { name: /Education/ })).toHaveAttribute(
+      "href",
+      "/en/cv-editor/education",
+    );
+    expect(
+      screen.getByRole("link", { name: "Version history" }),
+    ).toHaveAttribute("href", "/en/cv-editor/history");
+    expect(screen.getByRole("link", { name: "Preview" })).toHaveAttribute(
+      "href",
+      "/en/cv-editor/preview",
+    );
+  });
+
+  it("shows Filled and a summary for a saved section", async () => {
+    const result = await saveSection(
+      createDb(state.db),
+      "u1",
+      "education",
+      {
+        entries: [
+          {
+            institution: "Universitas Indonesia",
+            degree: "bachelorSDegree",
+            major: "Informatika",
+            start: "2020-09",
+            end: "2024-06",
+            gpa: 3.5,
+          },
+        ],
+        none: false,
+      },
+      0,
+    );
+    expect(result.ok).toBe(true);
+    renderPage();
+    expect(await screen.findByText("Filled")).toBeInTheDocument();
+    expect(screen.getAllByText("Not filled")).toHaveLength(10);
+    expect(screen.getByText("1 entries")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "15",
+    );
+  });
+});

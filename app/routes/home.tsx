@@ -1,6 +1,7 @@
+import { env } from "cloudflare:workers";
 import { ArrowRightOutlined } from "@ant-design/icons";
 import { useState, type CSSProperties } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLoaderData, useLocation } from "react-router";
 
 import { toneFor } from "../components/tones";
 import { Star } from "../components/site-header";
@@ -15,17 +16,18 @@ import {
   useLang,
   useT,
 } from "../i18n";
+import { createDb } from "../db/index.server";
+import { getCurrentUser } from "../lib/auth/session.server";
 import { HOME_JOBS_ID, jobDetailLink } from "../jobs/links";
 import { useSessionEmail } from "../lib/auth/use-session-email";
 import {
   APPLY_THRESHOLD,
   canApply,
   completeness,
-  DEMO_FILLED,
-  DEMO_INTENTION,
-  RESUME_SECTIONS,
   WEIGHTS,
-} from "../profile/demo";
+} from "../resume/completeness";
+import { getResume } from "../resume/resume.server";
+import { SECTION_IDS } from "../resume/types";
 import type { Route } from "./+types/home";
 
 export function meta({ params }: Route.MetaArgs) {
@@ -38,6 +40,19 @@ export function meta({ params }: Route.MetaArgs) {
     },
   ];
 }
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const user = await getCurrentUser(request, env);
+  if (!user) return { resume: null };
+  const { content, jobIntention } = await getResume(createDb(env.DB), user.id);
+  const { percent, missing } = completeness(content, jobIntention);
+  return {
+    resume: { percent, missing, province: jobIntention?.province ?? null },
+  };
+}
+
+// Home filters are client-side: skip the loader on filter-only URL changes.
+export { shouldRevalidate } from "./lang-layout";
 
 const LANGUAGES = { en: "english", id: "indonesian" } as const;
 
@@ -329,15 +344,14 @@ function MemberDashboard() {
   const lang = useLang();
   const base = `/${lang}`;
 
-  const filled = new Set(DEMO_FILLED);
-  const percent = completeness(filled);
+  const { resume } = useLoaderData<typeof loader>();
+  const percent = resume?.percent ?? 0;
   const ready = canApply(percent);
   // The fewest missing sections that lift the résumé over the 70% rule.
-  const toFill: { key: (typeof RESUME_SECTIONS)[number]; weight: number }[] =
-    [];
+  const toFill: { key: (typeof SECTION_IDS)[number]; weight: number }[] = [];
   let reached = percent;
-  for (const key of RESUME_SECTIONS.filter((s) => !filled.has(s)).sort(
-    (a, b) => WEIGHTS[b] - WEIGHTS[a],
+  for (const key of (resume?.missing ?? []).filter(
+    (p): p is (typeof SECTION_IDS)[number] => p !== "jobIntention",
   )) {
     if (reached >= APPLY_THRESHOLD) break;
     toFill.push({ key, weight: WEIGHTS[key] });
@@ -345,7 +359,7 @@ function MemberDashboard() {
   }
 
   const inPreferredProvince = (job: DemoJob) =>
-    job.province === DEMO_INTENTION.province;
+    !!resume?.province && job.province === resume.province;
   const jobs = [...DEMO_JOBS]
     .sort((a, b) => +inPreferredProvince(b) - +inPreferredProvince(a))
     .slice(0, 5);

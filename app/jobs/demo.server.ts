@@ -9,31 +9,32 @@ import {
   EDUCATION_LABELS,
   type DemoJob as HomeJob,
 } from "../home/demo";
+import type { JobDetail, JobSummary } from "./jobs.contracts";
+import type { EducationLevel } from "./types";
 
 type SampleJob = HomeJob | DashboardJob;
 
-function summarize(job: SampleJob) {
+function summarize(job: SampleJob): JobSummary {
   const name = "employerId" in job ? job.companyName : job.company;
   const employer =
     "employerId" in job
       ? HOME_EMPLOYERS.find((item) => item.id === job.employerId)
       : DASHBOARD_EMPLOYERS.find((item) => item.name === name);
 
+  const education: EducationLevel | null =
+    "employerId" in job
+      ? job.education && EDUCATION_LABELS[job.education]
+      : job.education;
   return {
     id: job.id,
     title: job.title,
+    titleEn: null,
     company: {
+      id: "employerId" in job ? job.employerId : name,
       name,
-      initials:
-        employer && "initials" in employer
-          ? employer.initials
-          : name.replace(/^PT\.?\s+/, "").charAt(0),
-      industry: employer?.industry,
-      description:
-        employer && "description" in employer
-          ? employer.description
-          : undefined,
-      verified: employer && "verified" in employer ? employer.verified : false,
+      industry: employer?.industry ?? null,
+      size: null,
+      logoUrl: null,
     },
     city: job.city,
     province: job.province,
@@ -42,13 +43,20 @@ function summarize(job: SampleJob) {
       "workType" in job ? job.workType : job.remote ? "remote" : "onSite",
     salaryMin: job.salaryMin,
     salaryMax: job.salaryMax,
-    postedDaysAgo: job.postedDaysAgo,
+    salaryPeriod: "month",
+    educationLevels: education ? [education] : [],
+    languageRequirements: ("languages" in job
+      ? job.languages
+      : [job.language]
+    ).map((language) => ({ language, level: null })),
+    postedAt: new Date(Date.now() - job.postedDaysAgo * 86_400_000)
+      .toISOString()
+      .slice(0, 10),
+    status: null,
   };
 }
 
-export type JobSummary = ReturnType<typeof summarize>;
-
-// Keep both home fixture sets working until they can share a real jobs source.
+// These exact Home fixture links still render as demos, never as API results.
 export function getDemoJobDetail(id: string) {
   const homeJob = HOME_JOBS.find((job) => job.id === id);
   const sample = homeJob ?? DASHBOARD_JOBS.find((job) => job.id === id);
@@ -63,21 +71,26 @@ export function getDemoJobDetail(id: string) {
     .sort((a, b) => score(b) - score(a) || a.postedDaysAgo - b.postedDaysAgo)
     .slice(0, 3)
     .map(summarize);
-
-  return {
+  const employer =
+    homeJob && HOME_EMPLOYERS.find((item) => item.id === homeJob.employerId);
+  const detail: JobDetail = {
     job: summarize(sample),
     similarJobs,
-    education:
-      "employerId" in sample
-        ? sample.education && EDUCATION_LABELS[sample.education]
-        : sample.education,
-    languages: "languages" in sample ? sample.languages : [sample.language],
-    description: homeJob
-      ? {
-          responsibilities: homeJob.responsibilities,
-          requirements: homeJob.requirements,
-          skills: homeJob.skills,
-        }
-      : null,
+    responsibilities: homeJob?.responsibilities ?? "",
+    responsibilitiesEn: null,
+    requirements: homeJob?.requirements ?? "",
+    requirementsEn: null,
+    experience: null,
+    workAddress: null,
+    headcount: null,
+    companyDescription: employer?.description ?? null,
+    companyDescriptionEn: null,
+  };
+  return {
+    detail,
+    demo: {
+      companyVerified: employer?.verified ?? false,
+      skills: homeJob?.skills ?? [],
+    },
   };
 }

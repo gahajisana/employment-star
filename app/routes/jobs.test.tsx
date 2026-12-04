@@ -1,0 +1,398 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import {
+  createRoutesStub,
+  Outlet,
+  useLocation,
+  type LoaderFunction,
+} from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { LanguageSwitcher } from "../i18n/language-switcher";
+import { createTestJobCatalog } from "../test/jobs";
+import JobDetail, { loader as detailLoader } from "./job-detail";
+import Jobs, { ErrorBoundary, loader, meta } from "./jobs";
+
+const state = vi.hoisted(() => ({ db: null as unknown as D1Database }));
+vi.mock("cloudflare:workers", () => ({
+  env: {
+    get DB() {
+      return state.db;
+    },
+  },
+}));
+
+beforeEach(async () => {
+  state.db = await createTestJobCatalog();
+});
+
+function Layout() {
+  const { pathname, search } = useLocation();
+  return (
+    <>
+      <LanguageSwitcher />
+      <Outlet />
+      <span data-testid="location">
+        {pathname}
+        {search}
+      </span>
+    </>
+  );
+}
+
+function renderJobs(entry = "/en/jobs", load: typeof loader = loader) {
+  const Stub = createRoutesStub([
+    {
+      path: "/:lang",
+      Component: Layout,
+      HydrateFallback: () => null,
+      children: [
+        {
+          path: "jobs",
+          Component: Jobs,
+          ErrorBoundary,
+          loader: ({ params, ...args }) =>
+            load({ ...args, params: { lang: params.lang! } }),
+        },
+        {
+          path: "jobs/:jobId",
+          Component: JobDetail,
+          loader: (({ params, ...args }) =>
+            detailLoader({
+              ...args,
+              params: { lang: params.lang!, jobId: params.jobId! },
+            })) satisfies LoaderFunction,
+        },
+      ],
+    },
+  ]);
+  render(<Stub initialEntries={[entry]} />);
+}
+
+const location = () => screen.getByTestId("location").textContent;
+const results = async (name = "Jobs") =>
+  within(await screen.findByRole("region", { name }));
+
+describe("jobs listing", () => {
+  it("uses the original search prompt, main filters and desktop table columns", async () => {
+    const matchMedia = window.matchMedia;
+    const desktop = vi
+      .spyOn(window, "matchMedia")
+      .mockImplementation((query) => ({
+        ...matchMedia(query),
+        matches: query.includes("min-width"),
+      }));
+    try {
+      renderJobs();
+      const region = await results();
+      expect(
+        within(region.getByRole("search")).getByPlaceholderText(
+          "Search by job title, skills or company",
+        ),
+      ).toBeVisible();
+      const primary = region.getAllByRole("combobox").slice(0, 6);
+      expect(
+        primary.map((control) => control.getAttribute("aria-label")),
+      ).toEqual([
+        "Industry",
+        "Province",
+        "City",
+        "Job type",
+        "Language",
+        "Salary range",
+      ]);
+      expect(
+        region.getAllByRole("columnheader").map((header) => header.textContent),
+      ).toEqual([
+        "Jobs",
+        "Company",
+        "City",
+        "Job type",
+        "Salary",
+        "Posted",
+        "Language",
+        "",
+      ]);
+      const row = within(
+        region.getByRole("row", { name: /Analis Data Junior/ }),
+      );
+      expect(
+        within(row.getAllByRole("cell")[6]).getByText("ID / EN"),
+      ).toBeVisible();
+    } finally {
+      desktop.mockRestore();
+    }
+  });
+
+  it("shows ten catalog jobs, newest first, with detail links", async () => {
+    renderJobs();
+    const region = await results();
+    expect(region.getByRole("status")).toHaveTextContent("12 jobs found");
+    expect(region.getAllByRole("row")).toHaveLength(11); // Includes the table header.
+    expect(region.getAllByRole("link")[0]).toHaveAttribute(
+      "href",
+      "/en/jobs/JOB-002",
+    );
+    expect(
+      region.getByRole("link", { name: "Analis Data Junior" }),
+    ).toHaveAttribute("href", "/en/jobs/JOB-001");
+    expect(
+      region.queryByRole("link", { name: "Apply now" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("searches on Enter, keeps unrelated query parameters, and resets pagination", async () => {
+    renderJobs("/en/jobs?page=2&utm_source=campus");
+    const region = await results();
+    await userEvent.type(
+      region.getByRole("textbox", { name: "Search jobs or companies" }),
+      "  sql  {Enter}",
+    );
+    expect(await region.findByText("1 job found")).toBeVisible();
+    expect(
+      region.getByRole("link", { name: "Analis Data Junior" }),
+    ).toHaveAttribute("href", "/en/jobs/JOB-001?utm_source=campus&q=sql");
+    expect(location()).toBe("/en/jobs?utm_source=campus&q=sql");
+    await userEvent.click(
+      region.getByRole("button", { name: "Remove Keyword: sql" }),
+    );
+    expect(await region.findByText("12 jobs found")).toBeVisible();
+    expect(location()).toBe("/en/jobs?utm_source=campus");
+  });
+
+  it("paginates through numbered pages", async () => {
+    renderJobs();
+    const region = await results();
+    await userEvent.click(region.getByRole("button", { name: "2" }));
+    expect(
+      await region.findByRole("link", { name: "Staf Dukungan 11" }),
+    ).toBeVisible();
+    expect(region.getByRole("button", { name: "1" })).toBeVisible();
+    expect(region.getAllByRole("row")).toHaveLength(3);
+    expect(location()).toBe("/en/jobs?page=2");
+  });
+
+  it("cascades cities using catalog regions and clears the city on a province change", async () => {
+    renderJobs();
+    const region = await results();
+    expect(region.getByRole("combobox", { name: "City" })).toBeDisabled();
+    await userEvent.click(region.getByRole("combobox", { name: "Province" }));
+    await userEvent.click(await screen.findByTitle("DI Yogyakarta"));
+    await userEvent.click(region.getByRole("combobox", { name: "City" }));
+    const city = await screen.findByTitle("Yogyakarta", { exact: true });
+    expect(screen.queryByTitle("Jakarta Selatan")).not.toBeInTheDocument();
+    await userEvent.click(city);
+    expect(await region.findByText("1 job found")).toBeVisible();
+    expect(location()).toContain("city=Yogyakarta");
+    await userEvent.click(region.getByRole("combobox", { name: "Province" }));
+    await userEvent.click(await screen.findByTitle("DKI Jakarta"));
+    expect(await region.findByText("11 jobs found")).toBeVisible();
+    expect(location()).toBe("/en/jobs?province=DKI+Jakarta");
+  });
+
+  it("shows an empty state with a way to clear filters", async () => {
+    renderJobs("/en/jobs?q=zzz-no-match");
+    const region = await results();
+    expect(
+      region.getByText("No jobs match your filters. Try removing some."),
+    ).toBeVisible();
+    await userEvent.click(region.getByRole("button", { name: "Clear all" }));
+    expect(await region.findByText("12 jobs found")).toBeVisible();
+  });
+
+  it("switches labels without losing the URL filters or typed search", async () => {
+    renderJobs("/en/jobs?workType=offSite&salaryRange=from5to10");
+    await userEvent.type(
+      (await results()).getByRole("textbox", {
+        name: "Search jobs or companies",
+      }),
+      "telkom",
+    );
+    await userEvent.click(
+      screen.getByRole("link", { name: "Bahasa Indonesia" }),
+    );
+    const region = await results("Lowongan");
+    expect(region.getByRole("status")).toHaveTextContent(
+      "1 lowongan ditemukan",
+    );
+    expect(
+      region.getByRole("textbox", { name: "Cari lowongan atau perusahaan" }),
+    ).toHaveValue("telkom");
+    expect(
+      region.getByRole("combobox", { name: "Rentang gaji" }),
+    ).toBeEnabled();
+    expect(location()).toBe("/id/jobs?workType=offSite&salaryRange=from5to10");
+  });
+
+  it("provides a retry when the catalog cannot load", async () => {
+    const load = vi
+      .fn(loader)
+      .mockRejectedValueOnce(new Error("D1 unavailable"));
+    renderJobs("/en/jobs", load);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load jobs.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("12 jobs found")).toBeVisible();
+  });
+
+  it("filters listed salaries immediately when no pay periods are confirmed", async () => {
+    await state.db
+      .prepare(
+        "UPDATE jobs SET salary_period = NULL WHERE salary_period = 'month'",
+      )
+      .run();
+    renderJobs("/en/jobs?page=2&utm=campus");
+    const region = await results();
+    const salary = region.getByRole("combobox", { name: "Salary range" });
+    expect(salary).toBeEnabled();
+    await userEvent.click(salary);
+    await userEvent.click(
+      await screen.findByRole("option", {
+        name: "Rp 5,000,000 – Rp 10,000,000",
+      }),
+    );
+    expect(await region.findByText("3 jobs found")).toBeVisible();
+    expect(
+      region.getByRole("link", { name: "Analis Data Junior" }),
+    ).toHaveAttribute(
+      "href",
+      "/en/jobs/JOB-001?utm=campus&salaryRange=from5to10",
+    );
+    expect(
+      region.queryByRole("link", { name: "Pengembang Aplikasi" }),
+    ).not.toBeInTheDocument();
+    expect(
+      region.getByText(/Uses listed amounts without assuming a pay period/),
+    ).toBeVisible();
+    await userEvent.click(salary);
+    await userEvent.click(await screen.findByRole("option", { name: "All" }));
+    expect(await region.findByText("12 jobs found")).toBeVisible();
+    expect(location()).toBe("/en/jobs?utm=campus");
+  });
+
+  it("sorts by listed salary even without confirmed monthly pay", async () => {
+    await state.db
+      .prepare(
+        "UPDATE jobs SET salary_period = NULL WHERE salary_period = 'month'",
+      )
+      .run();
+    renderJobs();
+    const region = await results();
+    await userEvent.click(region.getByRole("combobox", { name: "Sort by" }));
+    await userEvent.click(
+      await screen.findByTitle("Highest salary", { exact: true }),
+    );
+    await region.findByText("12 jobs found");
+    expect(region.getAllByRole("link")[0]).toHaveTextContent(
+      "Analis Data Junior",
+    );
+    expect(location()).toBe("/en/jobs?sort=highestListedSalary");
+  });
+
+  it("shows an inline error for reversed monthly salary bounds", async () => {
+    renderJobs();
+    const region = await results();
+    await userEvent.click(
+      region.getByText("More filters", { selector: "summary" }),
+    );
+    await userEvent.type(
+      region.getByRole("spinbutton", { name: "Minimum salary" }),
+      "8000000",
+    );
+    await userEvent.type(
+      region.getByRole("spinbutton", { name: "Maximum salary" }),
+      "5000000",
+    );
+    expect(region.getByRole("alert")).toHaveTextContent(
+      "Minimum salary cannot be higher than maximum salary",
+    );
+    expect(
+      region.getByRole("button", { name: "Apply filters" }),
+    ).toBeDisabled();
+    expect(location()).toBe("/en/jobs");
+  });
+});
+
+describe("catalog job detail", () => {
+  it("renders Indonesian content as text, uses the logo and preserves the list URL", async () => {
+    renderJobs("/en/jobs?workType=offSite");
+    await userEvent.click(
+      (await results()).getByRole("link", { name: "Analis Data Junior" }),
+    );
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Analis Data Junior",
+      }),
+    ).toHaveAttribute("lang", "id");
+    expect(
+      screen.getByText("Mengolah <strong>data</strong> operasional."),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Rp 8,000,000 – Rp 10,000,000", { exact: true }),
+    ).toBeVisible();
+    expect(screen.getByText(/Vacancy status not confirmed/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Apply now" })).toBeDisabled();
+    const company = await screen.findByRole("region", {
+      name: "About the company",
+    });
+    const logo = company.querySelector("img")!;
+    expect(logo).toHaveAttribute("src", "/company-logos/cmp_example.png");
+    fireEvent.error(logo);
+    expect(within(company).getByText("TC")).toBeVisible();
+    expect(within(company).getByText("Company size: Large")).toBeVisible();
+    expect(
+      within(
+        await screen.findByRole("region", { name: "Similar jobs" }),
+      ).getAllByRole("link"),
+    ).toHaveLength(6);
+    const back = screen.getByRole("link", { name: "Back to jobs" });
+    expect(back).toHaveAttribute("href", "/en/jobs?workType=offSite");
+    await userEvent.click(back);
+    expect(await screen.findByText("1 job found")).toBeVisible();
+  });
+
+  it("shows remote work, negotiable pay, and no recommendations for an unrelated job", async () => {
+    renderJobs("/id/jobs/JOB-003");
+    expect(
+      await screen.findByRole("heading", { name: "Pengembang Aplikasi" }),
+    ).toBeVisible();
+    expect(screen.getByText("Dapat dinegosiasikan")).toBeVisible();
+    expect(screen.getByText("Tanggal tayang tidak tersedia")).toBeVisible();
+    expect(screen.getAllByText("Jarak jauh")).toHaveLength(2);
+    expect(
+      screen.queryByRole("region", { name: "Lowongan serupa" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets people expand and collapse long job text", async () => {
+    const scrollHeight = vi
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockReturnValue(601);
+    try {
+      renderJobs("/en/jobs/JOB-003");
+      const description = within(
+        await screen.findByRole("region", { name: "Job description" }),
+      );
+      const [toggle] = await description.findAllByRole("button", {
+        name: "Show more",
+      });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await userEvent.click(toggle);
+      expect(toggle).toHaveTextContent("Show less");
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await userEvent.click(toggle);
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+    } finally {
+      scrollHeight.mockRestore();
+    }
+  });
+});
+
+describe("jobs metadata", () => {
+  it("uses localized titles", () => {
+    const args = { params: { lang: "id" } } as Parameters<typeof meta>[0];
+    expect(meta(args)[0]).toEqual({ title: "Lowongan | Employment Star" });
+  });
+});

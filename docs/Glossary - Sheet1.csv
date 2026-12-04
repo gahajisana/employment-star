@@ -579,33 +579,78 @@
 578,Job not found,Lowongan tidak ditemukan,Job detail page,,,,,,,,,,,,,,,,
 579,This sample listing does not have a job description yet.,Contoh lowongan ini belum memiliki deskripsi pekerjaan.,Job detail placeholder,,,,,,,,,,,,,,,,
 580,Companies should never charge you a fee to apply for a job.,Perusahaan tidak boleh meminta biaya untuk melamar pekerjaan.,Job detail safety notice,,,,,,,,,,,,,,,,
-581,Open jobs,Lowongan aktif,Landing redesign,,,,,,,,,,,,,,,,
-582,Hiring companies,Perusahaan yang merekrut,Landing redesign,,,,,,,,,,,,,,,,
-583,Provinces,Provinsi,Landing redesign,,,,,,,,,,,,,,,,
-584,Résumé needed to apply,Kelengkapan CV untuk melamar,Landing redesign,,,,,,,,,,,,,,,,
-585,Get hired in three steps,Diterima kerja dalam tiga langkah,Landing redesign,,,,,,,,,,,,,,,,
-586,"From your first login to your first interview, everything happens in one place.","Dari login pertama sampai wawancara pertama, semuanya ada di satu tempat.",Landing redesign,,,,,,,,,,,,,,,,
-587,Features,Fitur,Landing redesign,,,,,,,,,,,,,,,,
-588,Everything you need to land the job,Semua yang Anda butuhkan untuk diterima kerja,Landing redesign,,,,,,,,,,,,,,,,
-589,Let's land your next role,Mari raih pekerjaan berikutnya Anda,Member home title,,,,,,,,,,,,,,,,
-590,Start the career you trained for,Mulai karier yang sudah Anda siapkan,Landing hero title,,,,,,,,,,,,,,,,
-591,"Verified employers, a résumé that works for you, and one place to track every application.","Perusahaan terverifikasi, CV yang bekerja untuk Anda, dan satu tempat untuk memantau setiap lamaran.",Landing hero subtitle,,,,,,,,,,,,,,,,
-592,Hiring now,Sedang merekrut,Landing hero ticker,,,,,,,,,,,,,,,,
-593,Openings worth a look,Lowongan yang layak dilirik,Landing jobs section,,,,,,,,,,,,,,,,
-594,Teams hiring right now,Tim yang sedang merekrut,Landing employers section,,,,,,,,,,,,,,,,
-595,Built for your first career move,Dirancang untuk langkah karier pertama Anda,Landing features section,,,,,,,,,,,,,,,,
-596,From sign-up to interview,Dari daftar hingga wawancara,Landing steps section,,,,,,,,,,,,,,,,
-597,Your first offer could be one login away,Tawaran kerja pertama Anda bisa dimulai dari satu login,Landing call to action,,,,,,,,,,,,,,,,
-598,Why Employment Star,Kenapa Employment Star,Landing features label,,,,,,,,,,,,,,,,
-599,"Your next career step,","Langkah karier berikutnya,",Landing hero title,,,,,,,,,,,,,,,,
-600,starts here.,dimulai di sini.,Landing hero accent,,,,,,,,,,,,,,,,
-601,"Openings from verified employers with salaries clearly listed. Build your CV once, then apply and track everything in one place.","Lowongan dari perusahaan terverifikasi dengan gaji yang tercantum jelas. Buat CV sekali, lalu lamar dan pantau semuanya dari satu tempat.",Landing hero subtitle,,,,,,,,,,,,,,,,
-602,More than a list of openings,Lebih dari sekadar daftar lowongan,Landing features title,,,,,,,,,,,,,,,,
-603,Openings matched to your CV and preferences.,Lowongan yang sesuai dengan CV dan preferensi Anda.,Landing feature: matching,,,,,,,,,,,,,,,,
-604,Build your CV once and use it for every application.,"Susun CV sekali, gunakan untuk setiap lamaran.",Landing feature: CV,,,,,,,,,,,,,,,,
-605,"Prepare for CV reviews, interviews and technical tests.","Persiapkan diri untuk seleksi CV, wawancara, dan tes teknis.",Landing feature: classes,,,,,,,,,,,,,,,,
-606,See your application history and career progress.,Lihat riwayat lamaran dan kemajuan karier Anda.,Landing feature: growth record,,,,,,,,,,,,,,,,
-607,Four steps to your interview,Empat langkah menuju wawancara,Landing steps title,,,,,,,,,,,,,,,,
-608,Ready to take the next step?,Siap mengambil langkah berikutnya?,Landing call to action,,,,,,,,,,,,,,,,
-609,"Sign in with your email to save openings, complete your CV and track applications. Your account is created automatically.","Masuk dengan email untuk menyimpan lowongan, melengkapi CV, dan memantau lamaran. Akun Anda dibuat secara otomatis.",Landing call to action text,,,,,,,,,,,,,,,,
-610,"Openings from verified employers across Indonesia, for every step of your career.","Lowongan dari perusahaan terverifikasi di seluruh Indonesia, untuk setiap tahap karier Anda.",Footer and login tagline,,,,,,,,,,,,,,,,
+581,End date must be after start date,Tanggal selesai harus setelah tanggal mulai,proofread: Najma,,,,,,,,,,,,,,,,
+582,Date cannot be in the future,Tanggal tidak boleh di masa depan,proofread: Najma,,,,,,,,,,,,,,,,
+583,Maximum {max} entries,Maksimal {max} entri,proofread: Najma,,,,,,,,,,,,,,,,
+584,This entry already exists,Entri ini sudah ada,proofread: Najma,,,,,,,,,,,,,,,,
+585,Choose none or add entries,"Pilih 'Saya belum punya' atau tambahkan entri, jangan keduanya",proofread: Najma,,,,,,,,,,,,,,,
+586,Use a GPA from 0 to 4,Gunakan IPK 0 sampai 4,proofread: Najma,,,,,,,,,,,,,,,,
+587,Clear section,Kosongkan bagian,proofread: Najma,,,,,,,,,,,,,,,
+588,I don't have any yet,Saya belum punya,proofread: Najma,,,,,,,,,,,,,,,
+589,{count} entries,{count} entri,proofread: Najma,,,,,,,,,,,,,,,
+590,Back to CV,Kembali ke CV,proofread: Najma,,,,,,,,,,,,,,,
+591,Print or save as PDF,Cetak atau simpan sebagai PDF,proofread: Najma,,,,,,,,,,,,,,,
+592,Version {number},Versi {number},proofread: Najma,,,,,,,,,,,,,,,
+593,View,Lihat,proofread: Najma,,,,,,,,,,,,,,,
+594,Restore this version?,Pulihkan versi ini?,proofread: Najma,,,,,,,,,,,,,,,
+595,{section} updated,{section} diperbarui,proofread: Najma,,,,,,,,,,,,,,,
+596,{section} cleared,{section} dikosongkan,proofread: Najma,,,,,,,,,,,,,,,
+597,Restored from version {number},Dipulihkan dari versi {number},proofread: Najma,,,,,,,,,,,,,,,
+598,No versions yet,Belum ada versi,proofread: Najma,,,,,,,,,,,,,,,
+599,This CV was changed in another tab. Reload to continue.,CV ini diubah di tab lain. Muat ulang untuk melanjutkan.,proofread: Najma,,,,,,,,,,,,,,,
+600,Institution,Institusi,proofread: Najma,,,,,,,,,,,,,,,
+601,Title,Judul,proofread: Najma,,,,,,,,,,,,,,,
+602,Certificate name,Nama sertifikat,proofread: Najma,,,,,,,,,,,,,,,
+603,Current version,Versi saat ini,proofread: Najma,,,,,,,,,,,,,,,
+604,Oldest,Terlama,Jobs sort,,,,,,,,,,,,,,,,
+605,{count} pages,{count} halaman,Jobs pagination,,,,,,,,,,,,,,,,
+606,Off-site,Di luar kantor,Work mode
+607,Business proficiency,Tingkat bisnis,Language proficiency
+608,Diploma (level not specified),Diploma (jenjang tidak disebutkan),Education level
+609,Posting date not available,Tanggal tayang tidak tersedia,Jobs date
+610,Only listings with confirmed monthly pay are included in monthly salary comparisons.,Perbandingan gaji bulanan hanya mencakup lowongan dengan gaji bulanan yang telah dikonfirmasi.,Jobs filter help
+611,No listings have confirmed monthly pay yet.,Belum ada lowongan dengan gaji bulanan yang telah dikonfirmasi.,Jobs filter help
+612,Could not load jobs.,Lowongan gagal dimuat.,Jobs error
+613,Could not load this job.,Lowongan ini gagal dimuat.,Job detail error
+614,Applications are not available here yet.,Lamaran belum dapat diajukan di sini.,Job detail notice
+615,Vacancy status not confirmed.,Status lowongan belum dikonfirmasi.,Job detail notice
+616,Required languages,Bahasa yang dipersyaratkan,Job detail label
+617,{count} year,{count} tahun,Job experience
+618,{count} years,{count} tahun,Job experience
+619,{min}–{max} years,{min}–{max} tahun,Job experience
+620,Number of openings,Jumlah posisi,Job detail label
+621,Remove {filter},Hapus {filter},Jobs filter chip
+622,Active filters,Filter aktif,Jobs filter chips
+623,More filters,Filter lainnya,Jobs filters
+624,Highest monthly salary,Gaji bulanan tertinggi,Jobs sort
+625,Uses listed amounts without assuming a pay period. Known hourly and yearly pay are excluded.,Menggunakan nominal yang tercantum tanpa mengasumsikan periode gaji. Gaji per jam dan per tahun yang sudah diketahui tidak disertakan.,Jobs filter help
+626,Open jobs,Lowongan aktif,Landing redesign,,,,,,,,,,,,,,,,
+627,Hiring companies,Perusahaan yang merekrut,Landing redesign,,,,,,,,,,,,,,,,
+628,Provinces,Provinsi,Landing redesign,,,,,,,,,,,,,,,,
+629,Résumé needed to apply,Kelengkapan CV untuk melamar,Landing redesign,,,,,,,,,,,,,,,,
+630,Get hired in three steps,Diterima kerja dalam tiga langkah,Landing redesign,,,,,,,,,,,,,,,,
+631,"From your first login to your first interview, everything happens in one place.","Dari login pertama sampai wawancara pertama, semuanya ada di satu tempat.",Landing redesign,,,,,,,,,,,,,,,,
+632,Features,Fitur,Landing redesign,,,,,,,,,,,,,,,,
+633,Everything you need to land the job,Semua yang Anda butuhkan untuk diterima kerja,Landing redesign,,,,,,,,,,,,,,,,
+634,Let's land your next role,Mari raih pekerjaan berikutnya Anda,Member home title,,,,,,,,,,,,,,,,
+635,Start the career you trained for,Mulai karier yang sudah Anda siapkan,Landing hero title,,,,,,,,,,,,,,,,
+636,"Verified employers, a résumé that works for you, and one place to track every application.","Perusahaan terverifikasi, CV yang bekerja untuk Anda, dan satu tempat untuk memantau setiap lamaran.",Landing hero subtitle,,,,,,,,,,,,,,,,
+637,Hiring now,Sedang merekrut,Landing hero ticker,,,,,,,,,,,,,,,,
+638,Openings worth a look,Lowongan yang layak dilirik,Landing jobs section,,,,,,,,,,,,,,,,
+639,Teams hiring right now,Tim yang sedang merekrut,Landing employers section,,,,,,,,,,,,,,,,
+640,Built for your first career move,Dirancang untuk langkah karier pertama Anda,Landing features section,,,,,,,,,,,,,,,,
+641,From sign-up to interview,Dari daftar hingga wawancara,Landing steps section,,,,,,,,,,,,,,,,
+642,Your first offer could be one login away,Tawaran kerja pertama Anda bisa dimulai dari satu login,Landing call to action,,,,,,,,,,,,,,,,
+643,Why Employment Star,Kenapa Employment Star,Landing features label,,,,,,,,,,,,,,,,
+644,"Your next career step,","Langkah karier berikutnya,",Landing hero title,,,,,,,,,,,,,,,,
+645,starts here.,dimulai di sini.,Landing hero accent,,,,,,,,,,,,,,,,
+646,"Openings from verified employers with salaries clearly listed. Build your CV once, then apply and track everything in one place.","Lowongan dari perusahaan terverifikasi dengan gaji yang tercantum jelas. Buat CV sekali, lalu lamar dan pantau semuanya dari satu tempat.",Landing hero subtitle,,,,,,,,,,,,,,,,
+647,More than a list of openings,Lebih dari sekadar daftar lowongan,Landing features title,,,,,,,,,,,,,,,,
+648,Openings matched to your CV and preferences.,Lowongan yang sesuai dengan CV dan preferensi Anda.,Landing feature: matching,,,,,,,,,,,,,,,,
+649,Build your CV once and use it for every application.,"Susun CV sekali, gunakan untuk setiap lamaran.",Landing feature: CV,,,,,,,,,,,,,,,,
+650,"Prepare for CV reviews, interviews and technical tests.","Persiapkan diri untuk seleksi CV, wawancara, dan tes teknis.",Landing feature: classes,,,,,,,,,,,,,,,,
+651,See your application history and career progress.,Lihat riwayat lamaran dan kemajuan karier Anda.,Landing feature: growth record,,,,,,,,,,,,,,,,
+652,Four steps to your interview,Empat langkah menuju wawancara,Landing steps title,,,,,,,,,,,,,,,,
+653,Ready to take the next step?,Siap mengambil langkah berikutnya?,Landing call to action,,,,,,,,,,,,,,,,
+654,"Sign in with your email to save openings, complete your CV and track applications. Your account is created automatically.","Masuk dengan email untuk menyimpan lowongan, melengkapi CV, dan memantau lamaran. Akun Anda dibuat secara otomatis.",Landing call to action text,,,,,,,,,,,,,,,,
+655,"Openings from verified employers across Indonesia, for every step of your career.","Lowongan dari perusahaan terverifikasi di seluruh Indonesia, untuk setiap tahap karier Anda.",Footer and login tagline,,,,,,,,,,,,,,,,

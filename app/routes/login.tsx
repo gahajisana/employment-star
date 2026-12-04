@@ -17,6 +17,10 @@ const ERROR_MESSAGE_KEYS: Record<ApiErrorCode, MessageKey> = {
   [API_ERROR_CODES.OTP_EXPIRED]: "codeExpired",
   [API_ERROR_CODES.OTP_INVALID]: "wrongCode",
   [API_ERROR_CODES.OTP_TOO_MANY_ATTEMPTS]: "tooManyAttempts",
+  [API_ERROR_CODES.UNAUTHORIZED]: "somethingWentWrong",
+  [API_ERROR_CODES.VALIDATION_FAILED]: "somethingWentWrong",
+  [API_ERROR_CODES.NOT_FOUND]: "somethingWentWrong",
+  [API_ERROR_CODES.VERSION_CONFLICT]: "somethingWentWrong",
   [API_ERROR_CODES.METHOD_NOT_ALLOWED]: "somethingWentWrong",
   [API_ERROR_CODES.INTERNAL_ERROR]: "somethingWentWrong",
 };
