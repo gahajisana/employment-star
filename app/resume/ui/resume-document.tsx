@@ -16,9 +16,12 @@ function SafeLink({ url }: { url: string }) {
 export function ResumeDocument({
   content,
   email,
+  highlight,
 }: {
   content: ResumeContent;
   email: string | null;
+  /** Section being edited: outlined in the CV editor's side preview. */
+  highlight?: SectionId;
 }) {
   const t = useT();
   const lang = useLang();
@@ -140,7 +143,10 @@ export function ResumeDocument({
         {basic?.linkedinUrl && <SafeLink url={basic.linkedinUrl} />}
       </div>
       {shown.map((id) => (
-        <section key={id} className="flex flex-col gap-3">
+        <section
+          key={id}
+          className={`flex flex-col gap-3 ${id === highlight ? "-mx-3 bg-[#EEF1F6] px-3 py-2 outline-1 outline-[#1E3A8A] outline-dashed" : ""}`}
+        >
           <h2 className="m-0 border-0 border-b border-solid border-[#DDE3EA] pb-1 text-[15px] font-bold">
             {t(id)}
           </h2>

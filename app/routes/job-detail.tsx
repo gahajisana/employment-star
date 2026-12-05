@@ -57,7 +57,7 @@ export function ErrorBoundary() {
   return <JobsLoadError message="couldNotLoadThisJob" />;
 }
 
-const container = "w-full px-gutter pt-7 sm:pt-9";
+const container = "page-wrap px-gutter pt-7 sm:pt-9";
 const panel = "rounded-xl border border-[#E5E7EB] bg-white shadow-sm";
 const unavailableButton =
   "inline-flex h-11 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] text-sm font-semibold text-[#6B7280]";

@@ -41,7 +41,7 @@ export default function ComingSoon() {
   const { pathname } = useLocation();
 
   return (
-    <main className="w-full px-gutter py-16">
+    <main className="page-wrap px-gutter py-16">
       <section className="flex flex-col items-start gap-3 rounded-xl bg-white p-8">
         <h1 className="m-0 text-3xl font-semibold tracking-tight">
           {t(titleKey(pathname))}

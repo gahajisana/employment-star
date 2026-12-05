@@ -312,7 +312,7 @@ export default function Jobs() {
 
   return (
     <ConfigProvider theme={HOME_THEME}>
-      <main className="mx-auto w-full max-w-[1240px] px-5 py-7 sm:py-9">
+      <main className="page-wrap px-gutter py-7 sm:py-9">
         <section
           aria-labelledby="jobs-title"
           className="min-w-0 rounded-[20px] border border-solid border-[#E5E7EB] bg-white p-5 shadow-sm sm:p-7"

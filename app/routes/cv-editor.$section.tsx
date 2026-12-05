@@ -7,8 +7,10 @@ import { DEFAULT_LANG, isLang, translate, useLang, useT } from "../i18n";
 import { requirePageUser } from "../resume/require-user.server";
 import { getResume, saveSection } from "../resume/resume.server";
 import { isSectionId } from "../resume/sections";
-import { isListSection } from "../resume/types";
+import { SECTION_IDS, isListSection } from "../resume/types";
 import { ListSectionEditor } from "../resume/ui/list-section-editor";
+import { Accent } from "../resume/ui/editorial";
+import { eyebrow } from "../resume/ui/editorial-classes";
 import { ObjectSectionEditor } from "../resume/ui/object-section-editor";
 import { parseBaseVersion } from "../resume/version-number";
 import type { Route } from "./+types/cv-editor.$section";
@@ -65,7 +67,12 @@ export async function action({ request, params }: Route.ActionArgs) {
     input,
     baseVersion,
   );
-  if (result.ok) return redirect(`/${params.lang}/cv-editor`);
+  if (result.ok) {
+    // Save moves on to the next section; clear stays on this one.
+    const next = SECTION_IDS[SECTION_IDS.indexOf(params.section) + 1];
+    const to = intent === "clear" ? params.section : next;
+    return redirect(`/${params.lang}/cv-editor${to ? `/${to}` : ""}`);
+  }
   if (result.status === 400)
     return data({ errors: result.errors }, { status: 400 });
   if (result.status === 409)
@@ -87,22 +94,31 @@ export default function SectionEditor({
     conflict: !!actionData && "conflict" in actionData,
   };
 
+  const index = SECTION_IDS.indexOf(section);
+  const prev = SECTION_IDS[index - 1];
+  const pad = (n: number) => String(n).padStart(2, "0");
+
   return (
     <ConfigProvider
       theme={{
-        token: { colorPrimary: "#E8392B", borderRadius: 12, controlHeight: 44 },
+        token: {
+          colorPrimary: "#1E3A8A",
+          colorLink: "#1E3A8A",
+          borderRadius: 0,
+          controlHeight: 40,
+        },
+        components: { Button: { controlHeight: 36 } },
       }}
     >
-      <main className="mx-auto flex max-w-[860px] flex-col gap-6 px-5 py-10 text-[#1F2937]">
-        <Link
-          to={`/${lang}/cv-editor`}
-          className="text-sm font-bold text-[#374151] no-underline"
-        >
-          {t("backToCv")}
-        </Link>
-        <h1 className="m-0 text-2xl font-extrabold tracking-tight">
-          {t(section)}
-        </h1>
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <span className={eyebrow}>
+            {pad(index + 1)} / {pad(SECTION_IDS.length)}
+          </span>
+          <h2 className="m-0 font-[family-name:var(--font-display)] text-[28px] leading-tight font-bold tracking-[-0.02em]">
+            <Accent text={t(section)} />
+          </h2>
+        </div>
         {shared.conflict && (
           <Alert
             type="warning"
@@ -110,24 +126,30 @@ export default function SectionEditor({
             title={t("thisCvWasChangedInAnotherTabReloadToContinue")}
           />
         )}
-        <div className="rounded-[20px] bg-white p-6 md:p-8">
-          {isListSection(section) ? (
-            <ListSectionEditor
-              key={section}
-              {...shared}
-              section={section}
-              value={value as { entries: never[]; none: boolean }}
-            />
-          ) : (
-            <ObjectSectionEditor
-              key={section}
-              {...shared}
-              section={section}
-              value={value as object | null}
-            />
-          )}
-        </div>
-      </main>
+        {isListSection(section) ? (
+          <ListSectionEditor
+            key={section}
+            {...shared}
+            section={section}
+            value={value as { entries: never[]; none: boolean }}
+          />
+        ) : (
+          <ObjectSectionEditor
+            key={section}
+            {...shared}
+            section={section}
+            value={value as object | null}
+          />
+        )}
+        {prev && (
+          <Link
+            to={`/${lang}/cv-editor/${prev}`}
+            className="self-start text-sm font-semibold text-[#64748B] no-underline hover:text-ink"
+          >
+            ← {pad(index)} {t(prev)}
+          </Link>
+        )}
+      </div>
     </ConfigProvider>
   );
 }

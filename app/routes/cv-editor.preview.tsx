@@ -1,11 +1,11 @@
 import { env } from "cloudflare:workers";
-import { Button } from "antd";
 import { Link } from "react-router";
 
 import { createDb } from "../db/index.server";
 import { DEFAULT_LANG, isLang, translate, useLang, useT } from "../i18n";
 import { requirePageUser } from "../resume/require-user.server";
 import { getResume } from "../resume/resume.server";
+import { primaryLink } from "../resume/ui/editorial-classes";
 import { ResumeDocument } from "../resume/ui/resume-document";
 import type { Route } from "./+types/cv-editor.preview";
 
@@ -27,9 +27,13 @@ export default function CvPreview({ loaderData }: Route.ComponentProps) {
     <main className="mx-auto flex max-w-[860px] flex-col gap-4 px-5 py-10">
       <div data-print-hide className="flex items-center justify-between gap-3">
         <Link to={`/${lang}/cv-editor`}>{t("backToCv")}</Link>
-        <Button type="primary" onClick={() => window.print()}>
+        <button
+          type="button"
+          className={`${primaryLink} cursor-pointer border-0`}
+          onClick={() => window.print()}
+        >
           {t("printOrSaveAsPdf")}
-        </Button>
+        </button>
       </div>
       <ResumeDocument content={loaderData.content} email={loaderData.email} />
     </main>
