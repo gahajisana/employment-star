@@ -87,7 +87,7 @@ export default function CvEditor({ loaderData }: Route.ComponentProps) {
     "flex min-h-11 items-center gap-3 px-3 no-underline focus-visible:outline-2 focus-visible:outline-[#1E3A8A]";
 
   return (
-    <main className="flex w-full flex-col gap-6 px-gutter py-8 text-ink">
+    <main className="page-wrap flex flex-col gap-6 px-gutter py-8 text-ink">
       <h1 className="sr-only">{t("cvEditor")}</h1>
       <div className="flex flex-col items-start gap-6 lg:flex-row lg:flex-wrap xl:flex-nowrap">
         <aside
@@ -134,7 +134,7 @@ export default function CvEditor({ loaderData }: Route.ComponentProps) {
             <div className="flex items-baseline justify-between px-3 pt-1 pb-2">
               <h2 className={eyebrow}>{t("resume")}</h2>
               <span className="text-xs text-[#64748B]">
-                {t("sectionsFilled", {
+                {t("filledOfTotalFilled", {
                   filled: filled.filter(Boolean).length,
                   total: SECTION_IDS.length,
                 })}
@@ -188,7 +188,7 @@ export default function CvEditor({ loaderData }: Route.ComponentProps) {
                 <Accent text={t("getStarted")} />
               </h2>
               <p className="m-0 max-w-[460px] text-[#64748B]">
-                {t("pickASectionToStart")}
+                {t("pickASectionToStartEachOneAddsToYourCompleteness")}
               </p>
               <Link to={`${base}/${next}`} className={primaryLink}>
                 {t(next)}

@@ -128,6 +128,7 @@ describe("Profile loader (login guard, F04 / AC12)", () => {
       version: 0,
       percent: 0,
       missing: expect.any(Array),
+      jobs: [],
     });
   });
 });
@@ -205,7 +206,10 @@ describe("Profile actions", () => {
   });
 });
 
-const tab = (name: string) => screen.getByRole("tab", { name });
+const edit = async (section: string) =>
+  userEvent.click(
+    await screen.findByRole("button", { name: `Edit ${section}` }),
+  );
 
 describe("Profile page for a new user", () => {
   it("shows 0%, an empty form and the email in the header", async () => {
@@ -217,6 +221,12 @@ describe("Profile page for a new user", () => {
       "aria-valuenow",
       "0",
     );
+    // Empty sections show "Not filled" until the user clicks Add.
+    expect(screen.queryByLabelText("Full name")).toBeNull();
+    expect(screen.getAllByText("Not filled").length).toBeGreaterThan(0);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add Basic information" }),
+    );
     expect(screen.getByLabelText("Full name")).toHaveValue("");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(
@@ -225,7 +235,7 @@ describe("Profile page for a new user", () => {
   });
 });
 
-describe("Profile page (Figma layout)", () => {
+describe("Profile page (D2 layout)", () => {
   beforeEach(seed);
 
   it("shows the saved name, completeness 25% and the 70% box", async () => {
@@ -242,11 +252,25 @@ describe("Profile page (Figma layout)", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens Basic information first and shows the account email read-only", async () => {
+  it("shows saved sections as summaries, with the role in the header", async () => {
     renderProfile();
+    // The role sits in its own (serif) span, so match the whole paragraph.
     expect(
-      await screen.findByRole("tab", { name: "Basic information" }),
-    ).toHaveAttribute("aria-selected", "true");
+      await screen.findByText(
+        (_, el) =>
+          el?.tagName === "P" &&
+          el.textContent ===
+            "Looking for Pengembang Frontend Junior · Jakarta Selatan",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Full name")).toBeNull();
+    expect(screen.getByText("+6281234567890")).toBeInTheDocument();
+    expect(screen.getByText(SIGNED_IN_EMAIL)).toBeInTheDocument();
+  });
+
+  it("Edit opens the form with the account email read-only", async () => {
+    renderProfile();
+    await edit("Basic information");
     const email = screen.getByLabelText("Email address");
     expect(email).toHaveValue(SIGNED_IN_EMAIL);
     expect(email).toHaveAttribute("readonly");
@@ -254,7 +278,8 @@ describe("Profile page (Figma layout)", () => {
 
   it("saving a new full name persists it and updates the name card", async () => {
     renderProfile();
-    const name = await screen.findByLabelText("Full name");
+    await edit("Basic information");
+    const name = screen.getByLabelText("Full name");
     await userEvent.clear(name);
     await userEvent.type(name, "Dewi Lestari");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -263,6 +288,8 @@ describe("Profile page (Figma layout)", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("DL")).toBeInTheDocument();
     expect(screen.getByText("Saved")).toBeInTheDocument();
+    // Back to the summary after saving.
+    expect(screen.queryByLabelText("Full name")).toBeNull();
     expect(
       (await getResume(db(), "u1")).content.basicInformation,
     ).toMatchObject({ fullName: "Dewi Lestari" });
@@ -270,7 +297,8 @@ describe("Profile page (Figma layout)", () => {
 
   it("shows the conflict message and disables Save after a stale save", async () => {
     renderProfile();
-    const name = await screen.findByLabelText("Full name");
+    await edit("Basic information");
+    const name = screen.getByLabelText("Full name");
     await saveSection(
       db(),
       "u1",
@@ -292,25 +320,23 @@ describe("Profile page (Figma layout)", () => {
 
   it("keeps unsaved job intention edits when basic info is saved", async () => {
     renderProfile();
-    await userEvent.click(
-      await screen.findByRole("tab", { name: "Job intention" }),
-    );
+    await edit("Job intention");
     const role = screen.getByLabelText("Expected role");
     await userEvent.clear(role);
     await userEvent.type(role, "Data Analyst");
-    await userEvent.click(tab("Basic information"));
+    await edit("Basic information");
     const name = screen.getByLabelText("Full name");
     await userEvent.clear(name);
     await userEvent.type(name, "Dewi");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Saved");
-    await userEvent.click(tab("Job intention"));
     expect(screen.getByLabelText("Expected role")).toHaveValue("Data Analyst");
   });
 
   it("blocks an invalid WhatsApp number", async () => {
     renderProfile();
-    const whatsapp = await screen.findByLabelText("WhatsApp number");
+    await edit("Basic information");
+    const whatsapp = screen.getByLabelText("WhatsApp number");
     await userEvent.clear(whatsapp);
     await userEvent.type(whatsapp, "0812");
     await userEvent.tab();
@@ -321,40 +347,22 @@ describe("Profile page (Figma layout)", () => {
     expect(whatsapp).toHaveAccessibleDescription("Invalid phone number");
   });
 
-  it("cancel restores saved basic information and clears errors", async () => {
+  it("cancel closes the form and restores saved basic information", async () => {
     renderProfile();
-    const name = await screen.findByLabelText("Full name");
-    await userEvent.clear(name);
+    await edit("Basic information");
+    await userEvent.clear(screen.getByLabelText("Full name"));
     await userEvent.tab();
     expect(screen.getByText("This field is required")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(name).toHaveValue("Nama");
+    expect(screen.queryByLabelText("Full name")).toBeNull();
+    await edit("Basic information");
+    expect(screen.getByLabelText("Full name")).toHaveValue("Nama");
     expect(screen.queryByText("This field is required")).toBeNull();
   });
 
-  it("keeps unsaved edits when switching tabs", async () => {
+  it("shows the saved job intention in its form", async () => {
     renderProfile();
-    const name = await screen.findByLabelText("Full name");
-    await userEvent.clear(name);
-    await userEvent.type(name, "Dewi");
-    await userEvent.click(tab("Job intention"));
-    await userEvent.click(tab("Basic information"));
-    expect(screen.getByLabelText("Full name")).toHaveValue("Dewi");
-  });
-
-  it("moves between tabs with the arrow keys", async () => {
-    renderProfile();
-    (await screen.findByRole("tab", { name: "Basic information" })).focus();
-    await userEvent.keyboard("{ArrowDown}");
-    expect(tab("Job intention")).toHaveAttribute("aria-selected", "true");
-    expect(tab("Job intention")).toHaveFocus();
-  });
-
-  it("shows the saved job intention in its tab", async () => {
-    renderProfile();
-    await userEvent.click(
-      await screen.findByRole("tab", { name: "Job intention" }),
-    );
+    await edit("Job intention");
     expect(screen.getByLabelText("Expected role")).toHaveValue(
       "Pengembang Frontend Junior",
     );
@@ -362,9 +370,7 @@ describe("Profile page (Figma layout)", () => {
 
   it("saves a changed job intention", async () => {
     renderProfile();
-    await userEvent.click(
-      await screen.findByRole("tab", { name: "Job intention" }),
-    );
+    await edit("Job intention");
     const role = screen.getByLabelText("Expected role");
     await userEvent.clear(role);
     await userEvent.type(role, "Data Analyst");
@@ -377,9 +383,7 @@ describe("Profile page (Figma layout)", () => {
 
   it("shows the salary range error after leaving only the minimum field", async () => {
     renderProfile();
-    await userEvent.click(
-      await screen.findByRole("tab", { name: "Job intention" }),
-    );
+    await edit("Job intention");
     const min = screen.getByLabelText("Minimum salary");
     await userEvent.clear(min);
     await userEvent.type(min, "9500000"); // saved maximum is 9,000,000
@@ -390,17 +394,19 @@ describe("Profile page (Figma layout)", () => {
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });
 
-  it("shows an empty My applications tab", async () => {
+  it("shows an empty My applications section with a jobs link", async () => {
     renderProfile();
-    await userEvent.click(
-      await screen.findByRole("tab", { name: "My applications" }),
+    expect(await screen.findByText("No applications yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Find jobs" })).toHaveAttribute(
+      "href",
+      "/en/jobs",
     );
-    expect(screen.getByText("No applications yet")).toBeInTheDocument();
   });
 
   it("keeps typed values when switching to Indonesian", async () => {
     renderProfile();
-    const name = await screen.findByLabelText("Full name");
+    await edit("Basic information");
+    const name = screen.getByLabelText("Full name");
     await userEvent.clear(name);
     await userEvent.type(name, "Dewi");
     await userEvent.click(

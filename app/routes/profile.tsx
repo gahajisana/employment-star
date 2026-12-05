@@ -9,11 +9,15 @@ import {
   Select,
   Space,
 } from "antd";
-import { useState, type KeyboardEvent } from "react";
+import { useState, type ReactNode } from "react";
 import { data, Form, Link, useActionData, useLoaderData } from "react-router";
 
 import { REGIONS } from "../data/regions";
 import { createDb } from "../db/index.server";
+import { DEFAULT_JOBS_FILTERS } from "../jobs/browse";
+import { browseCatalog } from "../jobs/catalog.server";
+import { formatSalary } from "../jobs/format";
+import { jobDetailLink } from "../jobs/links";
 import {
   DEFAULT_LANG,
   isLang,
@@ -56,11 +60,20 @@ export function meta({ params }: Route.MetaArgs) {
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await requirePageUser(request, params.lang);
-  const { content, jobIntention, version } = await getResume(
-    createDb(env.DB),
-    user.id,
-  );
+  const db = createDb(env.DB);
+  const { content, jobIntention, version } = await getResume(db, user.id);
   const { percent, missing } = completeness(content, jobIntention);
+  const role = jobIntention?.expectedRole;
+  // Job suggestions are extra: a catalog failure must not break the profile.
+  const jobs = role
+    ? await browseCatalog(db, {
+        ...DEFAULT_JOBS_FILTERS,
+        keyword: role,
+        size: 3,
+      })
+        .then((listing) => listing.items)
+        .catch(() => [])
+    : [];
   return {
     email: user.email,
     basic: content.basicInformation as BasicInfo | null,
@@ -68,6 +81,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     version,
     percent,
     missing,
+    jobs,
   };
 }
 
@@ -132,12 +146,11 @@ const BLANK_INTENTION: IntentionForm = {
   jobSeekingStatus: "",
 };
 
-const TABS = [
+const SECTIONS = [
   "basicInformation",
   "jobIntention",
   "myApplications",
 ] as const satisfies readonly MessageKey[];
-type Tab = (typeof TABS)[number];
 
 const CITY_OPTIONS = Object.entries(REGIONS).map(([province, cities]) => ({
   value: province,
@@ -146,6 +159,10 @@ const CITY_OPTIONS = Object.entries(REGIONS).map(([province, cities]) => ({
 }));
 
 const label = "text-sm font-bold text-[#374151]";
+const primaryButton =
+  "inline-flex h-10 cursor-pointer items-center border-0 bg-[#1E3A8A] px-4 text-sm font-semibold text-white no-underline hover:bg-[#172554] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]";
+const eyebrow =
+  "m-0 text-[11px] font-bold tracking-[0.12em] text-[#64748B] uppercase";
 const errorClass = "text-[13px] text-[#B42318]";
 
 const initials = (name: string) =>
@@ -180,11 +197,20 @@ export default function Profile() {
     version,
     percent,
     missing,
+    jobs,
   } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const t = useT();
   const lang = useLang();
-  const [tab, setTab] = useState<Tab>("basicInformation");
+  // Sections show a summary; the form opens only on Edit/Add.
+  const [editBasic, setEditBasic] = useState(false);
+  const [editIntention, setEditIntention] = useState(false);
+  const [activeSection, setActiveSection] =
+    useState<(typeof SECTIONS)[number]>("basicInformation");
+  // Split the sentence around {role} so the role can be set in the serif face.
+  const [rolePrefix, roleSuffix = ""] = t("lookingForRole", {
+    role: "\u0000",
+  }).split("\u0000");
   const saved = (intent: string) =>
     !!result && "ok" in result && result.intent === intent;
   const failed = (intent: string) =>
@@ -222,6 +248,7 @@ export default function Profile() {
     if (!basicConflict) {
       setBasic(loadedBasic ?? BLANK_BASIC);
       basicTouched.reset();
+      setEditBasic(false);
     }
   }
   const intentionKey = JSON.stringify(jobIntention);
@@ -230,6 +257,7 @@ export default function Profile() {
     setSeenIntention(intentionKey);
     setIntention(jobIntention ?? BLANK_INTENTION);
     intentionTouched.reset();
+    setEditIntention(false);
   }
 
   /** Error text, linked to its field by id so screen readers announce it. */
@@ -247,16 +275,6 @@ export default function Profile() {
           "aria-describedby": `${id}-error`,
         }
       : {};
-
-  const onTabKey = (event: KeyboardEvent) => {
-    const step =
-      event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length];
-    setTab(next);
-    document.getElementById(`tab-${next}`)?.focus();
-  };
 
   const cityPicker = (
     id: string,
@@ -311,14 +329,6 @@ export default function Profile() {
             type="error"
             showIcon
             title={t("somethingWentWrong")}
-          />
-        )}
-        {saved("saveBasicInfo") && (
-          <Alert
-            className="sm:col-span-2"
-            type="success"
-            showIcon
-            title={t("saved")}
           />
         )}
         <div className="flex flex-col gap-1.5">
@@ -403,6 +413,7 @@ export default function Profile() {
             onClick={() => {
               setBasic(savedBasic);
               basicTouched.reset();
+              setEditBasic(false);
             }}
           >
             {t("cancel")}
@@ -450,14 +461,6 @@ export default function Profile() {
             type="error"
             showIcon
             title={t("somethingWentWrong")}
-          />
-        )}
-        {saved("saveJobIntention") && (
-          <Alert
-            className="sm:col-span-2"
-            type="success"
-            showIcon
-            title={t("saved")}
           />
         )}
         <div className="flex flex-col gap-1.5">
@@ -523,6 +526,7 @@ export default function Profile() {
             onClick={() => {
               setIntention(savedIntention);
               intentionTouched.reset();
+              setEditIntention(false);
             }}
           >
             {t("cancel")}
@@ -532,115 +536,316 @@ export default function Profile() {
     );
   };
 
-  const panels: Record<Tab, () => React.ReactNode> = {
-    basicInformation: basicPanel,
-    jobIntention: intentionPanel,
-    myApplications: () => (
-      // shortcut: empty until the applications API (Rafi, W3) exists.
-      <p className="m-0 text-[#6B7280]">{t("noApplicationsYet")}</p>
-    ),
-  };
-
   const name = loadedBasic?.fullName || email || "";
+  const salary = jobIntention
+    ? formatSalary({ ...jobIntention, salaryPeriod: null }, lang)
+    : "";
+
+  /** One label/value pair of a read-only summary. */
+  const fact = (term: MessageKey, value: ReactNode, wide = false) => (
+    <div
+      className={`border-0 border-t border-solid border-[#EEF1F6] py-4 ${wide ? "sm:col-span-2" : ""}`}
+    >
+      <dt className="text-[13px] text-[#64748B]">{t(term)}</dt>
+      <dd className="m-0 mt-1 text-[17px] font-semibold break-words">
+        {value || (
+          <span className="font-normal text-[#94A3B8]">{t("notFilled")}</span>
+        )}
+      </dd>
+    </div>
+  );
+
+  const tile = (term: MessageKey, value: string, green = false) => (
+    <div className={`p-[18px] ${green ? "bg-[#E6F6F4]" : "bg-[#EEF3FF]"}`}>
+      <dt className="text-xs text-[#374151]">{t(term)}</dt>
+      <dd
+        className={`m-0 mt-1.5 font-[family-name:var(--font-display)] text-lg font-bold break-words ${green ? "text-[#065F46]" : ""}`}
+      >
+        {value || (
+          <span className="font-sans text-base font-normal text-[#94A3B8]">
+            {t("notFilled")}
+          </span>
+        )}
+      </dd>
+    </div>
+  );
+
+  const basicSummary = (b: BasicInfo) => (
+    <dl className="m-0 grid sm:grid-cols-2 sm:gap-x-6">
+      {fact("fullName", b.fullName)}
+      {fact("emailAddress", email)}
+      {fact("whatsappNumber", b.whatsapp)}
+      {fact("location", b.city && `${b.city}, ${b.province}`)}
+      {fact(
+        "linkedinUrl",
+        b.linkedinUrl ? (
+          <a href={b.linkedinUrl} target="_blank" rel="noreferrer">
+            {b.linkedinUrl}
+          </a>
+        ) : (
+          ""
+        ),
+        true,
+      )}
+    </dl>
+  );
+
+  const intentionSummary = (j: IntentionForm) => (
+    <dl className="m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {tile("position", j.expectedRole)}
+      {tile("expectedSalary", jobIntention ? salary : "")}
+      {tile("preferredCity", j.city && `${j.city}, ${j.province}`)}
+      {tile(
+        "status",
+        j.jobSeekingStatus && t(j.jobSeekingStatus),
+        j.jobSeekingStatus === "lookingForAJob",
+      )}
+    </dl>
+  );
+
+  /** A numbered profile section: title, Edit button while summarised, body. */
+  const section = (
+    id: (typeof SECTIONS)[number],
+    body: ReactNode,
+    edit?: {
+      open: boolean;
+      onEdit: () => void;
+      intent: string;
+      empty: boolean;
+    },
+  ) => (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="flex scroll-mt-6 flex-col gap-5 bg-white p-6 md:px-8 md:py-7"
+    >
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-baseline gap-3">
+          <span className="text-[13px] font-bold text-[#94A3B8] tabular-nums">
+            {String(SECTIONS.indexOf(id) + 1).padStart(2, "0")}
+          </span>
+          <h2
+            id={`${id}-title`}
+            className="m-0 font-[family-name:var(--font-display)] text-2xl font-bold tracking-[-0.01em]"
+          >
+            {t(id)}
+          </h2>
+        </div>
+        {edit && !edit.open && (
+          <button
+            type="button"
+            aria-label={`${t(edit.empty ? "add" : "edit")} ${t(id)}`}
+            onClick={edit.onEdit}
+            className={primaryButton}
+          >
+            {t(edit.empty ? "add" : "edit")}
+          </button>
+        )}
+      </div>
+      {edit && saved(edit.intent) && !edit.open && (
+        <Alert type="success" showIcon title={t("saved")} />
+      )}
+      {body}
+    </section>
+  );
 
   return (
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: "#2563EB",
-          borderRadius: 6,
+          colorPrimary: "#1E3A8A",
+          borderRadius: 0,
           controlHeight: 44,
         },
       }}
     >
-      <main className="flex w-full flex-col gap-6 px-gutter py-10 text-ink">
-        <section className="flex flex-col gap-5 rounded-xl bg-white p-6 sm:flex-row sm:items-center sm:justify-between md:px-8">
-          <div className="flex items-center gap-4">
-            <div
-              aria-hidden="true"
-              className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-navy text-xl font-bold text-white"
-            >
-              {initials(name)}
-            </div>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <h1 className="m-0 truncate text-2xl leading-tight font-semibold tracking-tight">
-                {name}
-              </h1>
-              <span className="truncate text-sm text-[#6B7280]">{email}</span>
-            </div>
-          </div>
-          <Form method="post" action="/api/auth/logout">
-            <input type="hidden" name="redirectTo" value={`/${lang}/login`} />
-            <button
-              type="submit"
-              className="flex cursor-pointer items-center gap-2 rounded-md border border-solid border-[#D9DCE1] bg-white px-4 py-2 text-sm font-bold text-[#374151] hover:border-[#B42318] hover:text-[#B42318] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              <svg
-                aria-hidden
-                viewBox="0 0 20 20"
-                className="h-4 w-4"
-                fill="currentColor"
+      <main className="flex w-full flex-col text-ink">
+        <section className="bg-[#1E3A8A] text-white">
+          <div className="page-wrap px-gutter pt-9">
+            <div className="flex flex-col gap-7">
+              <div className="flex flex-wrap items-center justify-between gap-6">
+                <div className="flex min-w-0 items-center gap-6">
+                  <div
+                    aria-hidden="true"
+                    className="flex h-[88px] w-[88px] flex-none items-center justify-center bg-white font-[family-name:var(--font-display)] text-[32px] font-bold text-[#1E3A8A]"
+                  >
+                    {initials(name)}
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <h1 className="m-0 truncate font-[family-name:var(--font-display)] text-[38px] leading-[1.05] font-bold tracking-[-0.02em]">
+                      {name}
+                    </h1>
+                    {/* Without a name the heading already shows the email. */}
+                    {(jobIntention || name !== email) && (
+                      <p className="m-0 text-[17px] text-[#C7D2FE]">
+                        {jobIntention ? (
+                          <>
+                            {rolePrefix}
+                            <span className="font-[family-name:var(--font-serif)] text-[21px] text-white italic">
+                              {jobIntention.expectedRole}
+                            </span>
+                            {roleSuffix} · {jobIntention.city}
+                          </>
+                        ) : (
+                          email
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {jobIntention && (
+                  <span
+                    className={`px-3 py-2 text-[13px] font-bold ${jobIntention.jobSeekingStatus === "lookingForAJob" ? "bg-[#D1FAE5] text-[#065F46]" : "bg-white/15 text-white"}`}
+                  >
+                    {t(jobIntention.jobSeekingStatus)}
+                  </span>
+                )}
+              </div>
+              <nav
+                aria-label={t("myProfile")}
+                className="flex gap-8 overflow-x-auto"
               >
-                <path d="M3 4.5A1.5 1.5 0 014.5 3h5a1 1 0 010 2H5v10h4.5a1 1 0 110 2h-5A1.5 1.5 0 013 15.5v-11zm9.3 1.8a1 1 0 011.4 0l3 3a1 1 0 010 1.4l-3 3a1 1 0 01-1.4-1.4l1.3-1.3H8a1 1 0 110-2h5.6l-1.3-1.3a1 1 0 010-1.4z" />
-              </svg>
-              {t("logOut")}
-            </button>
-          </Form>
-        </section>
-
-        <div className="grid gap-6 md:grid-cols-[300px_1fr] md:items-start">
-          <aside className="flex flex-col gap-4">
-            <div
-              role="tablist"
-              aria-orientation="vertical"
-              aria-label={t("myProfile")}
-              onKeyDown={onTabKey}
-              className="flex flex-col gap-1 rounded-xl bg-white p-2"
-            >
-              {TABS.map((id) => {
-                const selected = tab === id;
-                return (
-                  <button
+                {SECTIONS.map((id) => (
+                  <a
                     key={id}
-                    id={`tab-${id}`}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    aria-controls={`panel-${id}`}
-                    tabIndex={selected ? 0 : -1}
-                    onClick={() => setTab(id)}
-                    className={`min-h-11 w-full cursor-pointer rounded-xl border-0 px-4 py-2.5 text-left text-[15px] focus-visible:outline-2 focus-visible:outline-brand ${
-                      selected
-                        ? "bg-page font-bold text-ink"
-                        : "bg-transparent font-medium text-[#374151] hover:bg-page"
-                    }`}
+                    href={`#${id}`}
+                    aria-current={id === activeSection ? "true" : undefined}
+                    onClick={() => setActiveSection(id)}
+                    className={`flex h-12 flex-none items-center border-0 border-b-[3px] border-solid text-[15px] whitespace-nowrap no-underline hover:text-white ${id === activeSection ? "border-white font-bold text-white" : "border-transparent text-[#C7D2FE]"}`}
                   >
                     {t(id)}
-                  </button>
-                );
-              })}
+                  </a>
+                ))}
+              </nav>
+            </div>
+          </div>
+        </section>
+
+        <div className="page-wrap px-gutter py-7">
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="flex min-w-0 flex-col gap-5">
+              {section(
+                "basicInformation",
+                editBasic ? basicPanel() : basicSummary(savedBasic),
+                {
+                  open: editBasic,
+                  onEdit: () => setEditBasic(true),
+                  intent: "saveBasicInfo",
+                  empty: !loadedBasic,
+                },
+              )}
+              {section(
+                "jobIntention",
+                editIntention
+                  ? intentionPanel()
+                  : intentionSummary(savedIntention),
+                {
+                  open: editIntention,
+                  onEdit: () => setEditIntention(true),
+                  intent: "saveJobIntention",
+                  empty: !jobIntention,
+                },
+              )}
+              {section(
+                "myApplications",
+                // shortcut: all zero until the applications API (Rafi, W3) exists.
+                <>
+                  <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {(
+                      [
+                        ["applied", "border-[#1E3A8A]"],
+                        ["inProgress", "border-[#D97706]"],
+                        ["interview", "border-[#0D9488]"],
+                        ["done", "border-[#CBD5E1]"],
+                      ] as const
+                    ).map(([stage, color]) => (
+                      <div
+                        key={stage}
+                        className={`flex flex-col-reverse border-0 border-t-[3px] border-solid pt-2.5 ${color}`}
+                      >
+                        <dt className="text-[13px] text-[#64748B]">
+                          {t(stage)}
+                        </dt>
+                        <dd className="m-0 font-[family-name:var(--font-display)] text-[28px] font-bold">
+                          0
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="flex flex-wrap items-center justify-between gap-4 border border-dashed border-[#D9DCE1] px-6 py-5">
+                    <span className="text-sm text-[#64748B]">
+                      {t("noApplicationsYet")}
+                    </span>
+                    <Link
+                      to={`/${lang}/jobs`}
+                      className="inline-flex h-10 items-center border border-solid border-[#1E3A8A] px-4 text-sm font-semibold text-[#1E3A8A] no-underline hover:bg-[#EEF3FF]"
+                    >
+                      {t("findJobs")}
+                    </Link>
+                  </div>
+                </>,
+              )}
             </div>
 
-            <CompletenessBar percent={percent} missing={missing} />
-            <Link
-              to={`/${lang}/cv-editor`}
-              className="text-sm font-bold text-[#1F2937]"
-            >
-              {t("completeYourResume")}
-            </Link>
-          </aside>
+            <aside className="flex flex-col gap-5">
+              <CompletenessBar percent={percent} missing={missing} />
 
-          <section
-            id={`panel-${tab}`}
-            role="tabpanel"
-            aria-labelledby={`tab-${tab}`}
-            className="rounded-xl bg-white p-6 md:p-8"
-          >
-            <h2 className="mt-0 mb-6 text-xl font-semibold tracking-tight">
-              {t(tab)}
-            </h2>
-            {panels[tab]()}
-          </section>
+              {jobs.length > 0 && (
+                <section
+                  aria-labelledby="recommended-title"
+                  className="flex flex-col bg-white p-[22px]"
+                >
+                  <h2 id="recommended-title" className={`${eyebrow} mb-2`}>
+                    {t("recommendedJobs")}
+                  </h2>
+                  {jobs.map((job) => (
+                    <Link
+                      key={job.id}
+                      to={jobDetailLink(lang, job.id, "")}
+                      className="border-0 border-t border-solid border-[#EEF1F6] py-2.5 text-sm text-ink no-underline hover:text-[#1E3A8A]"
+                    >
+                      <strong className="font-semibold">{job.title}</strong>
+                      <br />
+                      <span className="text-[13px] text-[#64748B]">
+                        {job.company.name} · {formatSalary(job, lang)}
+                      </span>
+                    </Link>
+                  ))}
+                  <Link
+                    to={{
+                      pathname: `/${lang}/jobs`,
+                      search: `?q=${encodeURIComponent(jobIntention?.expectedRole ?? "")}`,
+                    }}
+                    className="border-0 border-t border-solid border-[#EEF1F6] pt-2.5 text-sm font-semibold text-[#1E3A8A] no-underline hover:underline"
+                  >
+                    {t("viewAll")} <span aria-hidden>→</span>
+                  </Link>
+                </section>
+              )}
+
+              <Form method="post" action="/api/auth/logout">
+                <input
+                  type="hidden"
+                  name="redirectTo"
+                  value={`/${lang}/login`}
+                />
+                <button
+                  type="submit"
+                  className="flex h-11 cursor-pointer items-center gap-2 border border-solid border-[#D9DCE1] bg-white px-4 text-sm font-semibold text-[#B42318] hover:border-[#B42318] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                >
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 20 20"
+                    className="h-4 w-4"
+                    fill="currentColor"
+                  >
+                    <path d="M3 4.5A1.5 1.5 0 014.5 3h5a1 1 0 010 2H5v10h4.5a1 1 0 110 2h-5A1.5 1.5 0 013 15.5v-11zm9.3 1.8a1 1 0 011.4 0l3 3a1 1 0 010 1.4l-3 3a1 1 0 01-1.4-1.4l1.3-1.3H8a1 1 0 110-2h5.6l-1.3-1.3a1 1 0 010-1.4z" />
+                  </svg>
+                  {t("logOut")}
+                </button>
+              </Form>
+            </aside>
+          </div>
         </div>
       </main>
     </ConfigProvider>

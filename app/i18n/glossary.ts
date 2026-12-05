@@ -604,12 +604,6 @@ export const en = {
   clearSection: "Clear section",
   iDonTHaveAnyYet: "I don't have any yet",
   countEntries: "{count} entries",
-  saveAndContinue: "Save and continue",
-  sectionsFilled: "{filled} of {total} filled",
-  allSections: "All sections",
-  pickASectionToStart:
-    "Pick a section to start. Each one adds to your completeness.",
-  inProfile: "in Profile",
   backToCv: "Back to CV",
   printOrSaveAsPdf: "Print or save as PDF",
   versionNumber: "Version {number}",
@@ -692,6 +686,14 @@ export const en = {
     "Openings from verified employers across Indonesia, for every step of your career.",
   countEntry: "{count} entry",
   fillIn1MoreSectionToStartApplying: "Fill in 1 more section to start applying",
+  saveAndContinue: "Save and continue",
+  filledOfTotalFilled: "{filled} of {total} filled",
+  allSections: "All sections",
+  pickASectionToStartEachOneAddsToYourCompleteness:
+    "Pick a section to start. Each one adds to your completeness.",
+  inProfile: "in Profile",
+  findJobs: "Find jobs",
+  lookingForRole: "Looking for {role}",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1305,12 +1307,6 @@ export const id: Record<MessageKey, string> = {
   clearSection: "Kosongkan bagian",
   iDonTHaveAnyYet: "Saya belum punya",
   countEntries: "{count} entri",
-  saveAndContinue: "Simpan dan lanjut",
-  sectionsFilled: "{filled} dari {total} terisi",
-  allSections: "Semua bagian",
-  pickASectionToStart:
-    "Pilih bagian untuk memulai. Setiap bagian menambah kelengkapan CV Anda.",
-  inProfile: "di Profil",
   backToCv: "Kembali ke CV",
   printOrSaveAsPdf: "Cetak atau simpan sebagai PDF",
   versionNumber: "Versi {number}",
@@ -1394,4 +1390,12 @@ export const id: Record<MessageKey, string> = {
     "Lowongan dari perusahaan terverifikasi di seluruh Indonesia, untuk setiap tahap karier Anda.",
   countEntry: "{count} entri",
   fillIn1MoreSectionToStartApplying: "Isi 1 bagian lagi untuk mulai melamar",
+  saveAndContinue: "Simpan dan lanjut",
+  filledOfTotalFilled: "{filled} dari {total} terisi",
+  allSections: "Semua bagian",
+  pickASectionToStartEachOneAddsToYourCompleteness:
+    "Pilih bagian untuk memulai. Setiap bagian menambah kelengkapan CV Anda.",
+  inProfile: "di Profil",
+  findJobs: "Cari lowongan",
+  lookingForRole: "Mencari posisi {role}",
 };
