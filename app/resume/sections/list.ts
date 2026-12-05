@@ -46,7 +46,10 @@ export function validateList<T>(
       errors: { form: { key: "maximumMaxEntries", vars: { max: opts.max } } },
     };
   if (none && (!opts.noneAllowed || raw.entries.length))
-    return { ok: false, errors: { form: { key: "chooseNoneOrAddEntries" } } };
+    return {
+      ok: false,
+      errors: { form: { key: "chooseIDonTHaveAnyYetOrAddEntriesNotBoth" } },
+    };
 
   const entries: T[] = [];
   const entryErrors: Record<number, FieldErrors> = {};

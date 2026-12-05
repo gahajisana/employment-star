@@ -48,8 +48,8 @@ export async function readJsonBody(
   request: Request,
   maxBytes = 65536,
 ): Promise<Record<string, unknown> | null> {
-  if (!request.headers.get("Content-Type")?.includes("application/json"))
-    return null;
+  const type = request.headers.get("Content-Type")?.toLowerCase();
+  if (!type?.includes("application/json")) return null;
   // Reject early on a declared size, then measure the text: the header can be absent or wrong.
   if (Number(request.headers.get("Content-Length")) > maxBytes) return null;
   const text = await request.text().catch(() => null);

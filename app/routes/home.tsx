@@ -24,10 +24,10 @@ import {
   APPLY_THRESHOLD,
   canApply,
   completeness,
+  type CompletenessPart,
   WEIGHTS,
 } from "../resume/completeness";
 import { getResume } from "../resume/resume.server";
-import { SECTION_IDS } from "../resume/types";
 import type { Route } from "./+types/home";
 
 export function meta({ params }: Route.MetaArgs) {
@@ -348,11 +348,9 @@ function MemberDashboard() {
   const percent = resume?.percent ?? 0;
   const ready = canApply(percent);
   // The fewest missing sections that lift the résumé over the 70% rule.
-  const toFill: { key: (typeof SECTION_IDS)[number]; weight: number }[] = [];
+  const toFill: { key: CompletenessPart; weight: number }[] = [];
   let reached = percent;
-  for (const key of (resume?.missing ?? []).filter(
-    (p): p is (typeof SECTION_IDS)[number] => p !== "jobIntention",
-  )) {
+  for (const key of resume?.missing ?? []) {
     if (reached >= APPLY_THRESHOLD) break;
     toFill.push({ key, weight: WEIGHTS[key] });
     reached += WEIGHTS[key];
@@ -413,15 +411,22 @@ function MemberDashboard() {
             {!ready && (
               <>
                 <p className="m-0 text-sm font-semibold text-[#92400E]">
-                  {t("fillInNMoreSectionsToStartApplying", {
-                    n: toFill.length,
-                  })}
+                  {toFill.length === 1
+                    ? t("fillIn1MoreSectionToStartApplying")
+                    : t("fillInNMoreSectionsToStartApplying", {
+                        n: toFill.length,
+                      })}
                 </p>
                 <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
                   {toFill.map(({ key, weight }) => (
                     <li key={key}>
                       <Link
-                        to={`${base}/cv-editor`}
+                        // Job intention is edited on My Profile; CV parts open their own section.
+                        to={
+                          key === "jobIntention"
+                            ? `${base}/profile`
+                            : `${base}/cv-editor/${key}`
+                        }
                         className="flex items-center gap-2 rounded-md border border-solid border-[#F3D9B1] bg-[#FFF7E6] px-3.5 py-1.5 text-sm font-semibold text-ink no-underline hover:border-[#D97706]"
                       >
                         {t(key)}

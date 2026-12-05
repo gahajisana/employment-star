@@ -9,14 +9,14 @@ import { MAX_ENTRIES, NONE_ALLOWED, type ListSectionId } from "../types";
 import { blankDraft, fieldConfig } from "./field-config";
 import { FieldInput, type Draft, type EditorProps } from "./field-input";
 
-const card =
-  "flex flex-col gap-4 rounded-[14px] border border-solid border-[#DDE3EA] bg-white p-4";
+const row =
+  "flex flex-col gap-5 border-0 border-b border-solid border-[#EEF1F6] py-4";
 
 export function ListSectionEditor({
   section,
   value,
   baseVersion,
-  serverErrors,
+  serverErrors: serverErrorsIn,
   conflict,
 }: EditorProps & {
   section: ListSectionId;
@@ -33,16 +33,23 @@ export function ListSectionEditor({
     value.entries.length || value.none ? null : 0,
   );
   const [touched, setTouched] = useState<Set<string>>(new Set());
+  // Server errors describe the submitted draft; hide them once it changes.
+  const [staleErrors, setStaleErrors] = useState<typeof serverErrorsIn>();
+  const serverErrors =
+    serverErrorsIn === staleErrors ? undefined : serverErrorsIn;
+  const edited = () => setStaleErrors(serverErrorsIn);
   const payload = { entries, none };
   const check = validateSection(section, payload);
   const errors = check.ok ? {} : check.errors;
   const formError = errors.form ?? serverErrors?.form;
 
   const add = () => {
+    edited();
     setEntries((list) => [...list, blankDraft(section)]);
     setEditing(entries.length);
   };
   const remove = (i: number) => {
+    edited();
     setEntries((list) => list.filter((_, n) => n !== i));
     setEditing(null);
     setTouched(new Set());
@@ -66,6 +73,7 @@ export function ListSectionEditor({
         <Checkbox
           checked={none}
           onChange={(e) => {
+            edited();
             setNone(e.target.checked);
             setEntries(e.target.checked ? [] : [blankDraft(section)]);
             setEditing(e.target.checked ? null : 0);
@@ -79,16 +87,19 @@ export function ListSectionEditor({
         entries.map((entry, i) => {
           const entryErrors = errors.entries?.[i] ?? serverErrors?.entries?.[i];
           return (
-            <section key={i} className={card}>
+            <section key={i} className={row}>
               <div className="flex items-center justify-between gap-3">
-                <span className="min-w-0 truncate font-bold">
+                <span className="min-w-0 truncate font-semibold">
                   {summary(entry)}
                 </span>
                 <span className="flex flex-none gap-2">
-                  <Button onClick={() => setEditing(editing === i ? null : i)}>
+                  <Button
+                    type="link"
+                    onClick={() => setEditing(editing === i ? null : i)}
+                  >
                     {t("edit")}
                   </Button>
-                  <Button danger onClick={() => remove(i)}>
+                  <Button type="link" danger onClick={() => remove(i)}>
                     {t("delete")}
                   </Button>
                 </span>
@@ -101,16 +112,17 @@ export function ListSectionEditor({
                       spec={spec}
                       id={`${section}-${i}-${spec.name}`}
                       draft={entry}
-                      patch={(p) =>
+                      patch={(p) => {
+                        edited();
                         setEntries((list) =>
                           list.map((e, n) => (n === i ? { ...e, ...p } : e)),
-                        )
-                      }
+                        );
+                      }}
                       touch={() =>
                         setTouched((s) => new Set(s).add(`${i}.${spec.name}`))
                       }
                       error={
-                        touched.has(`${i}.${spec.name}`) || serverErrors
+                        touched.has(`${i}.${spec.name}`) || serverErrorsIn
                           ? (errors.entries?.[i]?.[spec.name] ??
                             serverErrors?.entries?.[i]?.[spec.name])
                           : undefined
@@ -136,16 +148,21 @@ export function ListSectionEditor({
           {t(formError.key, formError.vars)}
         </span>
       )}
-      <div className="flex flex-wrap gap-2 border-0 border-t border-solid border-[#F1F2F4] pt-6">
-        <Button disabled={none || entries.length >= max} onClick={add}>
-          {t("addAnother")}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <Button
+          type="link"
+          className="px-0"
+          disabled={none || entries.length >= max}
+          onClick={add}
+        >
+          <span aria-hidden>+</span> {t("addAnother")}
         </Button>
         <Button
           type="primary"
           htmlType="submit"
           disabled={!check.ok || conflict}
         >
-          {t("save")}
+          {t("saveAndContinue")} <span aria-hidden>→</span>
         </Button>
       </div>
     </Form>

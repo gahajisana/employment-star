@@ -1,14 +1,20 @@
 import { env } from "cloudflare:workers";
-import { Link } from "react-router";
+import { Link, Outlet, useParams } from "react-router";
 
 import { createDb } from "../db/index.server";
 import { DEFAULT_LANG, isLang, translate, useLang, useT } from "../i18n";
-import { completeness, isPartFilled } from "../resume/completeness";
+import {
+  APPLY_THRESHOLD,
+  WEIGHTS,
+  completeness,
+  isPartFilled,
+} from "../resume/completeness";
 import { requirePageUser } from "../resume/require-user.server";
 import { getResume } from "../resume/resume.server";
-import { SECTION_IDS } from "../resume/types";
-import { CompletenessBar } from "../resume/ui/completeness-bar";
-import { summarize } from "../resume/ui/section-summary";
+import { SECTION_IDS, type SectionId } from "../resume/types";
+import { Accent, ArrowIcon } from "../resume/ui/editorial";
+import { eyebrow, panel, primaryLink } from "../resume/ui/editorial-classes";
+import { ResumeDocument } from "../resume/ui/resume-document";
 import type { Route } from "./+types/cv-editor";
 
 export function meta({ params }: Route.MetaArgs) {
@@ -18,66 +24,218 @@ export function meta({ params }: Route.MetaArgs) {
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await requirePageUser(request, params.lang);
-  const { content, jobIntention } = await getResume(createDb(env.DB), user.id);
+  const { content, jobIntention, version } = await getResume(
+    createDb(env.DB),
+    user.id,
+  );
   return {
     content,
+    email: user.email,
+    version,
     filled: SECTION_IDS.map((id) => isPartFilled(content, jobIntention, id)),
+    jobIntentionFilled: isPartFilled(content, jobIntention, "jobIntention"),
     ...completeness(content, jobIntention),
   };
 }
 
-const pill =
-  "rounded-full border border-solid border-[#DDE3EA] bg-white px-4 py-2 text-sm font-bold text-[#374151] no-underline hover:bg-[#F4F5F7]";
+const pad = (n: number) => String(n).padStart(2, "0");
 
 export default function CvEditor({ loaderData }: Route.ComponentProps) {
-  const { content, filled, percent, missing } = loaderData;
+  const {
+    content,
+    email,
+    version,
+    filled,
+    jobIntentionFilled,
+    percent,
+    missing,
+  } = loaderData;
   const t = useT();
   const lang = useLang();
+  const { section } = useParams();
   const base = `/${lang}/cv-editor`;
+  const ok = percent >= APPLY_THRESHOLD;
+  const next =
+    missing.find((p): p is SectionId => p !== "jobIntention") ?? SECTION_IDS[0];
+
+  const status = (done: boolean, gain: number) =>
+    done ? (
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        role="img"
+        aria-label={t("filled")}
+        className="flex-none"
+      >
+        <rect x="2" y="2" width="20" height="20" fill="#1E3A8A" />
+        <path
+          d="M7.5 12.5l3 3 6-6.5"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ) : (
+      <span className="text-xs font-semibold text-[#1E3A8A] tabular-nums">
+        +{gain}%<span className="sr-only"> {t("notFilled")}</span>
+      </span>
+    );
+  const row =
+    "flex min-h-11 items-center gap-3 px-3 no-underline focus-visible:outline-2 focus-visible:outline-[#1E3A8A]";
 
   return (
-    <main className="mx-auto flex max-w-[860px] flex-col gap-6 px-5 py-10 text-[#1F2937]">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="m-0 text-2xl font-extrabold tracking-tight">
-          {t("cvEditor")}
-        </h1>
-        <div className="flex gap-2">
-          <Link to={`${base}/history`} className={pill}>
-            {t("versionHistory")}
-          </Link>
-          <Link to={`${base}/preview`} className={pill}>
-            {t("preview")}
-          </Link>
-        </div>
-      </div>
-      <CompletenessBar percent={percent} missing={missing} />
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {SECTION_IDS.map((id, i) => {
-          const summary = summarize(content, id, t);
-          return (
-            <li key={id}>
+    <main className="flex w-full flex-col gap-6 px-gutter py-8 text-ink">
+      <h1 className="sr-only">{t("cvEditor")}</h1>
+      <div className="flex flex-col items-start gap-6 lg:flex-row lg:flex-wrap xl:flex-nowrap">
+        <aside
+          className={`${section ? "hidden lg:flex" : "flex"} w-full flex-none flex-col gap-4 lg:w-[300px]`}
+        >
+          <section className={`${panel} flex flex-col gap-3 p-5`}>
+            <div className="flex items-baseline justify-between">
+              <h2 className={eyebrow}>{t("resumeCompleteness")}</h2>
+              <span className="font-[family-name:var(--font-display)] text-[28px] leading-none font-bold tracking-[-0.02em] tabular-nums">
+                {percent}%
+              </span>
+            </div>
+            <div
+              role="progressbar"
+              aria-label={t("resumeCompleteness")}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+              className="relative h-1.5 bg-[#EEF1F6]"
+            >
+              <div
+                className="absolute inset-y-0 left-0 bg-[#1E3A8A]"
+                style={{ width: `${percent}%` }}
+              />
+              <div
+                aria-hidden
+                className="absolute -top-1 -bottom-1 w-0.5 bg-navy"
+                style={{ left: `${APPLY_THRESHOLD}%` }}
+              />
+            </div>
+            {!ok && (
+              <p className="m-0 text-sm font-semibold text-[#92400E]">
+                {t("completeAtLeastPercentOfYourResumeToApply", {
+                  percent: APPLY_THRESHOLD,
+                })}
+              </p>
+            )}
+          </section>
+
+          <nav
+            aria-label={t("resume")}
+            className={`${panel} flex flex-col gap-0.5 p-3`}
+          >
+            <div className="flex items-baseline justify-between px-3 pt-1 pb-2">
+              <h2 className={eyebrow}>{t("resume")}</h2>
+              <span className="text-xs text-[#64748B]">
+                {t("sectionsFilled", {
+                  filled: filled.filter(Boolean).length,
+                  total: SECTION_IDS.length,
+                })}
+              </span>
+            </div>
+            {SECTION_IDS.map((id, i) => (
               <Link
+                key={id}
                 to={`${base}/${id}`}
-                className="flex items-center justify-between gap-4 rounded-[14px] border border-solid border-[#DDE3EA] bg-white p-4 text-inherit no-underline hover:bg-[#F4F5F7]"
+                aria-current={id === section ? "page" : undefined}
+                className={`${row} ${id === section ? "bg-[#EEF1F6] font-semibold text-[#1E3A8A]" : "text-[#374151] hover:bg-page"}`}
               >
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-bold">{t(id)}</span>
-                  {summary && (
-                    <span className="truncate text-sm text-[#6B7280]">
-                      {summary}
-                    </span>
-                  )}
+                <span className="w-5 text-xs text-[#94A3B8] tabular-nums">
+                  {pad(i + 1)}
                 </span>
-                <span
-                  className={`flex-none text-sm font-bold ${filled[i] ? "text-[#15803D]" : "text-[#6B7280]"}`}
-                >
-                  {t(filled[i] ? "filled" : "notFilled")}
-                </span>
+                <span className="min-w-0 flex-1">{t(id)}</span>
+                {status(filled[i], WEIGHTS[id])}
               </Link>
-            </li>
-          );
-        })}
-      </ul>
+            ))}
+            <div className="mx-3 my-1.5 h-px bg-[#EEF1F6]" />
+            <Link
+              to={`/${lang}/profile`}
+              className={`${row} text-[#374151] hover:bg-page`}
+            >
+              <span aria-hidden className="w-5 text-xs text-[#94A3B8]">
+                ↗
+              </span>
+              <span className="min-w-0 flex-1">
+                {t("jobIntention")}{" "}
+                <span className="text-xs text-[#64748B]">{t("inProfile")}</span>
+              </span>
+              {status(jobIntentionFilled, WEIGHTS.jobIntention)}
+            </Link>
+          </nav>
+        </aside>
+
+        <section className={`${panel} w-full min-w-0 flex-1 p-6 md:p-8`}>
+          {section ? (
+            <>
+              <Link
+                to={base}
+                className="mb-5 inline-block text-sm font-semibold text-[#64748B] no-underline lg:hidden"
+              >
+                ← {t("allSections")}
+              </Link>
+              <Outlet />
+            </>
+          ) : (
+            <div className="flex flex-col items-start gap-4">
+              <h2 className="m-0 font-[family-name:var(--font-display)] text-[28px] leading-tight font-bold tracking-[-0.02em]">
+                <Accent text={t("getStarted")} />
+              </h2>
+              <p className="m-0 max-w-[460px] text-[#64748B]">
+                {t("pickASectionToStart")}
+              </p>
+              <Link to={`${base}/${next}`} className={primaryLink}>
+                {t(next)}
+                <span className="text-xs font-semibold opacity-80">
+                  +{WEIGHTS[next]}%
+                </span>
+                <ArrowIcon />
+              </Link>
+            </div>
+          )}
+        </section>
+
+        <aside
+          aria-label={t("preview")}
+          className="flex w-full flex-col gap-3 xl:w-[400px] xl:flex-none"
+        >
+          {/* Thumbnail only on wide screens; below xl this aside holds just the actions. */}
+          <div className="hidden flex-col gap-3 xl:flex">
+            <h2 className={eyebrow}>{t("preview")}</h2>
+            {/* Half-size copy of the real document, so it matches the full preview. */}
+            <div className="[zoom:0.5]">
+              <ResumeDocument
+                content={content}
+                email={email}
+                highlight={SECTION_IDS.find((id) => id === section)}
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-5">
+            {version > 0 && (
+              <span className="text-sm text-[#64748B]">
+                {t("versionNumber", { number: version })}
+              </span>
+            )}
+            <Link
+              to={`${base}/history`}
+              className="text-sm font-semibold text-[#1E3A8A] no-underline hover:underline"
+            >
+              {t("versionHistory")}
+            </Link>
+            <Link to={`${base}/preview`} className={primaryLink}>
+              {t("preview")}
+              <ArrowIcon />
+            </Link>
+          </div>
+        </aside>
+      </div>
     </main>
   );
 }

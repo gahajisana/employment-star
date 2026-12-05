@@ -583,7 +583,7 @@
 582,Date cannot be in the future,Tanggal tidak boleh di masa depan,proofread: Najma,,,,,,,,,,,,,,,,
 583,Maximum {max} entries,Maksimal {max} entri,proofread: Najma,,,,,,,,,,,,,,,,
 584,This entry already exists,Entri ini sudah ada,proofread: Najma,,,,,,,,,,,,,,,,
-585,Choose none or add entries,"Pilih 'Saya belum punya' atau tambahkan entri, jangan keduanya",proofread: Najma,,,,,,,,,,,,,,,
+585,"Choose 'I don't have any yet' or add entries, not both","Pilih 'Saya belum punya' atau tambahkan entri, jangan keduanya",proofread: Najma,,,,,,,,,,,,,,,
 586,Use a GPA from 0 to 4,Gunakan IPK 0 sampai 4,proofread: Najma,,,,,,,,,,,,,,,,
 587,Clear section,Kosongkan bagian,proofread: Najma,,,,,,,,,,,,,,,
 588,I don't have any yet,Saya belum punya,proofread: Najma,,,,,,,,,,,,,,,
@@ -654,3 +654,10 @@
 653,Ready to take the next step?,Siap mengambil langkah berikutnya?,Landing call to action,,,,,,,,,,,,,,,,
 654,"Sign in with your email to save openings, complete your CV and track applications. Your account is created automatically.","Masuk dengan email untuk menyimpan lowongan, melengkapi CV, dan memantau lamaran. Akun Anda dibuat secara otomatis.",Landing call to action text,,,,,,,,,,,,,,,,
 655,"Openings from verified employers across Indonesia, for every step of your career.","Lowongan dari perusahaan terverifikasi di seluruh Indonesia, untuk setiap tahap karier Anda.",Footer and login tagline,,,,,,,,,,,,,,,,
+656,{count} entry,{count} entri,CV section summary
+657,Fill in 1 more section to start applying,Isi 1 bagian lagi untuk mulai melamar,Home next step (signed in)
+658,Save and continue,Simpan dan lanjut,CV editor,,,,,,,,,,,,,,,,
+659,{filled} of {total} filled,{filled} dari {total} terisi,CV editor section list,,,,,,,,,,,,,,,,
+660,All sections,Semua bagian,CV editor (mobile back link),,,,,,,,,,,,,,,,
+661,Pick a section to start. Each one adds to your completeness.,Pilih bagian untuk memulai. Setiap bagian menambah kelengkapan CV Anda.,CV editor start,,,,,,,,,,,,,,,,
+662,in Profile,di Profil,CV editor (job intention row),,,,,,,,,,,,,,,,
