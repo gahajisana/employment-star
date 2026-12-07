@@ -7,8 +7,8 @@
   /* Brand = the two halves of the Employment Star logo.
      Blue leads (actions, links); red is the spark (highlights, live dots).
      "navy" = dark surface for footer and CTA bands. */
-  --color-brand: #2563eb;
-  --color-brand-dark: #1d4ed8;
+  --color-brand: #1e3a8a;
+  --color-brand-dark: #172554;
   --color-brand-soft: #eef3ff;
   --color-navy: #0f1b3d;
   --color-navy-deep: #0a1430;
@@ -211,6 +211,29 @@ body {
 /* Unlayered so it beats antd's own heading font. */
 :is(h1, h2, h3, h4) {
   font-family: var(--font-display);
+}
+
+/* The one top band every page shares: logo blue and red light fading to white. */
+.hero-wash {
+  border-bottom: 1px solid #eef0f5;
+  background:
+    radial-gradient(45% 80% at 10% 0%, #dce8ff 0%, transparent 70%),
+    radial-gradient(40% 70% at 92% 10%, #ffe4df 0%, transparent 70%),
+    linear-gradient(#ffffff, #f7f8fc);
+}
+
+/* The count in a heading: serif italic in brand blue. */
+.count-accent {
+  font-family: var(--font-serif);
+  font-size: 1.2em;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--color-brand);
+}
+
+/* Job pages read in Inter only: no condensed display face. */
+.plain-headings :is(h1, h2, h3, h4) {
+  font-family: var(--font-sans);
 }
 
 /* Clicking a job card morphs it into the detail page (see JobCard). */

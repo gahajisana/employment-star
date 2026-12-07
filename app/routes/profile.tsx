@@ -659,29 +659,29 @@ export default function Profile() {
         },
       }}
     >
-      <main className="flex w-full flex-col text-ink">
-        <section className="bg-[#1E3A8A] text-white">
+      <main className="plain-headings flex w-full flex-col text-ink">
+        <section className="hero-wash">
           <div className="page-wrap px-gutter pt-9">
             <div className="flex flex-col gap-7">
               <div className="flex flex-wrap items-center justify-between gap-6">
                 <div className="flex min-w-0 items-center gap-6">
                   <div
                     aria-hidden="true"
-                    className="flex h-[88px] w-[88px] flex-none items-center justify-center bg-white font-[family-name:var(--font-display)] text-[32px] font-bold text-[#1E3A8A]"
+                    className="flex h-[88px] w-[88px] flex-none items-center justify-center bg-[#1E3A8A] font-[family-name:var(--font-display)] text-[32px] font-semibold text-white"
                   >
                     {initials(name)}
                   </div>
                   <div className="flex min-w-0 flex-col gap-2">
-                    <h1 className="m-0 truncate font-[family-name:var(--font-display)] text-[38px] leading-[1.05] font-bold tracking-[-0.02em]">
+                    <h1 className="m-0 truncate font-[family-name:var(--font-display)] text-[38px] leading-[1.05] font-semibold tracking-[-0.02em]">
                       {name}
                     </h1>
                     {/* Without a name the heading already shows the email. */}
                     {(jobIntention || name !== email) && (
-                      <p className="m-0 text-[17px] text-[#C7D2FE]">
+                      <p className="m-0 text-[17px] text-[#475569]">
                         {jobIntention ? (
                           <>
                             {rolePrefix}
-                            <span className="font-[family-name:var(--font-serif)] text-[21px] text-white italic">
+                            <span className="font-[family-name:var(--font-serif)] text-[21px] text-[#1E3A8A] italic">
                               {jobIntention.expectedRole}
                             </span>
                             {roleSuffix} · {jobIntention.city}
@@ -695,7 +695,7 @@ export default function Profile() {
                 </div>
                 {jobIntention && (
                   <span
-                    className={`px-3 py-2 text-[13px] font-bold ${jobIntention.jobSeekingStatus === "lookingForAJob" ? "bg-[#D1FAE5] text-[#065F46]" : "bg-white/15 text-white"}`}
+                    className={`px-3 py-2 text-[13px] font-bold ${jobIntention.jobSeekingStatus === "lookingForAJob" ? "bg-[#D1FAE5] text-[#065F46]" : "border border-solid border-[#E2E8F0] bg-white text-[#334155]"}`}
                   >
                     {t(jobIntention.jobSeekingStatus)}
                   </span>
@@ -711,7 +711,7 @@ export default function Profile() {
                     href={`#${id}`}
                     aria-current={id === activeSection ? "true" : undefined}
                     onClick={() => setActiveSection(id)}
-                    className={`flex h-12 flex-none items-center border-0 border-b-[3px] border-solid text-[15px] whitespace-nowrap no-underline hover:text-white ${id === activeSection ? "border-white font-bold text-white" : "border-transparent text-[#C7D2FE]"}`}
+                    className={`flex h-12 flex-none items-center border-0 border-b-[3px] border-solid text-[15px] whitespace-nowrap no-underline hover:text-ink ${id === activeSection ? "border-[#1E3A8A] font-semibold text-ink" : "border-transparent text-[#64748B]"}`}
                   >
                     {t(id)}
                   </a>

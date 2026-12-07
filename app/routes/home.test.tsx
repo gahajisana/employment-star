@@ -17,6 +17,14 @@ import JobDetail, { loader as jobDetailLoader } from "./job-detail";
 import Jobs, { loader as jobsLoader } from "./jobs";
 import { shouldRevalidate } from "./lang-layout";
 
+/** The results count heading: its number is a separate span, so match the whole text. */
+const statusText =
+  (text: string | RegExp) => (_: string, element: Element | null) =>
+    element?.getAttribute("role") === "status" &&
+    (typeof text === "string"
+      ? element.textContent === text
+      : text.test(element.textContent ?? ""));
+
 const state = vi.hoisted(() => ({ db: null as unknown as D1Database }));
 vi.mock("cloudflare:workers", () => ({
   env: {
@@ -435,7 +443,10 @@ describe("Home (P01)", () => {
         name: "Pengembang Frontend Junior",
       }),
     ).toBeNull();
-    const title = links[0].getAttribute("aria-label")!;
+    // Job cards are named by their title element.
+    const title = document.getElementById(
+      links[0].getAttribute("aria-labelledby")!,
+    )!.textContent!;
     await userEvent.click(links[0]);
     expect(
       await screen.findByRole("heading", { level: 1, name: title }),
@@ -460,7 +471,9 @@ describe("Home (P01)", () => {
         name: "Cari lowongan atau perusahaan",
       }),
     ).toHaveValue("Telkom");
-    expect(within(jobsListing).getByText(/lowongan ditemukan/)).toBeVisible();
+    expect(
+      within(jobsListing).getByText(statusText(/lowongan ditemukan/)),
+    ).toBeVisible();
   });
 
   it("keeps employer previews and links their openings to job details", async () => {
@@ -590,7 +603,7 @@ describe("Home session views", () => {
       name: "Search jobs or companies",
     });
     await userEvent.type(input, "Telkom{Enter}");
-    expect(await screen.findByText("3 jobs found")).toBeVisible();
+    expect(await screen.findByText(statusText("3 jobs found"))).toBeVisible();
     expect(location()).toBe("/en?q=Telkom");
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
 

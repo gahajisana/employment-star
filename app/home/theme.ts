@@ -4,8 +4,8 @@ import type { ThemeConfig } from "antd";
 export const HOME_THEME: ThemeConfig = {
   cssVar: { key: "home" },
   token: {
-    colorPrimary: "#2563EB",
-    colorInfo: "#265ff3",
+    colorPrimary: "#1E3A8A",
+    colorInfo: "#1E3A8A",
     colorInfoBg: "#bfddff",
     colorError: "#ff3025",
     colorErrorBg: "#fff1f0",

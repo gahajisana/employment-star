@@ -47,7 +47,7 @@ export default function LangLayout() {
       locale={antdLocales[lang]}
       theme={{
         token: {
-          colorPrimary: "#2563EB",
+          colorPrimary: "#1E3A8A",
           borderRadius: 6,
           fontSize: 15,
           fontFamily: '"Inter", ui-sans-serif, system-ui, sans-serif',
