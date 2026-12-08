@@ -50,8 +50,8 @@ const THEMES = [
     fg: "#0b1f4d",
     dot: "rgba(37,99,235,.35)",
     line: "#d0e2ff",
-    ink: "#1d4ed8",
-    btn: "#2563eb",
+    ink: "#1e3a8a",
+    btn: "#1e3a8a",
     btnFg: "#fff",
   },
   {
@@ -105,15 +105,16 @@ type Theme = (typeof THEMES)[number];
 const themeFor = (key: string): Theme =>
   THEMES[[...key].reduce((sum, c) => sum + c.charCodeAt(0), 0) % THEMES.length];
 
-/** Dot texture + colours of a theme, as inline style. */
+/** Colours of a theme, as inline style. */
 const paper = (theme: Theme): CSSProperties => ({
   backgroundColor: theme.bg,
   color: theme.fg,
   borderColor: theme.line,
 });
+// A soft solid band in the theme's tint (no dot texture).
 const dots = (theme: Theme): CSSProperties => ({
-  backgroundImage: `radial-gradient(${theme.dot} 1.6px, transparent 1.8px)`,
-  backgroundSize: "9px 9px",
+  backgroundColor: theme.dot,
+  opacity: 0.35,
 });
 
 const initials = (name: string) =>
@@ -434,28 +435,9 @@ export function HomePage({
       <Layout className="home-page">
         <Layout.Content>
           <section
-            className="home-hero relative isolate overflow-hidden"
+            className="home-hero hero-wash relative isolate overflow-hidden"
             aria-labelledby="home-title"
           >
-            {/* Soft light in the logo's blue and red, fading to white. */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 -z-20"
-              style={{
-                background:
-                  "radial-gradient(45% 70% at 12% 10%, #DCE8FF 0%, transparent 70%), radial-gradient(40% 60% at 90% 15%, #FFE4DF 0%, transparent 70%), radial-gradient(50% 60% at 50% 100%, #EAF1FF 0%, transparent 75%), #FFFFFF",
-              }}
-            />
-            {/* Dot field, faded out behind the headline. */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_center,transparent_30%,black_90%)]"
-              style={{
-                backgroundImage:
-                  "radial-gradient(#DFE5F1 1.2px, transparent 1.4px)",
-                backgroundSize: "22px 22px",
-              }}
-            />
             <div
               className={`mx-auto flex max-w-[980px] flex-col items-center px-gutter text-center ${
                 searching ? "py-10" : "pt-16 pb-16 md:pt-20"

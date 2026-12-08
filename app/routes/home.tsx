@@ -306,14 +306,7 @@ function GuestLoginCall() {
   const lang = useLang();
   return (
     <section className={`${container} pb-24`}>
-      <div
-        className="flex flex-col items-center gap-4 rounded-3xl bg-navy px-8 py-16 text-center text-white"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(96,140,255,0.35) 1.4px, transparent 1.6px)",
-          backgroundSize: "14px 14px",
-        }}
-      >
+      <div className="flex flex-col items-center gap-4 rounded-3xl bg-navy px-8 py-16 text-center text-white">
         <img src="/logo.png" alt="" className="h-12 w-12" />
         <h2 className="m-0 max-w-[24ch] font-[family-name:var(--font-display)] text-[clamp(28px,3vw,40px)] leading-[1.1] font-bold tracking-[-0.03em] text-balance">
           {t("readyToTakeTheNextStep")}

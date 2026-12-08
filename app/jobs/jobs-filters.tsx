@@ -1,6 +1,6 @@
-import { DownOutlined, SearchOutlined } from "@ant-design/icons";
+import { DownOutlined } from "@ant-design/icons";
 import { Button, Input, InputNumber, Select } from "antd";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { LOCALES, useLang, useT } from "../i18n";
 import {
@@ -27,42 +27,58 @@ import {
   type JobType,
 } from "./types";
 
-const caption = "text-xs font-bold text-[#4B5563]";
+const caption = "text-xs font-semibold text-[#4B5563]";
+const pill =
+  "min-w-32 max-w-60 [&_.ant-select-selector]:!rounded-full [&.ant-select]:!rounded-full";
+const pillActive =
+  "[&.ant-select]:!border-brand [&.ant-select]:!bg-brand-soft [&_.ant-select-selection-item]:!text-brand-dark";
 
-function KeywordSearch({
+/** One white bar on the navy band: keyword, province, city, search. */
+/** The keyword pill on the light band, shaped like the home search. */
+export function JobsSearch({
   keyword,
-  onSearch,
+  resetKey,
+  update,
 }: {
   keyword: string;
-  onSearch: (value: string) => void;
+  resetKey: number;
+  update: (patch: Partial<JobsFilters>) => void;
 }) {
   const t = useT();
   const [draft, setDraft] = useState(keyword);
+  // Reset the typed text when the URL keyword changes or filters are cleared.
+  const [seen, setSeen] = useState(`${keyword}:${resetKey}`);
+  if (seen !== `${keyword}:${resetKey}`) {
+    setSeen(`${keyword}:${resetKey}`);
+    setDraft(keyword);
+  }
+
   return (
     <form
       role="search"
-      className="mx-auto mb-6 flex max-w-3xl gap-2 sm:gap-3"
+      className="flex items-center gap-2 rounded-full border border-solid border-[#DCE3EE] bg-white py-1.5 pr-1.5 pl-5 shadow-[0_12px_32px_-22px_rgba(15,27,61,0.35)]"
       onSubmit={(event) => {
         event.preventDefault();
-        onSearch(draft.trim());
+        update({ keyword: draft.trim() });
       }}
     >
       <Input
         aria-label={t("searchJobsOrCompanies")}
-        className="min-w-0 flex-1"
+        variant="borderless"
+        className="min-w-0 flex-1 px-0 text-base"
         name="q"
         placeholder={t("searchByJobTitleSkillsOrCompany")}
-        prefix={<SearchOutlined aria-hidden className="text-[#9CA3AF]" />}
         value={draft}
         maxLength={KEYWORD_MAX}
         allowClear
         onChange={(event) => setDraft(event.target.value)}
-        onClear={() => onSearch("")}
+        onClear={() => update({ keyword: "" })}
       />
       <Button
         type="primary"
+        shape="round"
         htmlType="submit"
-        className="shrink-0 font-semibold"
+        className="h-12 shrink-0 px-8 text-base font-semibold"
       >
         {t("search")}
       </Button>
@@ -88,19 +104,18 @@ function Picker<T extends string>({
   onChange: (value: T | "") => void;
 }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1.5">
-      <span className={caption}>{label}</span>
-      <Select<T | "">
-        aria-label={label}
-        aria-describedby={describedBy}
-        className="w-full"
-        options={[{ value: "", label: allLabel }, ...options]}
-        popupMatchSelectWidth={false}
-        value={value}
-        disabled={disabled}
-        onChange={onChange}
-      />
-    </label>
+    <Select<T | "">
+      aria-label={label}
+      aria-describedby={describedBy}
+      className={value ? `${pill} ${pillActive}` : pill}
+      options={[{ value: "", label: allLabel }, ...options]}
+      // Untouched pills name their filter; a chosen one shows the value.
+      labelRender={(option) => (option.value === "" ? label : option.label)}
+      popupMatchSelectWidth={false}
+      value={value}
+      disabled={disabled}
+      onChange={onChange}
+    />
   );
 }
 
@@ -194,20 +209,22 @@ export function JobsFiltersForm({
   facets,
   resetKey,
   update,
+  onClear,
+  sort,
 }: {
   filters: JobsFilters;
   facets: JobListing["facets"];
   resetKey: number;
   update: (patch: Partial<JobsFilters>) => void;
+  onClear: () => void;
+  /** The sort control, kept at the end of the filter row. */
+  sort: ReactNode;
 }) {
   const t = useT();
   const lang = useLang();
   const salaryHelpId = useId();
   const hasMonthlyBounds =
     filters.salaryMin !== null || filters.salaryMax !== null;
-  const cities =
-    facets.regions.find(({ province }) => province === filters.province)
-      ?.cities ?? [];
   const options = <T extends string>(
     values: readonly T[],
     label: (value: T) => string = (value) => value,
@@ -272,19 +289,7 @@ export function JobsFiltersForm({
 
   return (
     <>
-      <KeywordSearch
-        key={`${filters.keyword}:${resetKey}`}
-        keyword={filters.keyword}
-        onSearch={(keyword) => update({ keyword })}
-      />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        <Picker
-          label={t("industry")}
-          allLabel={t("all")}
-          value={filters.industry}
-          options={options(facets.industries)}
-          onChange={(industry) => update({ industry })}
-        />
+      <div className="flex flex-wrap items-center gap-2">
         <Picker
           label={t("province")}
           allLabel={t("allProvinces")}
@@ -296,27 +301,33 @@ export function JobsFiltersForm({
           label={t("city")}
           allLabel={t("allCities")}
           value={filters.city}
-          options={options(cities)}
+          options={options(
+            facets.regions.find(({ province }) => province === filters.province)
+              ?.cities ?? [],
+          )}
           disabled={!filters.province}
           onChange={(city) => update({ city })}
         />
-        <label className="flex min-w-0 flex-col gap-1.5">
-          <span className={caption}>{t("jobType")}</span>
-          <Select<JobType[]>
-            aria-label={t("jobType")}
-            className="w-full"
-            mode="multiple"
-            maxTagCount="responsive"
-            showSearch={false}
-            suffix={
-              <DownOutlined aria-hidden className="pointer-events-none" />
-            }
-            placeholder={t("all")}
-            value={filters.jobTypes}
-            options={options(JOB_TYPES, (value) => t(value))}
-            onChange={(jobTypes) => update({ jobTypes })}
-          />
-        </label>
+        <Picker
+          label={t("industry")}
+          allLabel={t("all")}
+          value={filters.industry}
+          options={options(facets.industries)}
+          onChange={(industry) => update({ industry })}
+        />
+        <Select<JobType[]>
+          aria-label={t("jobType")}
+          className={filters.jobTypes.length ? `${pill} ${pillActive}` : pill}
+          style={{ minWidth: 184 }}
+          mode="multiple"
+          maxTagCount="responsive"
+          showSearch={false}
+          suffix={<DownOutlined aria-hidden className="pointer-events-none" />}
+          placeholder={t("jobType")}
+          value={filters.jobTypes}
+          options={options(JOB_TYPES, (value) => t(value))}
+          onChange={(jobTypes) => update({ jobTypes })}
+        />
         <Picker
           label={t("language")}
           allLabel={t("all")}
@@ -338,77 +349,105 @@ export function JobsFiltersForm({
             update({ salaryRange, salaryMin: null, salaryMax: null })
           }
         />
-      </div>
-      <div className="mt-2 mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-        <p
-          id={salaryHelpId}
-          className={
-            filters.salaryRange || filters.sort === "highestListedSalary"
-              ? "m-0 text-xs text-[#6B7280]"
-              : "sr-only"
-          }
-        >
-          {t(
-            "usesListedAmountsWithoutAssumingAPayPeriodKnownHourlyAndYearlyPayAreExcluded",
-          )}
-        </p>
-        <details className="ml-auto max-w-full open:w-full">
-          <summary className="ml-auto w-fit cursor-pointer text-xs font-semibold text-[#4B5563] hover:underline">
+        <details className="group/more relative">
+          <summary className="flex h-[42px] cursor-pointer list-none items-center gap-1.5 rounded-full border border-solid border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#334155] hover:border-[#94A3B8] [&::-webkit-details-marker]:hidden">
             {t("moreFilters")}
+            <DownOutlined
+              aria-hidden
+              className="text-[10px] transition-transform group-open/more:rotate-180"
+            />
           </summary>
-          <div className="mt-2 grid max-w-lg grid-cols-2 gap-3">
-            <Picker
-              label={t("education")}
-              allLabel={t("any")}
-              value={filters.education}
-              options={options(EDUCATION_LEVELS, (level) =>
-                formatEducation(level, lang),
-              )}
-              onChange={(education) => update({ education })}
-            />
-            <Picker
-              label={t("workType")}
-              allLabel={t("all")}
-              value={filters.workType}
-              options={options(WORK_TYPES, (value) => t(value))}
-              onChange={(workType) => update({ workType })}
-            />
+          <div className="absolute top-full left-0 z-20 mt-2 w-[min(560px,calc(100vw-40px))] rounded-2xl border border-solid border-[#E5E7EB] bg-white p-4 shadow-[0_20px_40px_-20px_rgba(15,23,42,0.3)]">
+            <div className="grid max-w-lg grid-cols-2 gap-3">
+              {(
+                [
+                  [
+                    "education",
+                    t("education"),
+                    t("any"),
+                    options(EDUCATION_LEVELS, (level) =>
+                      formatEducation(level, lang),
+                    ),
+                  ],
+                  [
+                    "workType",
+                    t("workType"),
+                    t("all"),
+                    options(WORK_TYPES, (value) => t(value)),
+                  ],
+                ] as const
+              ).map(([field, label, allLabel, choices]) => (
+                <label key={field} className="flex min-w-0 flex-col gap-1.5">
+                  <span className={caption}>{label}</span>
+                  <Select<string>
+                    aria-label={label}
+                    className="w-full"
+                    options={[{ value: "", label: allLabel }, ...choices]}
+                    popupMatchSelectWidth={false}
+                    value={filters[field]}
+                    onChange={(value) => update({ [field]: value })}
+                  />
+                </label>
+              ))}
+            </div>
+            {(facets.hasMonthlySalary || hasMonthlyBounds) && (
+              <SalaryFields
+                key={`${filters.salaryMin}:${filters.salaryMax}:${filters.salaryRange}:${resetKey}`}
+                initial={{
+                  salaryMin: filters.salaryMin,
+                  salaryMax: filters.salaryMax,
+                }}
+                available={facets.hasMonthlySalary}
+                onApply={(bounds) => update({ ...bounds, salaryRange: "" })}
+              />
+            )}
           </div>
-          {(facets.hasMonthlySalary || hasMonthlyBounds) && (
-            <SalaryFields
-              key={`${filters.salaryMin}:${filters.salaryMax}:${filters.salaryRange}:${resetKey}`}
-              initial={{
-                salaryMin: filters.salaryMin,
-                salaryMax: filters.salaryMax,
-              }}
-              available={facets.hasMonthlySalary}
-              onApply={(bounds) => update({ ...bounds, salaryRange: "" })}
-            />
-          )}
         </details>
+        <div className="ml-auto">{sort}</div>
       </div>
+      <p
+        id={salaryHelpId}
+        className={
+          filters.salaryRange || filters.sort === "highestListedSalary"
+            ? "m-0 mt-2 text-xs text-[#64748B]"
+            : "sr-only"
+        }
+      >
+        {t(
+          "usesListedAmountsWithoutAssumingAPayPeriodKnownHourlyAndYearlyPayAreExcluded",
+        )}
+      </p>
       {chips.length > 0 && (
-        <ul
-          aria-label={t("activeFilters")}
-          className="m-0 mb-4 flex list-none flex-wrap gap-2 p-0"
-        >
-          {chips.map(({ id, label, clear }) => (
-            <li
-              key={id}
-              className="flex max-w-full items-center gap-1 rounded-full bg-[#FFF2F0] px-2.5 py-1 text-xs text-[#9E2C22]"
-            >
-              <span className="min-w-0 wrap-break-word">{label}</span>
-              <button
-                type="button"
-                aria-label={t("removeFilter", { filter: label })}
-                className="shrink-0 text-base leading-none"
-                onClick={() => update(clear)}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <ul
+            aria-label={t("activeFilters")}
+            className="m-0 flex list-none flex-wrap gap-2 p-0"
+          >
+            {chips.map(({ id, label, clear }) => (
+              <li
+                key={id}
+                className="flex max-w-full items-center gap-1.5 rounded-full border border-solid border-[#E5E7EB] bg-white py-1 pr-1 pl-3 text-sm text-[#334155]"
               >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
+                <span className="min-w-0 wrap-break-word">{label}</span>
+                <button
+                  type="button"
+                  aria-label={t("removeFilter", { filter: label })}
+                  className="grid size-5.5 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-[#F1F5F9] p-0 text-sm leading-none text-[#475569] hover:bg-[#E2E8F0]"
+                  onClick={() => update(clear)}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={onClear}
+            className="cursor-pointer border-0 bg-transparent p-1 text-sm font-medium text-brand hover:underline"
+          >
+            {t("clearAll")}
+          </button>
+        </div>
       )}
     </>
   );

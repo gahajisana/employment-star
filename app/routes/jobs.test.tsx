@@ -13,6 +13,14 @@ import { createTestJobCatalog } from "../test/jobs";
 import JobDetail, { loader as detailLoader } from "./job-detail";
 import Jobs, { ErrorBoundary, loader, meta } from "./jobs";
 
+/** The results count heading: its number is a separate span, so match the whole text. */
+const statusText =
+  (text: string | RegExp) => (_: string, element: Element | null) =>
+    element?.getAttribute("role") === "status" &&
+    (typeof text === "string"
+      ? element.textContent === text
+      : text.test(element.textContent ?? ""));
+
 const state = vi.hoisted(() => ({ db: null as unknown as D1Database }));
 vi.mock("cloudflare:workers", () => ({
   env: {
@@ -74,61 +82,37 @@ const results = async (name = "Jobs") =>
   within(await screen.findByRole("region", { name }));
 
 describe("jobs listing", () => {
-  it("uses the original search prompt, main filters and desktop table columns", async () => {
-    const matchMedia = window.matchMedia;
-    const desktop = vi
-      .spyOn(window, "matchMedia")
-      .mockImplementation((query) => ({
-        ...matchMedia(query),
-        matches: query.includes("min-width"),
-      }));
-    try {
-      renderJobs();
-      const region = await results();
-      expect(
-        within(region.getByRole("search")).getByPlaceholderText(
-          "Search by job title, skills or company",
-        ),
-      ).toBeVisible();
-      const primary = region.getAllByRole("combobox").slice(0, 6);
-      expect(
-        primary.map((control) => control.getAttribute("aria-label")),
-      ).toEqual([
-        "Industry",
-        "Province",
-        "City",
-        "Job type",
-        "Language",
-        "Salary range",
-      ]);
-      expect(
-        region.getAllByRole("columnheader").map((header) => header.textContent),
-      ).toEqual([
-        "Jobs",
-        "Company",
-        "City",
-        "Job type",
-        "Salary",
-        "Posted",
-        "Language",
-        "",
-      ]);
-      const row = within(
-        region.getByRole("row", { name: /Analis Data Junior/ }),
-      );
-      expect(
-        within(row.getAllByRole("cell")[6]).getByText("ID / EN"),
-      ).toBeVisible();
-    } finally {
-      desktop.mockRestore();
-    }
+  it("keeps the keyword in the search pill, filters below, and jobs as cards", async () => {
+    renderJobs();
+    const region = await results();
+    const search = within(region.getByRole("search"));
+    expect(
+      search.getByPlaceholderText("Search by job title, skills or company"),
+    ).toBeVisible();
+    expect(search.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(
+      region
+        .getAllByRole("combobox")
+        .slice(0, 6)
+        .map((control) => control.getAttribute("aria-label")),
+    ).toEqual([
+      "Province",
+      "City",
+      "Industry",
+      "Job type",
+      "Language",
+      "Salary range",
+    ]);
+    const card = region.getByRole("link", { name: "Analis Data Junior" });
+    expect(card).toHaveAccessibleDescription(/Telkom|Rp/);
+    expect(card).toHaveTextContent("Full-time");
   });
 
   it("shows ten catalog jobs, newest first, with detail links", async () => {
     renderJobs();
     const region = await results();
     expect(region.getByRole("status")).toHaveTextContent("12 jobs found");
-    expect(region.getAllByRole("row")).toHaveLength(11); // Includes the table header.
+    expect(region.getAllByRole("link")).toHaveLength(10);
     expect(region.getAllByRole("link")[0]).toHaveAttribute(
       "href",
       "/en/jobs/JOB-002",
@@ -148,7 +132,7 @@ describe("jobs listing", () => {
       region.getByRole("textbox", { name: "Search jobs or companies" }),
       "  sql  {Enter}",
     );
-    expect(await region.findByText("1 job found")).toBeVisible();
+    expect(await region.findByText(statusText("1 job found"))).toBeVisible();
     expect(
       region.getByRole("link", { name: "Analis Data Junior" }),
     ).toHaveAttribute("href", "/en/jobs/JOB-001?utm_source=campus&q=sql");
@@ -156,7 +140,7 @@ describe("jobs listing", () => {
     await userEvent.click(
       region.getByRole("button", { name: "Remove Keyword: sql" }),
     );
-    expect(await region.findByText("12 jobs found")).toBeVisible();
+    expect(await region.findByText(statusText("12 jobs found"))).toBeVisible();
     expect(location()).toBe("/en/jobs?utm_source=campus");
   });
 
@@ -168,7 +152,7 @@ describe("jobs listing", () => {
       await region.findByRole("link", { name: "Staf Dukungan 11" }),
     ).toBeVisible();
     expect(region.getByRole("button", { name: "1" })).toBeVisible();
-    expect(region.getAllByRole("row")).toHaveLength(3);
+    expect(region.getAllByRole("link")).toHaveLength(2);
     expect(location()).toBe("/en/jobs?page=2");
   });
 
@@ -182,11 +166,11 @@ describe("jobs listing", () => {
     const city = await screen.findByTitle("Yogyakarta", { exact: true });
     expect(screen.queryByTitle("Jakarta Selatan")).not.toBeInTheDocument();
     await userEvent.click(city);
-    expect(await region.findByText("1 job found")).toBeVisible();
+    expect(await region.findByText(statusText("1 job found"))).toBeVisible();
     expect(location()).toContain("city=Yogyakarta");
     await userEvent.click(region.getByRole("combobox", { name: "Province" }));
     await userEvent.click(await screen.findByTitle("DKI Jakarta"));
-    expect(await region.findByText("11 jobs found")).toBeVisible();
+    expect(await region.findByText(statusText("11 jobs found"))).toBeVisible();
     expect(location()).toBe("/en/jobs?province=DKI+Jakarta");
   });
 
@@ -196,8 +180,11 @@ describe("jobs listing", () => {
     expect(
       region.getByText("No jobs match your filters. Try removing some."),
     ).toBeVisible();
-    await userEvent.click(region.getByRole("button", { name: "Clear all" }));
-    expect(await region.findByText("12 jobs found")).toBeVisible();
+    // The chip row and the empty state both offer it; use the empty state's.
+    await userEvent.click(
+      region.getAllByRole("button", { name: "Clear all" }).at(-1)!,
+    );
+    expect(await region.findByText(statusText("12 jobs found"))).toBeVisible();
   });
 
   it("switches labels without losing the URL filters or typed search", async () => {
@@ -233,7 +220,7 @@ describe("jobs listing", () => {
       "Could not load jobs.",
     );
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByText("12 jobs found")).toBeVisible();
+    expect(await screen.findByText(statusText("12 jobs found"))).toBeVisible();
   });
 
   it("filters listed salaries immediately when no pay periods are confirmed", async () => {
@@ -252,7 +239,7 @@ describe("jobs listing", () => {
         name: "Rp 5,000,000 – Rp 10,000,000",
       }),
     );
-    expect(await region.findByText("3 jobs found")).toBeVisible();
+    expect(await region.findByText(statusText("3 jobs found"))).toBeVisible();
     expect(
       region.getByRole("link", { name: "Analis Data Junior" }),
     ).toHaveAttribute(
@@ -267,7 +254,7 @@ describe("jobs listing", () => {
     ).toBeVisible();
     await userEvent.click(salary);
     await userEvent.click(await screen.findByRole("option", { name: "All" }));
-    expect(await region.findByText("12 jobs found")).toBeVisible();
+    expect(await region.findByText(statusText("12 jobs found"))).toBeVisible();
     expect(location()).toBe("/en/jobs?utm=campus");
   });
 
@@ -283,7 +270,7 @@ describe("jobs listing", () => {
     await userEvent.click(
       await screen.findByTitle("Highest salary", { exact: true }),
     );
-    await region.findByText("12 jobs found");
+    await region.findByText(statusText("12 jobs found"));
     expect(region.getAllByRole("link")[0]).toHaveTextContent(
       "Analis Data Junior",
     );
@@ -350,7 +337,7 @@ describe("catalog job detail", () => {
     const back = screen.getByRole("link", { name: "Back to jobs" });
     expect(back).toHaveAttribute("href", "/en/jobs?workType=offSite");
     await userEvent.click(back);
-    expect(await screen.findByText("1 job found")).toBeVisible();
+    expect(await screen.findByText(statusText("1 job found"))).toBeVisible();
   });
 
   it("shows remote work, negotiable pay, and no recommendations for an unrelated job", async () => {

@@ -1,17 +1,8 @@
 import { env } from "cloudflare:workers";
-import {
-  Button,
-  ConfigProvider,
-  Empty,
-  Select,
-  Skeleton,
-  Table,
-  Tag,
-} from "antd";
-import type { ColumnsType } from "antd/es/table";
+import { SearchOutlined } from "@ant-design/icons";
+import { Button, ConfigProvider, Select } from "antd";
 import { Fragment, useState } from "react";
 import {
-  Link,
   useLoaderData,
   useLocation,
   useNavigation,
@@ -36,13 +27,11 @@ import {
   type JobsFilters,
 } from "../jobs/browse";
 import { browseCatalog } from "../jobs/catalog.server";
-import { CompanyLogo } from "../jobs/company-logo";
-import { formatLanguages, formatSalary, JOB_SORT_LABELS } from "../jobs/format";
-import type { JobSummary } from "../jobs/jobs.contracts";
-import { JobsFiltersForm } from "../jobs/jobs-filters";
+import { JOB_SORT_LABELS } from "../jobs/format";
+import { JobCard } from "../jobs/job-card";
+import { JobsFiltersForm, JobsSearch } from "../jobs/jobs-filters";
 import { jobDetailLink } from "../jobs/links";
 import { JobsLoadError } from "../jobs/load-error";
-import { PostedDate } from "../jobs/posted-date";
 import type { Route } from "./+types/jobs";
 
 export async function loader({ url }: Route.LoaderArgs) {
@@ -65,26 +54,48 @@ export function ErrorBoundary() {
   return <JobsLoadError message="couldNotLoadJobs" />;
 }
 
-function JobLanguages({
-  requirements,
-}: {
-  requirements: JobSummary["languageRequirements"];
-}) {
+const pageButton =
+  "grid size-10 cursor-pointer place-items-center rounded-[10px] border border-solid border-[#E5E7EB] bg-white text-sm font-medium text-[#334155] hover:border-brand hover:text-brand";
+
+/** "{count} jobs found" with the number set in the serif accent, in any word order. */
+function CountHeading({ total }: { total: number }) {
+  const t = useT();
   const lang = useLang();
-  if (!requirements.length) return <>—</>;
-  const fullNames = formatLanguages(requirements, lang);
+  const [before, after] = t(total === 1 ? "countJobFound" : "countJobsFound", {
+    count: "\u0000",
+  }).split("\u0000");
   return (
-    <span className="whitespace-nowrap" title={fullNames}>
-      <span aria-hidden>
-        {requirements.map(({ language }) => language.toUpperCase()).join(" / ")}
+    <>
+      {before}
+      <span className="count-accent">
+        {new Intl.NumberFormat(LOCALES[lang]).format(total)}
       </span>
-      <span className="sr-only">{fullNames}</span>
-    </span>
+      {after}
+    </>
   );
 }
 
-const pageButton =
-  "grid size-9 place-items-center rounded-xl border border-solid border-[#E5E7EB] bg-white text-sm font-semibold text-[#4B5563] hover:border-[#265FF3] hover:text-[#265FF3]";
+/** Same shape as a card, shown while the first results load. */
+function CardSkeleton() {
+  const bar = "block rounded-md bg-[#EEF0F3]";
+  return (
+    <li
+      aria-hidden
+      className="flex flex-col gap-5 rounded-2xl border border-solid border-[#E5E7EB] bg-white p-6"
+    >
+      <span className="flex items-center gap-3.5">
+        <span className="size-12 rounded-xl bg-[#EEF0F3]" />
+        <span className="flex flex-col gap-2">
+          <span className={`${bar} h-2.5 w-36`} />
+          <span className={`${bar} h-2.5 w-20`} />
+        </span>
+      </span>
+      <span className={`${bar} h-3.5 w-4/5`} />
+      <span className={`${bar} h-2.5 w-3/5`} />
+      <span className={`${bar} mt-2 h-3 w-2/5`} />
+    </li>
+  );
+}
 
 function Pagination({
   page,
@@ -103,7 +114,7 @@ function Pagination({
   return (
     <nav
       aria-label={t("countPages", { count: pageCount })}
-      className="mt-6 flex justify-center"
+      className="mt-8 flex justify-center"
     >
       <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
         {page > 1 && (
@@ -121,7 +132,10 @@ function Pagination({
         {pages.map((number, index) => (
           <Fragment key={number}>
             {index > 0 && number - pages[index - 1] > 1 && (
-              <li aria-hidden className="grid size-9 place-items-center">
+              <li
+                aria-hidden
+                className="grid size-10 place-items-center text-[#64748B]"
+              >
                 …
               </li>
             )}
@@ -129,7 +143,7 @@ function Pagination({
               {number === page ? (
                 <span
                   aria-current="page"
-                  className="grid size-9 place-items-center rounded-xl bg-[#265FF3] text-sm font-bold text-white"
+                  className="grid size-10 place-items-center rounded-[10px] bg-brand text-sm font-medium text-white"
                 >
                   {number}
                 </span>
@@ -190,205 +204,99 @@ export default function Jobs() {
     commit(DEFAULT_JOBS_FILTERS);
   };
   const detail = (id: string) => jobDetailLink(lang, id, search);
-  const subtitle = (job: JobSummary) =>
-    `${job.company.name} · ${job.workType === "remote" ? t("remote") : job.city}`;
-  const salary = (job: JobSummary) =>
-    formatSalary(job, lang).replaceAll("Rp ", "Rp\u00a0");
 
-  const columns: ColumnsType<JobSummary> = [
-    {
-      title: t("jobs"),
-      key: "job",
-      render: (_, job) => (
-        <div className="flex items-start gap-2 sm:items-center sm:gap-3">
-          <CompanyLogo company={job.company} />
-          <span className="flex min-w-0 flex-col">
-            <Link
-              to={detail(job.id)}
-              lang="id"
-              className="text-[15px] leading-snug font-extrabold wrap-break-word text-[#B3281E] no-underline hover:underline"
-            >
-              {job.title}
-            </Link>
-            <span
-              className="line-clamp-2 text-xs text-[#6B7280] lg:line-clamp-1"
-              title={subtitle(job)}
-            >
-              {subtitle(job)}
-            </span>
-            <span className="mt-1 flex flex-col text-xs text-[#4B5563] md:hidden">
-              <span className="font-semibold">{salary(job)}</span>
-              <span>
-                {t(job.jobType)}
-                {job.languageRequirements.length > 0 && (
-                  <>
-                    {" "}
-                    · <JobLanguages requirements={job.languageRequirements} />
-                  </>
-                )}
-              </span>
-              {job.postedAt && <PostedDate postedAt={job.postedAt} />}
-            </span>
-          </span>
-        </div>
-      ),
-    },
-    {
-      title: t("company"),
-      key: "company",
-      responsive: ["md"],
-      render: (_, job) => job.company.name,
-    },
-    {
-      title: t("city"),
-      key: "city",
-      responsive: ["lg"],
-      render: (_, job) => (
-        <span className="text-[#4B5563] xl:whitespace-nowrap">{job.city}</span>
-      ),
-    },
-    {
-      title: t("jobType"),
-      key: "jobType",
-      responsive: ["md"],
-      render: (_, job) => (
-        <Tag color="blue" variant="filled" className="m-0 whitespace-nowrap">
-          {t(job.jobType)}
-        </Tag>
-      ),
-    },
-    {
-      title: t("salary"),
-      key: "salary",
-      responsive: ["md"],
-      render: (_, job) => (
-        <span className="text-sm font-semibold xl:whitespace-nowrap">
-          {salary(job)}
-        </span>
-      ),
-    },
-    {
-      title: t("posted"),
-      key: "posted",
-      responsive: ["lg"],
-      render: (_, job) =>
-        job.postedAt ? (
-          <span className="text-xs text-[#6B7280]">
-            <PostedDate postedAt={job.postedAt} />
-          </span>
-        ) : (
-          <span
-            className="text-xs text-[#6B7280]"
-            title={t("postingDateNotAvailable")}
-          >
-            <span aria-hidden>—</span>
-            <span className="sr-only">{t("postingDateNotAvailable")}</span>
-          </span>
-        ),
-    },
-    {
-      title: t("language"),
-      key: "language",
-      responsive: ["md"],
-      render: (_, job) => (
-        <span className="text-sm font-bold">
-          <JobLanguages requirements={job.languageRequirements} />
-        </span>
-      ),
-    },
-    {
-      key: "detail",
-      responsive: ["md"],
-      render: (_, job) => (
-        <Link
-          to={detail(job.id)}
-          className="inline-flex items-center rounded-full border border-solid border-[#E8392B] px-4 py-1.5 text-sm font-bold whitespace-nowrap text-[#E8392B] no-underline hover:bg-[#E8392B] hover:text-white"
-        >
-          {t("viewDetails")}
-        </Link>
-      ),
-    },
-  ];
+  const sort = (
+    <label className="flex items-center gap-2 text-sm text-[#64748B]">
+      {t("sortBy")}
+      <Select
+        aria-label={t("sortBy")}
+        className="min-w-36"
+        value={filters.sort}
+        options={SORTS.filter(
+          (value) =>
+            value !== "highestSalary" ||
+            facets.hasMonthlySalary ||
+            filters.sort === value,
+        ).map((value) => ({
+          value,
+          label: t(JOB_SORT_LABELS[value]),
+        }))}
+        onChange={(sort) => update({ sort })}
+      />
+    </label>
+  );
 
   return (
     <ConfigProvider theme={HOME_THEME}>
-      <main className="page-wrap px-gutter py-7 sm:py-9">
-        <section
-          aria-labelledby="jobs-title"
-          className="min-w-0 rounded-[20px] border border-solid border-[#E5E7EB] bg-white p-5 shadow-sm sm:p-7"
-        >
-          <h1 id="jobs-title" className="sr-only">
-            {t("jobs")}
-          </h1>
-          <JobsFiltersForm
-            filters={filters}
-            facets={facets}
-            resetKey={resetKey}
-            update={update}
-          />
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-0 border-t border-solid border-[#F1F2F4] pt-4">
-            <p
-              role="status"
-              aria-live="polite"
-              className="m-0 text-sm font-semibold text-[#4B5563]"
-            >
-              {pending
-                ? t("loading")
-                : t(total === 1 ? "countJobFound" : "countJobsFound", {
-                    count: new Intl.NumberFormat(LOCALES[lang]).format(total),
-                  })}
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-sm text-[#6B7280]">{t("sortBy")}</span>
-              <Select
-                size="small"
-                aria-label={t("sortBy")}
-                value={filters.sort}
-                options={SORTS.filter(
-                  (value) =>
-                    value !== "highestSalary" ||
-                    facets.hasMonthlySalary ||
-                    filters.sort === value,
-                ).map((value) => ({
-                  value,
-                  label: t(JOB_SORT_LABELS[value]),
-                }))}
-                onChange={(sort) => update({ sort })}
-              />
-              <button
-                type="button"
-                onClick={clear}
-                className="text-sm font-semibold text-[#6B7280] hover:text-[#1F2937]"
+      <main className="plain-headings">
+        <section aria-label={t("jobs")}>
+          <div className="hero-wash">
+            <div className="page-wrap flex flex-col gap-5 px-gutter pt-8 pb-9">
+              <h1
+                role="status"
+                aria-live="polite"
+                className="m-0 text-[clamp(22px,2.4vw,28px)] font-semibold tracking-[-0.02em]"
               >
-                {t("reset")}
-              </button>
+                {pending ? t("loading") : <CountHeading total={total} />}
+              </h1>
+              <JobsSearch
+                keyword={filters.keyword}
+                resetKey={resetKey}
+                update={update}
+              />
             </div>
           </div>
 
-          <div aria-busy={pending}>
-            {items.length > 0 ? (
+          <div className="z-10 border-0 border-b border-solid border-[#E5E7EB] bg-page lg:sticky lg:top-[68px]">
+            <div className="page-wrap px-gutter py-3.5">
+              <JobsFiltersForm
+                filters={filters}
+                facets={facets}
+                resetKey={resetKey}
+                update={update}
+                onClear={clear}
+                sort={sort}
+              />
+            </div>
+          </div>
+
+          <div aria-busy={pending} className="page-wrap px-gutter pt-6 pb-16">
+            {items.length > 0 || pending ? (
               <>
-                <Table<JobSummary>
-                  rowKey="id"
-                  columns={columns}
-                  dataSource={items}
-                  size="middle"
-                  loading={pending}
-                  pagination={false}
-                  className="[&_.ant-table-content]:overflow-x-auto"
-                />
+                <ul
+                  className={`m-0 grid list-none gap-5 p-0 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,400px),1fr))] ${
+                    pending && items.length > 0 ? "opacity-60" : ""
+                  }`}
+                >
+                  {items.length > 0
+                    ? items.map((job) => (
+                        <li key={job.id}>
+                          <JobCard job={job} to={detail(job.id)} />
+                        </li>
+                      ))
+                    : Array.from({ length: 6 }, (_, i) => (
+                        <CardSkeleton key={i} />
+                      ))}
+                </ul>
                 <Pagination
                   page={page}
                   pageCount={Math.ceil(total / size)}
                   onPage={(page) => commit({ ...filters, page })}
                 />
               </>
-            ) : pending ? (
-              <Skeleton active />
             ) : (
-              <Empty description={t("noJobsMatchYourFiltersTryRemovingSome")}>
+              <div className="mx-auto flex max-w-xl flex-col items-center gap-3 rounded-2xl border border-solid border-[#E5E7EB] bg-white px-8 py-12 text-center">
+                <span
+                  aria-hidden
+                  className="grid size-16 place-items-center rounded-full bg-brand-soft text-2xl text-brand"
+                >
+                  <SearchOutlined />
+                </span>
+                <p className="m-0 text-base font-medium">
+                  {t("noJobsMatchYourFiltersTryRemovingSome")}
+                </p>
                 <Button onClick={clear}>{t("clearAll")}</Button>
-              </Empty>
+              </div>
             )}
           </div>
         </section>
