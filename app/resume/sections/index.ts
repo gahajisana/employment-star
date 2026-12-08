@@ -43,7 +43,12 @@ const UNIQUE_KEY: Partial<Record<ListSectionId, string>> = {
 export const isSectionId = (value: string): value is SectionId =>
   (SECTION_IDS as readonly string[]).includes(value);
 
-const currentYearMonth = () => new Date().toISOString().slice(0, 7);
+// Month in WIT (UTC+9), Indonesia's latest zone: UTC lags WIB by 7 hours, so on
+// the 1st this month was rejected as "in the future".
+const currentYearMonth = () =>
+  new Date()
+    .toLocaleDateString("en-CA", { timeZone: "Asia/Jayapura" })
+    .slice(0, 7);
 
 export function validateSection(
   section: SectionId,

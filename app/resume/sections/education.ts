@@ -13,7 +13,13 @@ import { finish, type EntryValidator } from "./list";
 /** GPA 0.00–4.00, optional. */
 function gpaOf(v: unknown, errors: FieldErrors): number | null {
   if (v === null || v === undefined || v === "") return null;
-  const n = typeof v === "number" ? v : Number(v);
+  // Number() also turns true, " " and "0x3" into numbers; only take real numerals.
+  const n =
+    typeof v === "number"
+      ? v
+      : typeof v === "string" && /^\d+(\.\d+)?$/.test(v.trim())
+        ? Number(v)
+        : NaN;
   if (Number.isFinite(n) && n >= 0 && n <= 4) return n;
   errors.gpa = { key: "useAGpaFrom0To4" };
   return null;

@@ -52,6 +52,15 @@ describe("education", () => {
     expect(r.ok === false && r.errors.entries?.[0].gpa).toBeDefined();
   });
 
+  it("takes a numeric GPA string but not values Number() would coerce", () => {
+    const r = check("education", { entries: [{ ...edu, gpa: "3.25" }] });
+    expect(r).toMatchObject({ ok: true, value: { entries: [{ gpa: 3.25 }] } });
+    for (const gpa of [true, " ", "0x3", "1e0"]) {
+      const bad = check("education", { entries: [{ ...edu, gpa }] });
+      expect(bad.ok === false && bad.errors.entries?.[0].gpa).toBeDefined();
+    }
+  });
+
   it("rejects more than 5 entries", () => {
     const r = check("education", { entries: Array(6).fill(edu) });
     expect(r.ok === false && r.errors.form).toEqual({
@@ -96,7 +105,9 @@ describe("workHistory", () => {
 
   it("rejects none together with entries", () => {
     const r = check("workHistory", { entries: [job], none: true });
-    expect(r.ok === false && r.errors.form?.key).toBe("chooseNoneOrAddEntries");
+    expect(r.ok === false && r.errors.form?.key).toBe(
+      "chooseIDonTHaveAnyYetOrAddEntriesNotBoth",
+    );
   });
 
   it("rejects input that is not an object", () => {

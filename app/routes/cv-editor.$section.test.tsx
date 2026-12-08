@@ -54,11 +54,11 @@ function renderSection(section: string) {
   const Stub = createRoutesStub([
     {
       path: "/:lang/cv-editor/:section",
-      loader: () => runLoader(section),
-      action: ({ request }) =>
+      loader: ({ params }) => runLoader(params.section!),
+      action: ({ request, params }) =>
         action({
           request,
-          params: { lang: "en", section },
+          params: { lang: "en", section: params.section },
         } as Parameters<typeof action>[0]),
       Component: SectionEditor,
     },
@@ -93,7 +93,7 @@ describe("section editor loader and action", () => {
       data: JSON.stringify({ entries: [educationEntry], none: false }),
     })) as Response;
     expect(response.status).toBe(302);
-    expect(response.headers.get("Location")).toBe("/en/cv-editor");
+    expect(response.headers.get("Location")).toBe("/en/cv-editor/workHistory");
     const { version, content } = await getResume(createDb(state.db), "u1");
     expect(version).toBe(1);
     expect(content.education.entries).toHaveLength(1);
@@ -210,7 +210,9 @@ describe("section editor page", () => {
     expect(
       await screen.findByText("This field is required"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Save and continue" }),
+    ).toBeDisabled();
   });
 
   it("keeps typed values and shows the conflict message on 409", async () => {
@@ -229,7 +231,9 @@ describe("section editor page", () => {
       { targetRole: "Dev", text: PLAN },
       0,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save and continue" }),
+    );
     expect(
       await screen.findByText(
         "This CV was changed in another tab. Reload to continue.",
@@ -267,9 +271,15 @@ describe("section editor page", () => {
       },
     ]);
     render(<Stub initialEntries={["/en/cv-editor/careerPlan"]} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Save and continue" }),
+    );
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
     expect(screen.getByText("GPA")).toBeInTheDocument();
+    // The errors were for the submitted draft: editing clears them.
+    await userEvent.type(screen.getByLabelText("Target role"), "x");
+    expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
+    expect(screen.queryByText("GPA")).not.toBeInTheDocument();
   });
 
   it("shows an entry error that only the server produced (list section)", async () => {
@@ -297,7 +307,9 @@ describe("section editor page", () => {
       },
     ]);
     render(<Stub initialEntries={["/en/cv-editor/education"]} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Save and continue" }),
+    );
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
   });
 
@@ -317,7 +329,11 @@ describe("section editor page", () => {
     );
     expect(none).toBeChecked();
     expect(screen.getByRole("button", { name: "Add another" })).toBeDisabled();
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("cv home")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save and continue" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Career plan" }),
+    ).toBeInTheDocument();
   });
 });

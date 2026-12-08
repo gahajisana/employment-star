@@ -12,7 +12,7 @@ export function ObjectSectionEditor({
   section,
   value,
   baseVersion,
-  serverErrors,
+  serverErrors: serverErrorsIn,
   conflict,
 }: EditorProps & { value: object | null }) {
   const t = useT();
@@ -22,9 +22,14 @@ export function ObjectSectionEditor({
     ...value,
   }));
   const [touched, setTouched] = useState<Set<string>>(new Set());
+  // Server errors describe the submitted draft; hide them once it changes.
+  const [staleErrors, setStaleErrors] = useState<typeof serverErrorsIn>();
+  const serverErrors =
+    serverErrorsIn === staleErrors ? undefined : serverErrorsIn;
+  const edited = () => setStaleErrors(serverErrorsIn);
   const check = validateSection(section, draft);
   const errors: SectionErrors = check.ok ? {} : check.errors;
-  const revealAll = !!serverErrors;
+  const revealAll = !!serverErrorsIn;
 
   return (
     <Form method="post" className="flex flex-col gap-6">
@@ -48,7 +53,10 @@ export function ObjectSectionEditor({
             spec={spec}
             id={`${section}-${spec.name}`}
             draft={draft}
-            patch={(p) => setDraft((d) => ({ ...d, ...p }))}
+            patch={(p) => {
+              edited();
+              setDraft((d) => ({ ...d, ...p }));
+            }}
             touch={() => setTouched((s) => new Set(s).add(spec.name))}
             error={error}
           />
@@ -59,13 +67,13 @@ export function ObjectSectionEditor({
           {t(serverErrors.form.key, serverErrors.form.vars)}
         </span>
       )}
-      <div className="flex flex-wrap gap-2 border-0 border-t border-solid border-[#F1F2F4] pt-6">
+      <div className="flex flex-row-reverse flex-wrap items-center justify-between gap-3 pt-2">
         <Button
           type="primary"
           htmlType="submit"
           disabled={!check.ok || conflict}
         >
-          {t("save")}
+          {t("saveAndContinue")} <span aria-hidden>→</span>
         </Button>
         <Popconfirm
           title={t("clearSection")}
@@ -83,7 +91,12 @@ export function ObjectSectionEditor({
             )
           }
         >
-          <Button disabled={value === null || conflict}>
+          <Button
+            type="link"
+            danger
+            className="px-0"
+            disabled={value === null || conflict}
+          >
             {t("clearSection")}
           </Button>
         </Popconfirm>

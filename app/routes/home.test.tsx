@@ -654,9 +654,13 @@ describe("Home member dashboard on real résumé data", () => {
       "60",
     );
     expect(
-      screen.getByText("Fill in 1 more sections to start applying"),
+      screen.getByText("Fill in 1 more section to start applying"),
     ).toBeVisible();
-    expect(screen.getByRole("link", { name: /Work history/ })).toBeVisible();
+    // Job intention counts too, and it is edited on My Profile.
+    expect(screen.getByRole("link", { name: /Job intention/ })).toHaveAttribute(
+      "href",
+      "/en/profile",
+    );
   });
 });
 

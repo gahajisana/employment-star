@@ -598,7 +598,8 @@ export const en = {
   dateCannotBeInTheFuture: "Date cannot be in the future",
   maximumMaxEntries: "Maximum {max} entries",
   thisEntryAlreadyExists: "This entry already exists",
-  chooseNoneOrAddEntries: "Choose none or add entries",
+  chooseIDonTHaveAnyYetOrAddEntriesNotBoth:
+    "Choose 'I don't have any yet' or add entries, not both",
   useAGpaFrom0To4: "Use a GPA from 0 to 4",
   clearSection: "Clear section",
   iDonTHaveAnyYet: "I don't have any yet",
@@ -683,6 +684,16 @@ export const en = {
     "Sign in with your email to save openings, complete your CV and track applications. Your account is created automatically.",
   openingsFromVerifiedEmployersAcrossIndonesiaForEveryStepOfYourCareer:
     "Openings from verified employers across Indonesia, for every step of your career.",
+  countEntry: "{count} entry",
+  fillIn1MoreSectionToStartApplying: "Fill in 1 more section to start applying",
+  saveAndContinue: "Save and continue",
+  filledOfTotalFilled: "{filled} of {total} filled",
+  allSections: "All sections",
+  pickASectionToStartEachOneAddsToYourCompleteness:
+    "Pick a section to start. Each one adds to your completeness.",
+  inProfile: "in Profile",
+  findJobs: "Find jobs",
+  lookingForRole: "Looking for {role}",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1290,7 +1301,7 @@ export const id: Record<MessageKey, string> = {
   dateCannotBeInTheFuture: "Tanggal tidak boleh di masa depan",
   maximumMaxEntries: "Maksimal {max} entri",
   thisEntryAlreadyExists: "Entri ini sudah ada",
-  chooseNoneOrAddEntries:
+  chooseIDonTHaveAnyYetOrAddEntriesNotBoth:
     "Pilih 'Saya belum punya' atau tambahkan entri, jangan keduanya",
   useAGpaFrom0To4: "Gunakan IPK 0 sampai 4",
   clearSection: "Kosongkan bagian",
@@ -1377,4 +1388,14 @@ export const id: Record<MessageKey, string> = {
     "Masuk dengan email untuk menyimpan lowongan, melengkapi CV, dan memantau lamaran. Akun Anda dibuat secara otomatis.",
   openingsFromVerifiedEmployersAcrossIndonesiaForEveryStepOfYourCareer:
     "Lowongan dari perusahaan terverifikasi di seluruh Indonesia, untuk setiap tahap karier Anda.",
+  countEntry: "{count} entri",
+  fillIn1MoreSectionToStartApplying: "Isi 1 bagian lagi untuk mulai melamar",
+  saveAndContinue: "Simpan dan lanjut",
+  filledOfTotalFilled: "{filled} dari {total} terisi",
+  allSections: "Semua bagian",
+  pickASectionToStartEachOneAddsToYourCompleteness:
+    "Pilih bagian untuk memulai. Setiap bagian menambah kelengkapan CV Anda.",
+  inProfile: "di Profil",
+  findJobs: "Cari lowongan",
+  lookingForRole: "Mencari posisi {role}",
 };

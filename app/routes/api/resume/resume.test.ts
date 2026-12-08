@@ -254,6 +254,19 @@ describe("resume API", () => {
     expect(big.status).toBe(400);
   });
 
+  it("accepts a JSON content type in any letter case", async () => {
+    const res = await call(
+      sectionAction,
+      "/x",
+      { section: "education" },
+      {
+        ...put(cookie, { data: edu("CS"), baseVersion: 0 }),
+        headers: { "Content-Type": "Application/JSON; charset=UTF-8" },
+      },
+    );
+    expect(res.status).toBe(200);
+  });
+
   it("answers garbage bodies with 400, never 500", async () => {
     const bodies = [
       "not json",

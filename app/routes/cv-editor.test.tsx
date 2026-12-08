@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -65,20 +65,20 @@ describe("CV editor loader", () => {
 describe("CV editor page", () => {
   it("lists the 11 sections in order, all Not filled, at 0%", async () => {
     renderPage();
-    const items = await screen.findAllByRole("listitem");
-    expect(items).toHaveLength(SECTION_IDS.length);
-    expect(items[0]).toHaveTextContent("Basic information");
-    expect(items[1]).toHaveTextContent("Education");
-    expect(items[10]).toHaveTextContent("Career plan");
-    expect(screen.getAllByText("Not filled")).toHaveLength(11);
+    const nav = await screen.findByRole("navigation", { name: "Résumé" });
+    const links = within(nav).getAllByRole("link");
+    // 11 CV sections, then job intention (kept in the profile).
+    expect(links).toHaveLength(SECTION_IDS.length + 1);
+    expect(links[0]).toHaveTextContent("Basic information");
+    expect(links[1]).toHaveTextContent("Education");
+    expect(links[10]).toHaveTextContent("Career plan");
+    expect(links[11]).toHaveAttribute("href", "/en/profile");
+    expect(within(nav).getAllByText("Not filled")).toHaveLength(12);
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
       "0",
     );
-    expect(screen.getByRole("link", { name: /Education/ })).toHaveAttribute(
-      "href",
-      "/en/cv-editor/education",
-    );
+    expect(links[1]).toHaveAttribute("href", "/en/cv-editor/education");
     expect(
       screen.getByRole("link", { name: "Version history" }),
     ).toHaveAttribute("href", "/en/cv-editor/history");
@@ -88,7 +88,7 @@ describe("CV editor page", () => {
     );
   });
 
-  it("shows Filled and a summary for a saved section", async () => {
+  it("marks a saved section Filled and counts it", async () => {
     const result = await saveSection(
       createDb(state.db),
       "u1",
@@ -110,9 +110,14 @@ describe("CV editor page", () => {
     );
     expect(result.ok).toBe(true);
     renderPage();
-    expect(await screen.findByText("Filled")).toBeInTheDocument();
-    expect(screen.getAllByText("Not filled")).toHaveLength(10);
-    expect(screen.getByText("1 entries")).toBeInTheDocument();
+    const nav = await screen.findByRole("navigation", { name: "Résumé" });
+    expect(
+      within(within(nav).getAllByRole("link")[1]).getByRole("img", {
+        name: "Filled",
+      }),
+    ).toBeInTheDocument();
+    expect(within(nav).getAllByText("Not filled")).toHaveLength(11);
+    expect(within(nav).getByText("1 of 11 filled")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
       "15",
