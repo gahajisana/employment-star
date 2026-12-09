@@ -27,6 +27,7 @@ export default [
     index("routes/home.tsx"),
     route("login", "routes/login.tsx"),
     route("profile", "routes/profile.tsx"),
+    route("saved-jobs", "routes/saved-jobs-redirect.tsx"),
     // The workspace (section rail + preview) wraps each section editor.
     route("cv-editor", "routes/cv-editor.tsx", [
       route(":section", "routes/cv-editor.$section.tsx"),
@@ -45,7 +46,6 @@ export default [
       "growth-record",
       "recommendations",
       "applications",
-      "saved-jobs",
       "employer",
     ].map((path) =>
       route(path, "routes/coming-soon.tsx", { id: `coming-soon-${path}` }),

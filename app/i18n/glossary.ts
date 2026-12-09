@@ -712,6 +712,10 @@ export const en = {
   confirmedOpen: "Confirmed open",
   backToCompanies: "Back to companies",
   moreIndustries: "More industries",
+  logInToSaveJob: "Log in to save job",
+  removeSavedJob: "Remove saved job",
+  couldNotUpdateSavedJob: "Could not update saved job.",
+  couldNotLoadSavedJobs: "Could not load saved jobs.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1434,4 +1438,8 @@ export const id: Record<MessageKey, string> = {
   confirmedOpen: "Lowongan aktif",
   backToCompanies: "Kembali ke daftar perusahaan",
   moreIndustries: "Industri lainnya",
+  logInToSaveJob: "Masuk untuk menyimpan lowongan",
+  removeSavedJob: "Hapus lowongan tersimpan",
+  couldNotUpdateSavedJob: "Lowongan tersimpan gagal diperbarui.",
+  couldNotLoadSavedJobs: "Daftar lowongan tersimpan gagal dimuat.",
 };

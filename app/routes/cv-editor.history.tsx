@@ -21,8 +21,8 @@ export function meta({ params }: Route.MetaArgs) {
   return [{ title: translate(lang, "versionHistory") }];
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await requirePageUser(request, params.lang);
+export async function loader({ request, params, url }: Route.LoaderArgs) {
+  const user = await requirePageUser(request, params.lang, url);
   const db = createDb(env.DB);
   const [versions, { version }] = await Promise.all([
     listVersions(db, user.id, 10),
@@ -31,8 +31,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { versions, current: version };
 }
 
-export async function action({ request, params }: Route.ActionArgs) {
-  const user = await requirePageUser(request, params.lang);
+export async function action({ request, params, url }: Route.ActionArgs) {
+  const user = await requirePageUser(request, params.lang, url);
   let number: number | null = null;
   let baseVersion: number | null = null;
   try {

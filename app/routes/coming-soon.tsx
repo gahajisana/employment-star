@@ -18,7 +18,6 @@ const TITLES: Record<string, MessageKey> = {
   "growth-record": "growthRecord",
   recommendations: "recommendedJobs",
   applications: "myApplications",
-  "saved-jobs": "savedJobs",
   employer: "employer",
 };
 

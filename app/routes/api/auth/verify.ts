@@ -9,11 +9,11 @@ import {
   resolveSessionSecret,
 } from "../../../lib/auth/session.server";
 import { apiOk } from "../../../lib/http/api-result";
+import { sanitizeRedirectTo } from "../../../lib/http/redirect";
 import {
   methodNotAllowedResponse,
   parseActionBody,
   respondWithApiResult,
-  sanitizeRedirectTo,
   wantsJsonResponse,
 } from "../../../lib/http/request.server";
 import type { Route } from "./+types/verify";

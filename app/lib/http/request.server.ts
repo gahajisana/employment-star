@@ -49,16 +49,6 @@ export function wantsJsonResponse(request: Request): boolean {
   );
 }
 
-/** Ensures redirect targets stay within the same origin. */
-export function sanitizeRedirectTo(
-  value: string | undefined,
-  fallback: string,
-): string {
-  if (!value) return fallback;
-  if (!value.startsWith("/") || value.startsWith("//")) return fallback;
-  return value;
-}
-
 /** Standard 405 response for mutation-only resource routes. */
 export function methodNotAllowedResponse(): Response {
   return Response.json(apiError(405, API_ERROR_CODES.METHOD_NOT_ALLOWED), {

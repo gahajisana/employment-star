@@ -5,6 +5,7 @@ import {
   BookOutlined,
   ClockCircleOutlined,
   EnvironmentOutlined,
+  HeartFilled,
   HeartOutlined,
   InfoCircleFilled,
   SafetyCertificateFilled,
@@ -14,18 +15,32 @@ import {
   TranslationOutlined,
 } from "@ant-design/icons";
 import type { ReactNode } from "react";
-import { data, Link, useLoaderData, useLocation } from "react-router";
+import {
+  data,
+  Link,
+  redirect,
+  useActionData,
+  useFetcher,
+  useLoaderData,
+  useLocation,
+} from "react-router";
 
 import { createDb } from "../db/index.server";
 import {
   DEFAULT_LANG,
   isLang,
   LOCALES,
+  type Lang,
   translate,
   useLang,
   useT,
 } from "../i18n";
-import { getJobDetail } from "../jobs/catalog.server";
+import {
+  getJobDetail,
+  isJobSaved,
+  removeSavedJob,
+  saveJob,
+} from "../jobs/catalog.server";
 import { CompanyLogo } from "../jobs/company-logo";
 import { getDemoJobDetail } from "../jobs/demo.server";
 import {
@@ -40,15 +55,72 @@ import type { JobSummary } from "../jobs/jobs.contracts";
 import { jobDetailLink } from "../jobs/links";
 import { JobsLoadError } from "../jobs/load-error";
 import { PostedDate } from "../jobs/posted-date";
+import { getCurrentUser } from "../lib/auth/session.server";
 import type { Route } from "./+types/job-detail";
 
-export async function loader({ params }: Route.LoaderArgs) {
+export const headers: Route.HeadersFunction = () => ({
+  "Cache-Control": "private, no-store",
+});
+
+export async function loader({ request, params }: Route.LoaderArgs) {
   const demo = getDemoJobDetail(params.jobId);
-  if (demo) return demo;
-  const detail = await getJobDetail(createDb(env.DB), params.jobId);
-  return detail
-    ? { detail, demo: null }
-    : data({ detail: null, demo: null }, { status: 404 });
+  if (demo) return { ...demo, saved: null };
+
+  const db = createDb(env.DB);
+  const detail = await getJobDetail(db, params.jobId);
+  if (!detail) {
+    return data({ detail: null, demo: null, saved: null }, { status: 404 });
+  }
+
+  const user = await getCurrentUser(request, env);
+  const saved = user ? await isJobSaved(db, user.id, detail.job.id) : null;
+  return { detail, demo: null, saved };
+}
+
+function jobLoginPath(lang: Lang, jobId: string, search: string) {
+  const { pathname } = jobDetailLink(lang, jobId, search);
+  const redirectTo = encodeURIComponent(`${pathname}${search}`);
+  return `/${lang}/login?redirectTo=${redirectTo}`;
+}
+
+export async function action({ request, params, url }: Route.ActionArgs) {
+  const fail = (
+    status: number,
+    message:
+      "couldNotUpdateSavedJob" | "jobNotFound" = "couldNotUpdateSavedJob",
+  ) => data({ ok: false as const, message }, { status });
+  if (request.method !== "POST") return fail(405);
+  const { lang, jobId } = params;
+  if (
+    !isLang(lang) ||
+    !jobId ||
+    jobId.length > 100 ||
+    getDemoJobDetail(jobId)
+  ) {
+    return fail(404, "jobNotFound");
+  }
+
+  const form = await request.formData().catch(() => null);
+  const intent = form?.get("intent");
+  if (intent !== "save" && intent !== "unsave") return fail(400);
+
+  try {
+    const user = await getCurrentUser(request, env);
+    if (!user) {
+      return redirect(jobLoginPath(lang, jobId, url.search), 303);
+    }
+
+    const db = createDb(env.DB);
+    if (intent === "save") {
+      if (!(await saveJob(db, user.id, jobId))) return fail(404, "jobNotFound");
+    } else {
+      await removeSavedJob(db, user.id, jobId);
+    }
+    return { ok: true as const };
+  } catch (error) {
+    console.error("Could not update saved job", error);
+    return fail(500);
+  }
 }
 
 export function meta({ params, loaderData }: Route.MetaArgs) {
@@ -65,6 +137,8 @@ const container = "page-wrap px-gutter pt-7 sm:pt-9";
 const panel = "rounded-2xl border border-solid border-[#E5E7EB] bg-white";
 const unavailableButton =
   "inline-flex h-11 cursor-not-allowed items-center justify-center gap-2 rounded-[10px] border border-solid border-[#E5E7EB] bg-[#F8F9FA] text-sm font-medium text-[#6B7280]";
+const saveButton =
+  "inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[10px] border border-solid text-brand no-underline hover:border-brand hover:bg-brand-soft hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-60";
 
 function CompanyName({
   company,
@@ -87,8 +161,89 @@ function CompanyName({
   );
 }
 
+function JobActions({
+  job,
+  demo,
+  saved,
+}: {
+  job: JobSummary;
+  demo: boolean;
+  saved: boolean | null;
+}) {
+  const t = useT();
+  const lang = useLang();
+  const { search } = useLocation();
+  const fetcher = useFetcher<typeof action>();
+  const actionData = useActionData<typeof action>();
+  const result = fetcher.data ?? actionData;
+  const pending = fetcher.state !== "idle";
+  const Heart = saved ? HeartFilled : HeartOutlined;
+
+  return (
+    <>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled
+          className="h-11 flex-1 cursor-not-allowed rounded-[10px] border-0 bg-brand-soft px-6 text-sm font-medium text-brand"
+        >
+          {t(job.status === "closed" ? "jobClosed" : "applyNow")}
+        </button>
+        {demo ? (
+          <button
+            type="button"
+            disabled
+            aria-label={t("saveJob")}
+            className={`${unavailableButton} w-11`}
+          >
+            <HeartOutlined aria-hidden className="text-base" />
+          </button>
+        ) : saved === null ? (
+          <Link
+            to={jobLoginPath(lang, job.id, search)}
+            aria-label={t("logInToSaveJob")}
+            title={t("logInToSaveJob")}
+            className={`${saveButton} border-[#E5E7EB] bg-white`}
+          >
+            <HeartOutlined aria-hidden className="text-base" />
+          </Link>
+        ) : (
+          <fetcher.Form method="post">
+            <button
+              type="submit"
+              name="intent"
+              value={saved ? "unsave" : "save"}
+              aria-label={t("saveJob")}
+              aria-pressed={saved}
+              aria-busy={pending || undefined}
+              title={t(saved ? "removeSavedJob" : "saveJob")}
+              disabled={pending}
+              className={`${saveButton} ${saved ? "border-[#BFD3FE] bg-brand-soft" : "border-[#E5E7EB] bg-white"}`}
+            >
+              <Heart aria-hidden className="text-base" />
+            </button>
+          </fetcher.Form>
+        )}
+        <button
+          type="button"
+          disabled
+          aria-label={t("shareJob")}
+          className={`${unavailableButton} w-11`}
+        >
+          <ShareAltOutlined aria-hidden className="text-base" />
+        </button>
+      </div>
+      {!pending && result?.ok === false && (
+        <p role="alert" className="m-0 text-xs text-[#B42318]">
+          {t(result.message)}
+        </p>
+      )}
+    </>
+  );
+}
+
 export default function JobDetail() {
-  const { detail, demo } = useLoaderData<typeof loader>();
+  const { detail, demo, saved } = useLoaderData<typeof loader>();
   const lang = useLang();
   const t = useT();
   const { search } = useLocation();
@@ -223,31 +378,12 @@ export default function JobDetail() {
                     {formatSalary(job, lang)}
                   </p>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled
-                    className="h-11 flex-1 cursor-not-allowed rounded-[10px] border-0 bg-brand-soft px-6 text-sm font-medium text-brand"
-                  >
-                    {t(job.status === "closed" ? "jobClosed" : "applyNow")}
-                  </button>
-                  <button
-                    type="button"
-                    disabled
-                    aria-label={t("saveJob")}
-                    className={`${unavailableButton} w-11`}
-                  >
-                    <HeartOutlined aria-hidden className="text-base" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled
-                    aria-label={t("shareJob")}
-                    className={`${unavailableButton} w-11`}
-                  >
-                    <ShareAltOutlined aria-hidden className="text-base" />
-                  </button>
-                </div>
+                <JobActions
+                  key={job.id}
+                  job={job}
+                  demo={demo !== null}
+                  saved={saved}
+                />
                 <p className="m-0 max-w-[40ch] text-xs leading-relaxed text-[#64748B]">
                   {demo ? (
                     t(

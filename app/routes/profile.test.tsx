@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRoutesStub } from "react-router";
+import { createRoutesStub, RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDb } from "../db/index.server";
@@ -15,7 +15,9 @@ import {
   saveSection,
 } from "../resume/resume.server";
 import { createTestD1 } from "../test/d1";
+import { createTestJobCatalog } from "../test/jobs";
 import Profile, { action, loader } from "./profile";
+import { loader as savedJobsRedirect } from "./saved-jobs-redirect";
 
 const state = vi.hoisted(() => ({ db: null as unknown as D1Database }));
 
@@ -52,13 +54,16 @@ const seed = async () => {
   await saveJobIntention(db(), "u1", INTENTION);
 };
 
+async function seedUser(id: string) {
+  await state.db
+    .prepare("INSERT INTO users (id, created_at, updated_at) VALUES (?, 1, 1)")
+    .bind(id)
+    .run();
+}
+
 beforeEach(async () => {
   state.db = createTestD1();
-  await state.db
-    .prepare(
-      "INSERT INTO users (id, preferred_lang, created_at, updated_at) VALUES ('u1', 'en', 1, 1)",
-    )
-    .run();
+  await seedUser("u1");
   vi.mocked(getCurrentUser).mockResolvedValue({
     id: "u1",
     email: SIGNED_IN_EMAIL,
@@ -102,6 +107,28 @@ function renderProfile(lang = "en") {
 }
 
 describe("Profile loader (login guard, F04 / AC12)", () => {
+  it("redirects the saved-jobs URL to the profile section, through login if needed", async () => {
+    const args = {
+      request: new Request("http://localhost/id/saved-jobs.data"),
+      url: new URL("http://localhost/id/saved-jobs"),
+      params: { lang: "id" },
+      pattern: "/:lang/saved-jobs",
+      context: new RouterContextProvider(),
+    };
+    expect((await savedJobsRedirect(args)).headers.get("Location")).toBe(
+      "/id/profile#savedJobs",
+    );
+
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    const response = await savedJobsRedirect(args).catch(
+      (thrown: unknown) => thrown,
+    );
+    expect(response).toBeInstanceOf(Response);
+    expect((response as Response).headers.get("Location")).toBe(
+      "/id/login?redirectTo=%2Fid%2Fsaved-jobs",
+    );
+  });
+
   it("sends a guest to login and back to this page afterwards", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(null);
     const response = await runLoader("id").catch((thrown: unknown) => thrown);
@@ -129,6 +156,7 @@ describe("Profile loader (login guard, F04 / AC12)", () => {
       percent: 0,
       missing: expect.any(Array),
       jobs: [],
+      savedJobs: [],
     });
   });
 });
@@ -233,6 +261,54 @@ describe("Profile page for a new user", () => {
       screen.getByRole("link", { name: "Complete your résumé" }),
     ).toHaveAttribute("href", "/en/cv-editor");
   });
+
+  it("shows a localized empty saved jobs section with a link to the catalog", async () => {
+    renderProfile("id");
+    const saved = within(
+      await screen.findByRole("region", { name: "Lowongan tersimpan" }),
+    );
+    expect(saved.getByText("Belum ada lowongan tersimpan")).toBeVisible();
+    expect(saved.getByRole("link", { name: "Cari lowongan" })).toHaveAttribute(
+      "href",
+      "/id/jobs",
+    );
+  });
+});
+
+it("shows only the account's saves, newest first, and removes a closed job inline", async () => {
+  state.db = await createTestJobCatalog();
+  await seedUser("u1");
+  await seedUser("u2");
+  await state.db
+    .prepare(
+      "INSERT INTO saved_jobs (user_id, job_id, saved_at) VALUES ('u1','JOB-001',1), ('u1','JOB-005',2), ('u2','JOB-005',3), ('u2','JOB-002',4)",
+    )
+    .run();
+
+  renderProfile();
+  expect(
+    await screen.findByRole("link", { name: "Saved jobs" }),
+  ).toHaveAttribute("href", "#savedJobs");
+  const saved = within(screen.getByRole("region", { name: "Saved jobs" }));
+  expect(
+    saved.getAllByRole("link").map((link) => link.getAttribute("href")),
+  ).toEqual(["/en/jobs/JOB-005", "/en/jobs/JOB-001"]);
+  expect(saved.getByText("Job closed")).toBeVisible();
+
+  await userEvent.click(
+    saved.getByRole("button", { name: "Remove saved job: Staf Dukungan 5" }),
+  );
+  await waitFor(() =>
+    expect(saved.queryByText("Staf Dukungan 5")).not.toBeInTheDocument(),
+  );
+  expect(saved.getByText("Analis Data Junior")).toBeVisible();
+  expect(
+    await state.db
+      .prepare(
+        "SELECT count(*) AS count FROM saved_jobs WHERE user_id = 'u2' AND job_id = 'JOB-005'",
+      )
+      .first("count"),
+  ).toBe(1);
 });
 
 describe("Profile page (D2 layout)", () => {
@@ -396,11 +472,13 @@ describe("Profile page (D2 layout)", () => {
 
   it("shows an empty My applications section with a jobs link", async () => {
     renderProfile();
-    expect(await screen.findByText("No applications yet")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Find jobs" })).toHaveAttribute(
-      "href",
-      "/en/jobs",
+    const applications = within(
+      await screen.findByRole("region", { name: "My applications" }),
     );
+    expect(applications.getByText("No applications yet")).toBeInTheDocument();
+    expect(
+      applications.getByRole("link", { name: "Find jobs" }),
+    ).toHaveAttribute("href", "/en/jobs");
   });
 
   it("keeps typed values when switching to Indonesian", async () => {
