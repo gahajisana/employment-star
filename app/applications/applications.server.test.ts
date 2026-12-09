@@ -121,7 +121,9 @@ describe("applyForJob", () => {
 
     const inbox = await listMessages(db, "A", "application_progress");
     expect(inbox.items).toHaveLength(1);
-    expect((inbox.items[0].payload as {status:string;job:string})).toMatchObject({
+    expect(
+      inbox.items[0].payload as { status: string; job: string },
+    ).toMatchObject({
       status: "delivered",
       job: "Barista",
     });
@@ -202,7 +204,7 @@ describe("updateApplicationStatus", () => {
 
     const inbox = await listMessages(db, "A", "application_progress");
     expect(
-      inbox.items.map((m) => (m.payload as {status:string}).status),
+      inbox.items.map((m) => (m.payload as { status: string }).status),
     ).toEqual(["interview_invited", "delivered"]);
     expect(await updateApplicationStatus(db, "missing", "pending")).toBeNull();
   });

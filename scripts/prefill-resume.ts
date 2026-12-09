@@ -53,8 +53,7 @@ const prepare = (sqlText: string) => {
       },
       async first(colName?: string) {
         const row = sqlite.prepare(sqlText).get(...bound) as
-          | Record<string, unknown>
-          | undefined;
+          Record<string, unknown> | undefined;
         if (!row) return null;
         return colName ? row[colName] : row;
       },
