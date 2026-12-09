@@ -716,6 +716,29 @@ export const en = {
   removeSavedJob: "Remove saved job",
   couldNotUpdateSavedJob: "Could not update saved job.",
   couldNotLoadSavedJobs: "Could not load saved jobs.",
+  checkBeforeApplying: "Check before applying",
+  weCheckedYourResumeAndThisJob: "We checked your résumé and this job.",
+  completeSection: "Complete {section}",
+  youAlreadyAppliedOnDate: "You already applied on {date}.",
+  thisJobIsNoLongerAcceptingApplications:
+    "This job is no longer accepting applications.",
+  yourResumeOfDateWillBeAttached: "Your résumé of {date} will be attached.",
+  messageToTheEmployerOptional: "Message to the employer (optional)",
+  applicationSentWeWillUpdateYouInMessages:
+    "Application sent. We will update you in Messages.",
+  couldNotSendYourApplicationPleaseTryAgain:
+    "Could not send your application. Please try again.",
+  viewMyApplications: "View my applications",
+  youHaveNotAppliedToAnyJobsYet: "You have not applied to any jobs yet.",
+  browseJobs: "Browse jobs",
+  interviewInvitations: "Interview invitations",
+  systemMessages: "System messages",
+  yourApplicationToJobIsNowStatus: "Your application to {job} is now {status}.",
+  applicationStatusUpdate: "Application status update",
+  youAreInvitedToAnInterview: "You are invited to an interview.",
+  backToMessages: "Back to messages",
+  couldNotLoadApplications: "Could not load applications.",
+  couldNotLoadMessages: "Could not load messages.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1442,4 +1465,27 @@ export const id: Record<MessageKey, string> = {
   removeSavedJob: "Hapus lowongan tersimpan",
   couldNotUpdateSavedJob: "Lowongan tersimpan gagal diperbarui.",
   couldNotLoadSavedJobs: "Daftar lowongan tersimpan gagal dimuat.",
+  checkBeforeApplying: "Cek sebelum melamar",
+  weCheckedYourResumeAndThisJob: "Kami memeriksa CV Anda dan lowongan ini.",
+  completeSection: "Lengkapi {section}",
+  youAlreadyAppliedOnDate: "Anda sudah melamar pada {date}.",
+  thisJobIsNoLongerAcceptingApplications:
+    "Lowongan ini sudah tidak menerima lamaran.",
+  yourResumeOfDateWillBeAttached: "CV versi {date} akan dilampirkan.",
+  messageToTheEmployerOptional: "Pesan untuk perusahaan (opsional)",
+  applicationSentWeWillUpdateYouInMessages:
+    "Lamaran terkirim. Kami akan memberi kabar di Pesan.",
+  couldNotSendYourApplicationPleaseTryAgain:
+    "Lamaran gagal dikirim. Silakan coba lagi.",
+  viewMyApplications: "Lihat lamaran saya",
+  youHaveNotAppliedToAnyJobsYet: "Anda belum melamar lowongan apa pun.",
+  browseJobs: "Cari lowongan",
+  interviewInvitations: "Undangan wawancara",
+  systemMessages: "Pesan sistem",
+  yourApplicationToJobIsNowStatus: "Lamaran Anda untuk {job} kini {status}.",
+  applicationStatusUpdate: "Status lamaran diperbarui",
+  youAreInvitedToAnInterview: "Anda diundang untuk wawancara.",
+  backToMessages: "Kembali ke Pesan",
+  couldNotLoadApplications: "Gagal memuat lamaran.",
+  couldNotLoadMessages: "Gagal memuat pesan.",
 };

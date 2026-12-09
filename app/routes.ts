@@ -37,17 +37,14 @@ export default [
     route("cv-editor/history/:number", "routes/cv-editor.history.$number.tsx"),
     route("jobs", "routes/jobs.tsx"),
     route("jobs/:jobId", "routes/job-detail.tsx"),
+    route("jobs/:jobId/apply", "routes/job-apply.tsx"),
     route("companies", "routes/companies.tsx"),
     route("companies/:companyId", "routes/company-detail.tsx"),
+    route("applications", "routes/applications.tsx"),
+    route("messages", "routes/messages.tsx"),
+    route("messages/:messageId", "routes/message-detail.tsx"),
     // shortcut: one "coming soon" page per menu item until each feature is built.
-    ...[
-      "classes",
-      "messages",
-      "growth-record",
-      "recommendations",
-      "applications",
-      "employer",
-    ].map((path) =>
+    ...["classes", "growth-record", "recommendations", "employer"].map((path) =>
       route(path, "routes/coming-soon.tsx", { id: `coming-soon-${path}` }),
     ),
   ]),

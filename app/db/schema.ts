@@ -9,6 +9,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
+import { APPLICATION_STATUSES, MESSAGE_TYPES } from "../applications/types";
 import {
   JOB_STATUSES,
   JOB_TYPES,
@@ -193,8 +194,69 @@ export const savedJobs = sqliteTable(
   ],
 );
 
+export const applications = sqliteTable(
+  "applications",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    // Snapshot: the résumé version the employer sees, frozen at apply time.
+    resumeVersionId: text("resume_version_id").references(
+      () => resumeVersions.id,
+    ),
+    status: text("status", { enum: APPLICATION_STATUSES })
+      .notNull()
+      .default("delivered"),
+    messageToEmployer: text("message_to_employer"),
+    // P1 attachment upload; storage-neutral object key like companies.logoKey.
+    attachmentKey: text("attachment_key"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    // Duplicate block (F21): one application per user per job.
+    uniqueIndex("applications_user_job_uq").on(table.userId, table.jobId),
+    index("applications_user_created_idx").on(table.userId, table.createdAt),
+    index("applications_job_idx").on(table.jobId),
+  ],
+);
+
+export const messages = sqliteTable(
+  "messages",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    applicationId: text("application_id").references(() => applications.id, {
+      onDelete: "cascade",
+    }),
+    type: text("type", { enum: MESSAGE_TYPES }).notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    // Interview messages carry { time, format, state } here.
+    payload: text("payload", { mode: "json" }),
+    readAt: integer("read_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("messages_user_type_read_idx").on(
+      table.userId,
+      table.type,
+      table.readAt,
+    ),
+    index("messages_application_idx").on(table.applicationId),
+  ],
+);
+
 export type UserRecord = typeof users.$inferSelect;
 export type OtpChallengeRecord = typeof otpChallenges.$inferSelect;
 export type SessionRecord = typeof sessions.$inferSelect;
 export type ResumeRecord = typeof resumes.$inferSelect;
 export type ResumeVersionRecord = typeof resumeVersions.$inferSelect;
+export type ApplicationRecord = typeof applications.$inferSelect;
+export type MessageRecord = typeof messages.$inferSelect;
