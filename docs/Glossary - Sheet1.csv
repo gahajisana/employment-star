@@ -681,3 +681,7 @@
 680,Confirmed open,Lowongan aktif,Company profile job status,,,,,,,,,,,,,,,,
 681,Back to companies,Kembali ke daftar perusahaan,Company profile back link,,,,,,,,,,,,,,,,
 682,More industries,Industri lainnya,Company directory filter disclosure,,,,,,,,,,,,,,,,
+683,Log in to save job,Masuk untuk menyimpan lowongan,Job detail save button,,,,,,,,,,,,,,,,
+684,Remove saved job,Hapus lowongan tersimpan,Saved jobs action,,,,,,,,,,,,,,,,
+685,Could not update saved job.,Lowongan tersimpan gagal diperbarui.,Saved jobs action error,,,,,,,,,,,,,,,,
+686,Could not load saved jobs.,Daftar lowongan tersimpan gagal dimuat.,Profile saved jobs error,,,,,,,,,,,,,,,,

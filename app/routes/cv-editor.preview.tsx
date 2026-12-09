@@ -14,8 +14,8 @@ export function meta({ params }: Route.MetaArgs) {
   return [{ title: translate(lang, "preview") }];
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await requirePageUser(request, params.lang);
+export async function loader({ request, params, url }: Route.LoaderArgs) {
+  const user = await requirePageUser(request, params.lang, url);
   const { content } = await getResume(createDb(env.DB), user.id);
   return { content, email: user.email };
 }

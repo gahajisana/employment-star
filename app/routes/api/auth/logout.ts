@@ -3,10 +3,10 @@ import { redirect } from "react-router";
 
 import { destroyUserSessionHeader } from "../../../lib/auth/session.server";
 import { apiOk } from "../../../lib/http/api-result";
+import { sanitizeRedirectTo } from "../../../lib/http/redirect";
 import {
   methodNotAllowedResponse,
   parseActionBody,
-  sanitizeRedirectTo,
   wantsJsonResponse,
 } from "../../../lib/http/request.server";
 import type { Route } from "./+types/logout";

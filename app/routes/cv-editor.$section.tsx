@@ -23,15 +23,15 @@ export function meta({ params }: Route.MetaArgs) {
   return [{ title: section }];
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await requirePageUser(request, params.lang);
+export async function loader({ request, params, url }: Route.LoaderArgs) {
+  const user = await requirePageUser(request, params.lang, url);
   if (!isSectionId(params.section)) throw new Response(null, { status: 404 });
   const { content, version } = await getResume(createDb(env.DB), user.id);
   return { section: params.section, value: content[params.section], version };
 }
 
-export async function action({ request, params }: Route.ActionArgs) {
-  const user = await requirePageUser(request, params.lang);
+export async function action({ request, params, url }: Route.ActionArgs) {
+  const user = await requirePageUser(request, params.lang, url);
   if (!isSectionId(params.section)) throw new Response(null, { status: 404 });
   const bad = () =>
     data(

@@ -22,8 +22,8 @@ export function meta({ params }: Route.MetaArgs) {
   return [{ title: translate(lang, "cvEditor") }];
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await requirePageUser(request, params.lang);
+export async function loader({ request, params, url }: Route.LoaderArgs) {
+  const user = await requirePageUser(request, params.lang, url);
   const { content, jobIntention, version } = await getResume(
     createDb(env.DB),
     user.id,

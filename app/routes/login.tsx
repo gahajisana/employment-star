@@ -1,10 +1,11 @@
 import { Alert, Button, Divider, Form, Input, Space, Typography } from "antd";
 import { useEffect, useState } from "react";
-import { Link, redirect, useFetcher } from "react-router";
+import { Link, redirect, useFetcher, useSearchParams } from "react-router";
 
 import { Star } from "../components/site-header";
 import { DEFAULT_LANG, isLang, useLang, useT, type MessageKey } from "../i18n";
 import { API_ERROR_CODES, type ApiErrorCode } from "../lib/http/api-result";
+import { sanitizeRedirectTo } from "../lib/http/redirect";
 import type { Route } from "./+types/login";
 import type { action as sendCodeAction } from "./api/auth/send-code";
 import type { action as verifyAction } from "./api/auth/verify";
@@ -25,7 +26,7 @@ const ERROR_MESSAGE_KEYS: Record<ApiErrorCode, MessageKey> = {
   [API_ERROR_CODES.INTERNAL_ERROR]: "somethingWentWrong",
 };
 
-export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+export async function clientLoader({ params, url }: Route.ClientLoaderArgs) {
   const lang = isLang(params.lang) ? params.lang : DEFAULT_LANG;
   try {
     const response = await fetch("/api/auth/session", {
@@ -34,7 +35,8 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
     if (response.ok) {
       const data = (await response.json()) as { authenticated?: boolean };
       if (data.authenticated) {
-        throw redirect(`/${lang}`);
+        const redirectTo = url.searchParams.get("redirectTo");
+        throw redirect(sanitizeRedirectTo(redirectTo, `/${lang}`));
       }
     }
   } catch (error) {
@@ -47,6 +49,7 @@ clientLoader.hydrate = true as const;
 export default function Login() {
   const t = useT();
   const lang = useLang();
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [cooldownAnchorMs, setCooldownAnchorMs] = useState<number | null>(null);
@@ -109,8 +112,9 @@ export default function Login() {
 
   const handleVerify = () => {
     if (!canSubmit) return;
+    const redirectTo = searchParams.get("redirectTo");
     verifyFetcher.submit(
-      { email: trimmedEmail, code, lang },
+      { email: trimmedEmail, code, lang, ...(redirectTo && { redirectTo }) },
       { method: "post", action: "/api/auth/verify" },
     );
   };

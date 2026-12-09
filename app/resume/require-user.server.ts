@@ -9,10 +9,11 @@ import { getCurrentUser } from "../lib/auth/session.server";
 export async function requirePageUser(
   request: Request,
   lang: string,
+  url?: URL,
 ): Promise<UserRecord> {
   const user = await getCurrentUser(request, env);
   if (!user) {
-    const { pathname } = new URL(request.url);
+    const { pathname } = url ?? new URL(request.url);
     const safe = isLang(lang) ? lang : DEFAULT_LANG;
     throw redirect(`/${safe}/login?redirectTo=${encodeURIComponent(pathname)}`);
   }

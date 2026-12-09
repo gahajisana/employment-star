@@ -27,8 +27,8 @@ export function meta({ params }: Route.MetaArgs) {
   ];
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await requirePageUser(request, params.lang);
+export async function loader({ request, params, url }: Route.LoaderArgs) {
+  const user = await requirePageUser(request, params.lang, url);
   const number = parseVersionNumber(params.number);
   if (number === null) throw new Response(null, { status: 404 });
   const db = createDb(env.DB);

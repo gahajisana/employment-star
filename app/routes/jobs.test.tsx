@@ -1,16 +1,28 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   createRoutesStub,
   Outlet,
+  RouterContextProvider,
   useLocation,
   type LoaderFunction,
 } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { UserRecord } from "../db/schema";
 import { LanguageSwitcher } from "../i18n/language-switcher";
+import { getCurrentUser } from "../lib/auth/session.server";
 import { createTestJobCatalog } from "../test/jobs";
-import JobDetail, { loader as detailLoader } from "./job-detail";
+import JobDetail, {
+  action as detailAction,
+  loader as detailLoader,
+} from "./job-detail";
 import Jobs, { ErrorBoundary, loader, meta } from "./jobs";
 
 /** The results count heading: its number is a separate span, so match the whole text. */
@@ -29,10 +41,31 @@ vi.mock("cloudflare:workers", () => ({
     },
   },
 }));
+vi.mock("../lib/auth/session.server", () => ({ getCurrentUser: vi.fn() }));
 
 beforeEach(async () => {
   state.db = await createTestJobCatalog();
+  vi.mocked(getCurrentUser).mockResolvedValue(null);
 });
+
+async function seedUser(id: string) {
+  await state.db
+    .prepare("INSERT INTO users (id, created_at, updated_at) VALUES (?, 1, 1)")
+    .bind(id)
+    .run();
+  return { id } as UserRecord;
+}
+
+function detailArgs(jobId: string, requestInit?: RequestInit) {
+  const url = new URL(`http://localhost/en/jobs/${jobId}?workType=offSite`);
+  return {
+    request: new Request(url, requestInit),
+    params: { lang: "en", jobId },
+    url,
+    pattern: "/:lang/jobs/:jobId",
+    context: new RouterContextProvider(),
+  };
+}
 
 function Layout() {
   const { pathname, search } = useLocation();
@@ -70,6 +103,11 @@ function renderJobs(entry = "/en/jobs", load: typeof loader = loader) {
               ...args,
               params: { lang: params.lang!, jobId: params.jobId! },
             })) satisfies LoaderFunction,
+          action: ({ params, ...args }) =>
+            detailAction({
+              ...args,
+              params: { lang: params.lang!, jobId: params.jobId! },
+            }),
         },
       ],
     },
@@ -302,6 +340,85 @@ describe("jobs listing", () => {
 });
 
 describe("catalog job detail", () => {
+  it("links guests to login with the job and filters as the return destination", async () => {
+    renderJobs("/en/jobs/JOB-001?workType=offSite");
+    const login =
+      "/en/login?redirectTo=%2Fen%2Fjobs%2FJOB-001%3FworkType%3DoffSite";
+    expect(
+      await screen.findByRole("link", { name: "Log in to save job" }),
+    ).toHaveAttribute("href", login);
+
+    const response = await detailAction(
+      detailArgs("JOB-001", {
+        method: "POST",
+        body: new URLSearchParams({ intent: "save" }),
+      }),
+    );
+    expect(response).toBeInstanceOf(Response);
+    expect((response as Response).headers.get("Location")).toBe(login);
+  });
+
+  it("saves and unsaves from the heart, with idempotent writes scoped to the account", async () => {
+    const first = await seedUser("first");
+    const other = await seedUser("other");
+    vi.mocked(getCurrentUser).mockResolvedValue(first);
+    renderJobs("/en/jobs/JOB-001?workType=offSite");
+
+    const button = await screen.findByRole("button", { name: "Save job" });
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(button);
+    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
+    expect(location()).toBe("/en/jobs/JOB-001?workType=offSite");
+    expect(await detailLoader(detailArgs("JOB-001"))).toMatchObject({
+      saved: true,
+    });
+
+    await state.db.prepare("UPDATE saved_jobs SET saved_at = 1").run();
+    expect(
+      await detailAction(
+        detailArgs("JOB-001", {
+          method: "POST",
+          body: new URLSearchParams({ intent: "save" }),
+        }),
+      ),
+    ).toEqual({ ok: true });
+    const { results } = await state.db
+      .prepare("SELECT * FROM saved_jobs")
+      .all();
+    expect(results).toEqual([
+      { user_id: first.id, job_id: "JOB-001", saved_at: 1 },
+    ]);
+
+    vi.mocked(getCurrentUser).mockResolvedValue(other);
+    expect(await detailLoader(detailArgs("JOB-001"))).toMatchObject({
+      saved: false,
+    });
+
+    vi.mocked(getCurrentUser).mockResolvedValue(first);
+    await userEvent.click(button);
+    await waitFor(() =>
+      expect(button).toHaveAttribute("aria-pressed", "false"),
+    );
+    expect(await detailLoader(detailArgs("JOB-001"))).toMatchObject({
+      saved: false,
+    });
+  });
+
+  it.each(["bca-data", "not-in-catalog"])(
+    "rejects saves for %s",
+    async (jobId) => {
+      vi.mocked(getCurrentUser).mockResolvedValue(await seedUser("first"));
+      expect(
+        await detailAction(
+          detailArgs(jobId, {
+            method: "POST",
+            body: new URLSearchParams({ intent: "save" }),
+          }),
+        ),
+      ).toMatchObject({ init: { status: 404 } });
+    },
+  );
+
   it("renders Indonesian content as text, uses the logo and preserves the list URL", async () => {
     renderJobs("/en/jobs?workType=offSite");
     await userEvent.click(
