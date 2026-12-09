@@ -36,9 +36,10 @@ export default [
     route("cv-editor/history/:number", "routes/cv-editor.history.$number.tsx"),
     route("jobs", "routes/jobs.tsx"),
     route("jobs/:jobId", "routes/job-detail.tsx"),
+    route("companies", "routes/companies.tsx"),
+    route("companies/:companyId", "routes/company-detail.tsx"),
     // shortcut: one "coming soon" page per menu item until each feature is built.
     ...[
-      "companies",
       "classes",
       "messages",
       "growth-record",
