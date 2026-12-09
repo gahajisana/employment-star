@@ -64,20 +64,34 @@ import { MatchBox } from "../matching/match-box";
 import { getResume } from "../resume/resume.server";
 import type { Route } from "./+types/job-detail";
 
-export async function loader({ params, request }: Route.LoaderArgs) {
+export const headers: Route.HeadersFunction = () => ({
+  "Cache-Control": "private, no-store",
+});
+
+export async function loader({ request, params }: Route.LoaderArgs) {
   const demo = getDemoJobDetail(params.jobId);
-  if (demo) return { ...demo, match: null };
+  if (demo) return { ...demo, saved: null, match: null };
+
   const db = createDb(env.DB);
   const detail = await getJobDetail(db, params.jobId);
-  if (!detail)
-    return data({ detail: null, demo: null, match: null }, { status: 404 });
-  return { detail, demo: null, match: await matchFor(db, request, detail) };
+  if (!detail) {
+    return data(
+      { detail: null, demo: null, saved: null, match: null },
+      { status: 404 },
+    );
+  }
+
+  const user = await getCurrentUser(request, env);
+  if (!user) return { detail, demo: null, saved: null, match: null };
+  const [saved, match] = await Promise.all([
+    isJobSaved(db, user.id, detail.job.id),
+    matchFor(db, user.id, detail),
+  ]);
+  return { detail, demo: null, saved, match };
 }
 
-async function matchFor(db: AppDb, request: Request, detail: JobDetailData) {
-  const user = await getCurrentUser(request, env);
-  if (!user) return null;
-  const { content, jobIntention } = await getResume(db, user.id);
+async function matchFor(db: AppDb, userId: string, detail: JobDetailData) {
+  const { content, jobIntention } = await getResume(db, userId);
   const profile = toMatchProfile(content, jobIntention);
   return profile
     ? matchJob(profile, {
@@ -87,6 +101,52 @@ async function matchFor(db: AppDb, request: Request, detail: JobDetailData) {
         skills: [],
       })
     : null;
+}
+
+function jobLoginPath(lang: Lang, jobId: string, search: string) {
+  const { pathname } = jobDetailLink(lang, jobId, search);
+  const redirectTo = encodeURIComponent(`${pathname}${search}`);
+  return `/${lang}/login?redirectTo=${redirectTo}`;
+}
+
+export async function action({ request, params, url }: Route.ActionArgs) {
+  const fail = (
+    status: number,
+    message:
+      "couldNotUpdateSavedJob" | "jobNotFound" = "couldNotUpdateSavedJob",
+  ) => data({ ok: false as const, message }, { status });
+  if (request.method !== "POST") return fail(405);
+  const { lang, jobId } = params;
+  if (
+    !isLang(lang) ||
+    !jobId ||
+    jobId.length > 100 ||
+    getDemoJobDetail(jobId)
+  ) {
+    return fail(404, "jobNotFound");
+  }
+
+  const form = await request.formData().catch(() => null);
+  const intent = form?.get("intent");
+  if (intent !== "save" && intent !== "unsave") return fail(400);
+
+  try {
+    const user = await getCurrentUser(request, env);
+    if (!user) {
+      return redirect(jobLoginPath(lang, jobId, url.search), 303);
+    }
+
+    const db = createDb(env.DB);
+    if (intent === "save") {
+      if (!(await saveJob(db, user.id, jobId))) return fail(404, "jobNotFound");
+    } else {
+      await removeSavedJob(db, user.id, jobId);
+    }
+    return { ok: true as const };
+  } catch (error) {
+    console.error("Could not update saved job", error);
+    return fail(500);
+  }
 }
 
 export function meta({ params, loaderData }: Route.MetaArgs) {
@@ -209,7 +269,7 @@ function JobActions({
 }
 
 export default function JobDetail() {
-  const { detail, demo, match } = useLoaderData<typeof loader>();
+  const { detail, demo, saved, match } = useLoaderData<typeof loader>();
   const lang = useLang();
   const t = useT();
   const { search } = useLocation();
