@@ -1,7 +1,6 @@
 // One-off: prefill rafi1212122@outlook.com's résumé to 68% completeness in
 // the local D1, so the 70% apply gate can be verified in the UI.
 // Run: npx tsx scripts/prefill-resume.ts
-import { readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
 import { createDb } from "../app/db/index.server";
