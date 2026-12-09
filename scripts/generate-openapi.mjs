@@ -25,6 +25,7 @@ import {
   authContracts,
   SESSION_COOKIE_NAME,
 } from "../app/lib/auth/auth.contracts.ts";
+import { matchingContracts } from "../app/matching/matching.contracts.ts";
 import { resumeContracts } from "../app/resume/resume.contracts.ts";
 import { SECTION_IDS } from "../app/resume/types.ts";
 import routeConfig from "../app/routes.ts";
@@ -252,6 +253,7 @@ const spec = {
     { name: "Auth", description: "Email sign-in and browser sessions." },
     { name: "Résumé", description: "Online CV, versions and the apply check." },
     { name: "Jobs", description: "Public job browsing and job details." },
+    { name: "Matching", description: "Job match scores from the user's CV." },
   ],
   paths: {
     "/api/auth/send-code": {
@@ -441,6 +443,15 @@ const spec = {
         resumeContracts.applyCheck,
       ),
     },
+    "/api/recommendations": {
+      get: resumeOperation(
+        "getRecommendations",
+        "Top matching open jobs for the signed-in user's CV",
+        "GetRecommendations",
+        matchingContracts.getRecommendations,
+        { tags: ["Matching"] },
+      ),
+    },
   },
   components: {
     schemas,
@@ -465,7 +476,8 @@ function apiPaths(routes, parent = "") {
         ? `${parent.replace(/\/$/, "")}/${path}`
         : parent;
     return [
-      ...(path && /^\/api\/(auth|resume|jobs)(\/|$)/.test(fullPath)
+      ...(path &&
+      /^\/api\/(auth|resume|jobs|recommendations)(\/|$)/.test(fullPath)
         ? [fullPath.replace(/:(\w+)/g, "{$1}")]
         : []),
       ...apiPaths(children ?? [], fullPath),
@@ -476,7 +488,7 @@ function apiPaths(routes, parent = "") {
 assert.deepEqual(
   Object.keys(spec.paths).sort(),
   apiPaths(routeConfig).sort(),
-  "OpenAPI paths must match the auth, résumé, and jobs API routes in app/routes.ts",
+  "OpenAPI paths must match the auth, résumé, jobs and matching API routes in app/routes.ts",
 );
 
 // Validation dereferences its input in place. Keep the published spec's refs.

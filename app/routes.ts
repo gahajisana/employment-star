@@ -22,6 +22,7 @@ export default [
     "api/resume/versions/:number/restore",
     "routes/api/resume/versions.$number.restore.ts",
   ),
+  route("api/recommendations", "routes/api/recommendations.ts"),
   route("api/docs", "routes/api/docs.ts"),
   route(":lang", "routes/lang-layout.tsx", [
     index("routes/home.tsx"),
@@ -42,7 +43,6 @@ export default [
       "classes",
       "messages",
       "growth-record",
-      "recommendations",
       "applications",
       "saved-jobs",
       "employer",

@@ -4,7 +4,6 @@ import { useState, type CSSProperties } from "react";
 import { Link, useLoaderData, useLocation } from "react-router";
 
 import { toneFor } from "../components/tones";
-import { Star } from "../components/site-header";
 import { DEMO_COURSES, DEMO_JOBS, type DemoJob } from "../data/home-demo";
 import { HomePage } from "../home/home-page";
 import {
@@ -27,6 +26,8 @@ import {
   type CompletenessPart,
   WEIGHTS,
 } from "../resume/completeness";
+import { MatchList } from "../matching/match-list";
+import { getRecommendations } from "../matching/recommendations.server";
 import { getResume } from "../resume/resume.server";
 import type { Route } from "./+types/home";
 
@@ -43,11 +44,16 @@ export function meta({ params }: Route.MetaArgs) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await getCurrentUser(request, env);
-  if (!user) return { resume: null };
-  const { content, jobIntention } = await getResume(createDb(env.DB), user.id);
+  if (!user) return { resume: null, recommendations: null };
+  const db = createDb(env.DB);
+  const [{ content, jobIntention }, recommendations] = await Promise.all([
+    getResume(db, user.id),
+    getRecommendations(db, user.id),
+  ]);
   const { percent, missing } = completeness(content, jobIntention);
   return {
     resume: { percent, missing, province: jobIntention?.province ?? null },
+    recommendations,
   };
 }
 
@@ -118,20 +124,14 @@ function useFormat() {
   };
 }
 
-function JobList({
-  jobs,
-  reason,
-}: {
-  jobs: DemoJob[];
-  reason?: (job: DemoJob, index: number) => MessageKey;
-}) {
+function JobList({ jobs }: { jobs: DemoJob[] }) {
   const t = useT();
   const lang = useLang();
   const { search } = useLocation();
   const { salary, posted } = useFormat();
   return (
     <ul className={`m-0 list-none overflow-hidden p-0 ${card}`}>
-      {jobs.map((job, i) => (
+      {jobs.map((job) => (
         <li
           key={job.id}
           className="border-0 border-b border-solid border-[#F1F2F4] last:border-b-0"
@@ -159,12 +159,6 @@ function JobList({
                 <span>{t(job.jobType)}</span>
                 <span>{t(LANGUAGES[job.language])}</span>
               </span>
-              {reason && (
-                <span className="flex items-center gap-1.5 text-xs font-semibold text-[#15803D]">
-                  <Star className="h-3.5 w-3.5" />
-                  {t(reason(job, i))}
-                </span>
-              )}
             </span>
             <span className="col-start-2 flex flex-col md:col-start-auto md:items-end">
               <span
@@ -337,7 +331,7 @@ function MemberDashboard() {
   const lang = useLang();
   const base = `/${lang}`;
 
-  const { resume } = useLoaderData<typeof loader>();
+  const { resume, recommendations } = useLoaderData<typeof loader>();
   const percent = resume?.percent ?? 0;
   const ready = canApply(percent);
   // The fewest missing sections that lift the résumé over the 70% rule.
@@ -501,19 +495,31 @@ function MemberDashboard() {
         id={HOME_JOBS_ID}
         className={`${container} scroll-mt-28 pt-16 lg:scroll-mt-20`}
       >
-        <SectionHeading
-          title={t("recommendedJobs")}
-          to={`${base}/recommendations`}
-        />
-        <JobList
-          jobs={jobs}
-          // shortcut: demo reasons; the matching API will return the real one.
-          reason={(job, i) =>
-            inPreferredProvince(job) && i % 2 === 0
-              ? "matchesYourPreferredCity"
-              : "matchesYourSkills"
-          }
-        />
+        <SectionHeading title={t("recommendedJobs")} to={`${base}/jobs`} />
+        {recommendations?.cvReady ? (
+          recommendations.items.length ? (
+            <MatchList items={recommendations.items} className={card} />
+          ) : (
+            <p className={`m-0 p-6 text-[#475569] ${card}`}>
+              {t("noJobsMatchYourCvYet")}{" "}
+              <Link to={`${base}/jobs`} className="font-semibold text-brand">
+                {t("viewAll")}
+              </Link>
+            </p>
+          )
+        ) : (
+          <>
+            {recommendations && (
+              <Link
+                to={`${base}/cv-editor`}
+                className="mb-4 inline-block font-semibold text-brand"
+              >
+                {t("completeYourCvToSeeJobsThatMatchYou")}
+              </Link>
+            )}
+            <JobList jobs={jobs} />
+          </>
+        )}
       </section>
 
       <section className={`${container} pt-16`}>

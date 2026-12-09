@@ -11,6 +11,8 @@ import {
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { LanguageSwitcher } from "../i18n/language-switcher";
+import type { JobSummary } from "../jobs/jobs.contracts";
+import type { Recommendation } from "../matching/recommendations.server";
 import { createTestJobCatalog } from "../test/jobs";
 import Home, { meta, shouldRevalidate as homeRevalidate } from "./home";
 import JobDetail, { loader as jobDetailLoader } from "./job-detail";
@@ -68,6 +70,7 @@ function renderHome(
     missing: string[];
     province: string | null;
   } | null = email ? { percent: 0, missing: [], province: null } : null,
+  recommendations: { cvReady: boolean; items: Recommendation[] } | null = null,
 ) {
   const Stub = createRoutesStub([
     {
@@ -85,7 +88,7 @@ function renderHome(
       children: [
         {
           index: true,
-          loader: () => ({ resume }),
+          loader: () => ({ resume, recommendations }),
           shouldRevalidate: homeRevalidate,
           Component: Home,
         },
@@ -674,6 +677,91 @@ describe("Home member dashboard on real résumé data", () => {
       "href",
       "/en/profile",
     );
+  });
+});
+
+describe("Home recommended jobs from smart matching", () => {
+  const member = "member@example.com";
+  const resume = { percent: 80, missing: [], province: null };
+  const job: JobSummary = {
+    id: "JOB-001",
+    title: "Analis Data Junior",
+    titleEn: null,
+    company: {
+      id: "CMP-001",
+      name: "PT Telkom Contoh",
+      industry: "Telekomunikasi",
+      size: null,
+      logoUrl: null,
+    },
+    province: "DKI Jakarta",
+    city: "Jakarta Pusat",
+    jobType: "fullTime",
+    workType: "onSite",
+    educationLevels: [],
+    languageRequirements: [],
+    salaryMin: null,
+    salaryMax: null,
+    salaryPeriod: null,
+    postedAt: null,
+    status: null,
+  };
+  const recommended = () =>
+    within(
+      screen
+        .getByRole("heading", { name: "Recommended jobs" })
+        .closest("section")!,
+    );
+
+  it("lists real matches with their score and reasons", async () => {
+    renderHome("/en", member, resume, {
+      cvReady: true,
+      items: [
+        {
+          job,
+          match: {
+            score: 85,
+            reasons: ["matchesYourDesiredRole", "matchesYourPreferredCity"],
+            gap: null,
+          },
+        },
+      ],
+    });
+    await screen.findByRole("heading", { name: "Recommended jobs" });
+    const section = recommended();
+    expect(section.getByText("85% match")).toBeVisible();
+    expect(section.getByText("Matches your desired role")).toBeVisible();
+    expect(section.getByText("Matches your preferred city")).toBeVisible();
+    expect(
+      section.getByRole("link", { name: /Analis Data Junior/ }),
+    ).toHaveAttribute("href", "/en/jobs/JOB-001");
+    expect(section.getByRole("link", { name: "View all" })).toHaveAttribute(
+      "href",
+      "/en/jobs",
+    );
+    expect(section.queryByText("Frontend Developer")).toBeNull();
+  });
+
+  it("asks for a CV when there is no match profile, over the demo jobs", async () => {
+    renderHome("/en", member, resume, { cvReady: false, items: [] });
+    await screen.findByRole("heading", { name: "Recommended jobs" });
+    const section = recommended();
+    expect(
+      section.getByRole("link", {
+        name: "Complete your CV to see jobs that match you",
+      }),
+    ).toHaveAttribute("href", "/en/cv-editor");
+    expect(section.getByText("Frontend Developer")).toBeVisible();
+    expect(section.queryByText(/% match$/)).toBeNull();
+    expect(section.queryByText("Matches your skills")).toBeNull();
+  });
+
+  it("says so when nothing matches yet", async () => {
+    renderHome("/en", member, resume, { cvReady: true, items: [] });
+    await screen.findByRole("heading", { name: "Recommended jobs" });
+    const section = recommended();
+    expect(section.getByText("No jobs match your CV yet.")).toBeVisible();
+    expect(section.queryByText("Frontend Developer")).toBeNull();
   });
 });
 

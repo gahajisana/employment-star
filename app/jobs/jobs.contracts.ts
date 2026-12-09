@@ -20,7 +20,7 @@ const company = type({
   size: "string | null",
   logoUrl: "string | null",
 });
-const jobSummary = type({
+export const jobSummary = type({
   id: "string",
   title: "string",
   titleEn: "string | null",

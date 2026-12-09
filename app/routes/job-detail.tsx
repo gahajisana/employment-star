@@ -16,7 +16,7 @@ import {
 import type { ReactNode } from "react";
 import { data, Link, useLoaderData, useLocation } from "react-router";
 
-import { createDb } from "../db/index.server";
+import { createDb, type AppDb } from "../db/index.server";
 import {
   DEFAULT_LANG,
   isLang,
@@ -36,19 +36,42 @@ import {
 } from "../jobs/format";
 import { JobCard } from "../jobs/job-card";
 import { JobText } from "../jobs/job-text";
-import type { JobSummary } from "../jobs/jobs.contracts";
+import type {
+  JobDetail as JobDetailData,
+  JobSummary,
+} from "../jobs/jobs.contracts";
 import { jobDetailLink } from "../jobs/links";
 import { JobsLoadError } from "../jobs/load-error";
 import { PostedDate } from "../jobs/posted-date";
+import { getCurrentUser } from "../lib/auth/session.server";
+import { matchJob, toMatchProfile } from "../matching/match";
+import { MatchBox } from "../matching/match-box";
+import { getResume } from "../resume/resume.server";
 import type { Route } from "./+types/job-detail";
 
-export async function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params, request }: Route.LoaderArgs) {
   const demo = getDemoJobDetail(params.jobId);
-  if (demo) return demo;
-  const detail = await getJobDetail(createDb(env.DB), params.jobId);
-  return detail
-    ? { detail, demo: null }
-    : data({ detail: null, demo: null }, { status: 404 });
+  if (demo) return { ...demo, match: null };
+  const db = createDb(env.DB);
+  const detail = await getJobDetail(db, params.jobId);
+  if (!detail)
+    return data({ detail: null, demo: null, match: null }, { status: 404 });
+  return { detail, demo: null, match: await matchFor(db, request, detail) };
+}
+
+async function matchFor(db: AppDb, request: Request, detail: JobDetailData) {
+  const user = await getCurrentUser(request, env);
+  if (!user) return null;
+  const { content, jobIntention } = await getResume(db, user.id);
+  const profile = toMatchProfile(content, jobIntention);
+  return profile
+    ? matchJob(profile, {
+        ...detail.job,
+        experienceMinYears: detail.experience?.minYears ?? null,
+        // shortcut: jobs.skills column (Rafi) not on main yet, wire it when it lands.
+        skills: [],
+      })
+    : null;
 }
 
 export function meta({ params, loaderData }: Route.MetaArgs) {
@@ -88,7 +111,7 @@ function CompanyName({
 }
 
 export default function JobDetail() {
-  const { detail, demo } = useLoaderData<typeof loader>();
+  const { detail, demo, match } = useLoaderData<typeof loader>();
   const lang = useLang();
   const t = useT();
   const { search } = useLocation();
@@ -345,6 +368,7 @@ export default function JobDetail() {
           </div>
 
           <aside className="grid min-w-0 gap-6 lg:sticky lg:top-[88px]">
+            {match && <MatchBox match={match} className={panel} />}
             <section
               aria-label={t("aboutTheCompany")}
               className={`${panel} p-6`}

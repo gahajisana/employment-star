@@ -1,0 +1,98 @@
+import { render, screen, within } from "@testing-library/react";
+import { createRoutesStub, type LoaderFunction } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createDb } from "../db/index.server";
+import { saveJobIntention, saveSection } from "../resume/resume.server";
+import { createTestJobCatalog } from "../test/jobs";
+import JobDetail, { loader } from "./job-detail";
+
+const state = vi.hoisted(() => ({
+  db: null as unknown as D1Database,
+  user: null as { id: string } | null,
+}));
+vi.mock("cloudflare:workers", () => ({
+  env: {
+    get DB() {
+      return state.db;
+    },
+  },
+}));
+vi.mock("../lib/auth/session.server", () => ({
+  getCurrentUser: async () => state.user,
+}));
+
+beforeEach(async () => {
+  state.db = await createTestJobCatalog();
+  state.user = null;
+});
+
+async function signInWithProfile() {
+  await state.db
+    .prepare(
+      "INSERT INTO users (id, preferred_lang, created_at, updated_at) VALUES ('A', 'en', 1, 1)",
+    )
+    .run();
+  const db = createDb(state.db);
+  await saveSection(
+    db,
+    "A",
+    "professionalSkills",
+    { entries: [{ name: "SQL", level: "advanced" }], none: false },
+    0,
+  );
+  await saveJobIntention(db, "A", {
+    expectedRole: "Analis Data",
+    salaryMin: null,
+    salaryMax: null,
+    province: "DKI Jakarta",
+    city: "Jakarta Pusat",
+    jobSeekingStatus: "lookingForAJob",
+  });
+  state.user = { id: "A" };
+}
+
+function renderDetail(jobId: string) {
+  const Stub = createRoutesStub([
+    {
+      path: "/:lang/jobs/:jobId",
+      Component: JobDetail,
+      HydrateFallback: () => null,
+      loader: (({ params, ...args }) =>
+        loader({
+          ...args,
+          params: { lang: params.lang!, jobId: params.jobId! },
+        })) satisfies LoaderFunction,
+    },
+  ]);
+  render(<Stub initialEntries={[`/en/jobs/${jobId}`]} />);
+}
+
+describe("job detail match box", () => {
+  it("is absent when signed out", async () => {
+    renderDetail("JOB-001");
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("heading", { name: "Match score" })).toBeNull();
+  });
+
+  it("shows score, reasons and gap when signed in with a CV profile", async () => {
+    await signInWithProfile();
+    renderDetail("JOB-001");
+    const heading = await screen.findByRole("heading", { name: "Match score" });
+    const box = within(heading.closest("section")!);
+    // Analis Data, Jakarta Pusat: role 20 + city 15 of 60 → 58.
+    expect(box.getByText("58% match")).toBeTruthy();
+    expect(box.getByRole("meter").getAttribute("aria-valuenow")).toBe("58");
+    expect(box.getByText("Matches your desired role")).toBeTruthy();
+    expect(box.getByText("Matches your preferred city")).toBeTruthy();
+    // No finished degree: the lowest accepted level is the gap.
+    expect(box.getByText(/^Requires .+ or higher$/)).toBeTruthy();
+  });
+
+  it("is absent on a demo job, even when signed in", async () => {
+    await signInWithProfile();
+    renderDetail("1");
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("heading", { name: "Match score" })).toBeNull();
+  });
+});
