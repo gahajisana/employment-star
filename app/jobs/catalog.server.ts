@@ -204,6 +204,22 @@ export async function browseCatalog(
   };
 }
 
+/** Every open job, with the extra field matching needs (not in JobSummary). */
+export async function listOpenJobs(
+  db: AppDb,
+): Promise<{ job: JobSummary; experienceMinYears: number | null }[]> {
+  const rows = await db
+    .select({ ...summaryFields, experienceMinYears: jobs.experienceMinYears })
+    .from(jobs)
+    .innerJoin(companies, eq(jobs.companyId, companies.id))
+    .where(or(isNull(jobs.status), ne(jobs.status, "closed")))
+    .orderBy(...orderJobs("newest"));
+  return rows.map(({ experienceMinYears, ...row }) => ({
+    job: summarize(row),
+    experienceMinYears,
+  }));
+}
+
 export async function getJobDetail(
   db: AppDb,
   id: string,

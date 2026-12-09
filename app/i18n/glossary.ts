@@ -739,6 +739,19 @@ export const en = {
   backToMessages: "Back to messages",
   couldNotLoadApplications: "Could not load applications.",
   couldNotLoadMessages: "Could not load messages.",
+  matchesYourDesiredRole: "Matches your desired role",
+  yourEducationMeetsTheRequirement: "Your education meets the requirement",
+  yourExperienceMeetsTheRequirement: "Your experience meets the requirement",
+  youHaveCoveredOfTotalRequiredSkills:
+    "You have {covered} of {total} required skills",
+  locatedInCity: "Located in {city}",
+  requiresLevelOrHigher: "Requires {level} or higher",
+  requiresAtLeastYearsYearsOfExperience:
+    "Requires at least {years} years of experience",
+  scoreMatch: "{score}% match",
+  completeYourCvToSeeJobsThatMatchYou:
+    "Complete your CV to see jobs that match you",
+  noJobsMatchYourCvYet: "No jobs match your CV yet.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1488,4 +1501,17 @@ export const id: Record<MessageKey, string> = {
   backToMessages: "Kembali ke Pesan",
   couldNotLoadApplications: "Gagal memuat lamaran.",
   couldNotLoadMessages: "Gagal memuat pesan.",
+  matchesYourDesiredRole: "Sesuai dengan posisi yang Anda inginkan",
+  yourEducationMeetsTheRequirement: "Pendidikan Anda memenuhi syarat",
+  yourExperienceMeetsTheRequirement: "Pengalaman Anda memenuhi syarat",
+  youHaveCoveredOfTotalRequiredSkills:
+    "Anda memiliki {covered} dari {total} keahlian yang diminta",
+  locatedInCity: "Berlokasi di {city}",
+  requiresLevelOrHigher: "Membutuhkan minimal {level}",
+  requiresAtLeastYearsYearsOfExperience:
+    "Membutuhkan pengalaman minimal {years} tahun",
+  scoreMatch: "Cocok {score}%",
+  completeYourCvToSeeJobsThatMatchYou:
+    "Lengkapi CV untuk melihat lowongan yang cocok",
+  noJobsMatchYourCvYet: "Belum ada lowongan yang cocok dengan CV Anda.",
 };

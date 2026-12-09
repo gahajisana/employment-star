@@ -45,7 +45,7 @@ export const isSectionId = (value: string): value is SectionId =>
 
 // Month in WIT (UTC+9), Indonesia's latest zone: UTC lags WIB by 7 hours, so on
 // the 1st this month was rejected as "in the future".
-const currentYearMonth = () =>
+export const currentYearMonth = () =>
   new Date()
     .toLocaleDateString("en-CA", { timeZone: "Asia/Jayapura" })
     .slice(0, 7);

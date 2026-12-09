@@ -16,7 +16,6 @@ const TITLES: Record<string, MessageKey> = {
   "cv-editor": "cvEditor",
   messages: "messages",
   "growth-record": "growthRecord",
-  recommendations: "recommendedJobs",
   applications: "myApplications",
   employer: "employer",
 };
