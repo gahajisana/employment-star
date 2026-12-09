@@ -729,6 +729,22 @@ export const en = {
   completeYourCvToSeeJobsThatMatchYou:
     "Complete your CV to see jobs that match you",
   noJobsMatchYourCvYet: "No jobs match your CV yet.",
+  technical: "Technical",
+  workplace: "Workplace",
+  allClasses: "All classes",
+  countChapters: "{count} chapters",
+  aboutMinutesMin: "About {minutes} min",
+  doneOfTotalChaptersDone: "{done} of {total} chapters done",
+  continue: "Continue",
+  chapterNOfTotal: "Chapter {n} of {total}",
+  videoComingSoon: "Video coming soon",
+  logInToUnlockThisChapter: "Log in to unlock this chapter",
+  chapters1And2AreFreeForEveryoneLogInWithYourEmailToUnlockEveryChapterAtNoCost:
+    "Chapters 1 and 2 are free for everyone. Log in with your email to unlock every chapter, at no cost.",
+  logInToUnlockAllChapters: "Log in to unlock all chapters",
+  markAsDone: "Mark as done",
+  nextChapter: "Next chapter",
+  keyPoints: "Key points",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1468,4 +1484,20 @@ export const id: Record<MessageKey, string> = {
   completeYourCvToSeeJobsThatMatchYou:
     "Lengkapi CV untuk melihat lowongan yang cocok",
   noJobsMatchYourCvYet: "Belum ada lowongan yang cocok dengan CV Anda.",
+  technical: "Teknis",
+  workplace: "Dunia kerja",
+  allClasses: "Semua kelas",
+  countChapters: "{count} bab",
+  aboutMinutesMin: "± {minutes} menit",
+  doneOfTotalChaptersDone: "{done} dari {total} bab selesai",
+  continue: "Lanjutkan",
+  chapterNOfTotal: "Bab {n} dari {total}",
+  videoComingSoon: "Video segera tersedia",
+  logInToUnlockThisChapter: "Masuk untuk membuka bab ini",
+  chapters1And2AreFreeForEveryoneLogInWithYourEmailToUnlockEveryChapterAtNoCost:
+    "Bab 1 dan 2 gratis untuk semua. Masuk dengan email untuk membuka semua bab, tanpa biaya.",
+  logInToUnlockAllChapters: "Masuk untuk membuka semua bab",
+  markAsDone: "Tandai selesai",
+  nextChapter: "Bab berikutnya",
+  keyPoints: "Poin penting",
 };

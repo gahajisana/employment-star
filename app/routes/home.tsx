@@ -3,8 +3,10 @@ import { ArrowRightOutlined } from "@ant-design/icons";
 import { useState, type CSSProperties } from "react";
 import { Link, useLoaderData, useLocation } from "react-router";
 
+import { listClasses } from "../classes/classes.server";
+import { CATEGORY } from "../classes/category";
 import { toneFor } from "../components/tones";
-import { DEMO_COURSES, DEMO_JOBS, type DemoJob } from "../data/home-demo";
+import { DEMO_JOBS, type DemoJob } from "../data/home-demo";
 import { HomePage } from "../home/home-page";
 import {
   DEFAULT_LANG,
@@ -42,18 +44,25 @@ export function meta({ params }: Route.MetaArgs) {
   ];
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getCurrentUser(request, env);
-  if (!user) return { resume: null, recommendations: null };
+  if (!user) return { resume: null, recommendations: null, courses: null };
   const db = createDb(env.DB);
-  const [{ content, jobIntention }, recommendations] = await Promise.all([
-    getResume(db, user.id),
-    getRecommendations(db, user.id),
-  ]);
+  const [{ content, jobIntention }, recommendations, classes] =
+    await Promise.all([
+      getResume(db, user.id),
+      getRecommendations(db, user.id),
+      listClasses(
+        db,
+        user.id,
+        isLang(params.lang) ? params.lang : DEFAULT_LANG,
+      ),
+    ]);
   const { percent, missing } = completeness(content, jobIntention);
   return {
     resume: { percent, missing, province: jobIntention?.province ?? null },
     recommendations,
+    courses: classes.slice(0, 3),
   };
 }
 
@@ -331,7 +340,7 @@ function MemberDashboard() {
   const lang = useLang();
   const base = `/${lang}`;
 
-  const { resume, recommendations } = useLoaderData<typeof loader>();
+  const { resume, recommendations, courses } = useLoaderData<typeof loader>();
   const percent = resume?.percent ?? 0;
   const ready = canApply(percent);
   // The fewest missing sections that lift the résumé over the 70% rule.
@@ -525,20 +534,20 @@ function MemberDashboard() {
       <section className={`${container} pt-16`}>
         <SectionHeading title={t("suggestedCourses")} to={`${base}/classes`} />
         <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
-          {DEMO_COURSES.map((c, i) => (
+          {courses?.map((c, i) => (
             <li
               key={c.id}
               data-reveal
               style={{ "--d": `${i * 90}ms` } as CSSProperties}
             >
               <Link
-                to={`${base}/classes`}
+                to={`${base}/classes/${c.id}`}
                 className={`lift group flex h-full flex-col items-start gap-3 p-6 no-underline ${card}`}
               >
                 <span
-                  className={`rounded px-2 py-0.5 text-xs font-semibold ${toneFor(c.category)}`}
+                  className={`rounded px-2 py-0.5 text-xs font-semibold ${CATEGORY[c.category].tag}`}
                 >
-                  {c.category}
+                  {t(CATEGORY[c.category].label)}
                 </span>
                 <span className="text-lg leading-snug font-semibold tracking-tight text-ink group-hover:text-brand">
                   {c.title}
@@ -548,7 +557,7 @@ function MemberDashboard() {
                     {t("chapters1And2AreFree")}
                   </span>
                   <span className="text-[#6B7280]">
-                    {c.chapters} {t("chapters").toLowerCase()}
+                    {t("countChapters", { count: c.chapterCount })}
                   </span>
                 </span>
               </Link>

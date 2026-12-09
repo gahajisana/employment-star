@@ -118,25 +118,3 @@ export const DEMO_EMPLOYERS = [
   ...c,
   openings: DEMO_JOBS.filter((j) => j.company === c.name).length,
 }));
-
-// shortcut: fictional career classes until the class list API exists (F28).
-export const DEMO_COURSES = [
-  {
-    id: "1",
-    title: "Write a CV recruiters actually read",
-    category: "Résumé",
-    chapters: 8,
-  },
-  {
-    id: "2",
-    title: "Your first job interview, step by step",
-    category: "Interview",
-    chapters: 10,
-  },
-  {
-    id: "3",
-    title: "Excel for everyday office work",
-    category: "Technical",
-    chapters: 12,
-  },
-];
