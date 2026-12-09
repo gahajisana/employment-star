@@ -28,6 +28,7 @@ export default [
     index("routes/home.tsx"),
     route("login", "routes/login.tsx"),
     route("profile", "routes/profile.tsx"),
+    route("saved-jobs", "routes/saved-jobs-redirect.tsx"),
     // The workspace (section rail + preview) wraps each section editor.
     route("cv-editor", "routes/cv-editor.tsx", [
       route(":section", "routes/cv-editor.$section.tsx"),
@@ -37,14 +38,14 @@ export default [
     route("cv-editor/history/:number", "routes/cv-editor.history.$number.tsx"),
     route("jobs", "routes/jobs.tsx"),
     route("jobs/:jobId", "routes/job-detail.tsx"),
+    route("companies", "routes/companies.tsx"),
+    route("companies/:companyId", "routes/company-detail.tsx"),
     // shortcut: one "coming soon" page per menu item until each feature is built.
     ...[
-      "companies",
       "classes",
       "messages",
       "growth-record",
       "applications",
-      "saved-jobs",
       "employer",
     ].map((path) =>
       route(path, "routes/coming-soon.tsx", { id: `coming-soon-${path}` }),

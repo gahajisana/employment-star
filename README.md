@@ -53,6 +53,10 @@ pay periods, without treating unspecified amounts as monthly. Explicit numeric
 bounds (`salaryMin`/`salaryMax`) and `sort=highestSalary` still compare only
 confirmed monthly pay.
 
+The Companies directory (`/:lang/companies`) and its company profiles read the
+same D1 catalog. Listings with an unknown vacancy status are included without
+being marked open; closed postings are omitted from company profiles and counts.
+
 Run `npm run docs:watch` alongside the dev server to regenerate the spec when
 contract files change, then reload the docs page. Generation fails if the spec's
 paths don't match the auth, résumé, and jobs API routes registered in `app/routes.ts`.

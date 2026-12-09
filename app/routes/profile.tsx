@@ -10,13 +10,25 @@ import {
   Space,
 } from "antd";
 import { useState, type ReactNode } from "react";
-import { data, Form, Link, useActionData, useLoaderData } from "react-router";
+import {
+  data,
+  Form,
+  Link,
+  useActionData,
+  useFetcher,
+  useLoaderData,
+} from "react-router";
 
 import { REGIONS } from "../data/regions";
 import { createDb } from "../db/index.server";
 import { DEFAULT_JOBS_FILTERS } from "../jobs/browse";
-import { browseCatalog } from "../jobs/catalog.server";
+import {
+  browseCatalog,
+  listSavedJobs,
+  removeSavedJob,
+} from "../jobs/catalog.server";
 import { formatSalary } from "../jobs/format";
+import type { JobSummary } from "../jobs/jobs.contracts";
 import { jobDetailLink } from "../jobs/links";
 import {
   DEFAULT_LANG,
@@ -53,15 +65,22 @@ import { CompletenessBar } from "../resume/ui/completeness-bar";
 import { parseBaseVersion } from "../resume/version-number";
 import type { Route } from "./+types/profile";
 
+export const headers: Route.HeadersFunction = () => ({
+  "Cache-Control": "private, no-store",
+});
+
 export function meta({ params }: Route.MetaArgs) {
   const lang = isLang(params.lang) ? params.lang : DEFAULT_LANG;
   return [{ title: translate(lang, "myProfile") }];
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await requirePageUser(request, params.lang);
+export async function loader({ request, params, url }: Route.LoaderArgs) {
+  const user = await requirePageUser(request, params.lang, url);
   const db = createDb(env.DB);
-  const { content, jobIntention, version } = await getResume(db, user.id);
+  const [{ content, jobIntention, version }, savedJobs] = await Promise.all([
+    getResume(db, user.id),
+    listSavedJobs(db, user.id).catch(() => null),
+  ]);
   const { percent, missing } = completeness(content, jobIntention);
   const role = jobIntention?.expectedRole;
   // Job suggestions are extra: a catalog failure must not break the profile.
@@ -82,15 +101,16 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     percent,
     missing,
     jobs,
+    savedJobs,
   };
 }
 
-export async function action({ request, params }: Route.ActionArgs) {
-  const user = await requirePageUser(request, params.lang);
-  const bad = (intent: string) =>
+export async function action({ request, params, url }: Route.ActionArgs) {
+  const user = await requirePageUser(request, params.lang, url);
+  const bad = (intent: string, status = 400) =>
     data(
       { intent, errors: { form: { key: "somethingWentWrong" as const } } },
-      { status: 400 },
+      { status },
     );
   let form: FormData;
   try {
@@ -99,6 +119,21 @@ export async function action({ request, params }: Route.ActionArgs) {
     return bad("");
   }
   const intent = String(form.get("intent"));
+  if (intent === "removeSavedJob") {
+    if (request.method !== "POST") return bad(intent, 405);
+    const jobId = form.get("jobId");
+    if (typeof jobId !== "string" || !jobId || jobId.length > 100) {
+      return bad(intent);
+    }
+    try {
+      await removeSavedJob(createDb(env.DB), user.id, jobId);
+      return { ok: true as const, intent };
+    } catch (error) {
+      console.error("Could not remove saved job", error);
+      return bad(intent, 500);
+    }
+  }
+
   let input: unknown;
   try {
     input = JSON.parse(String(form.get("data")));
@@ -150,6 +185,7 @@ const SECTIONS = [
   "basicInformation",
   "jobIntention",
   "myApplications",
+  "savedJobs",
 ] as const satisfies readonly MessageKey[];
 
 const CITY_OPTIONS = Object.entries(REGIONS).map(([province, cities]) => ({
@@ -189,6 +225,58 @@ function useTouched<F extends string>() {
   return { touch, reset, firstError };
 }
 
+function SavedJobRow({ job }: { job: JobSummary }) {
+  const lang = useLang();
+  const t = useT();
+  const fetcher = useFetcher<typeof action>();
+  const pending = fetcher.state !== "idle";
+  const failed = !pending && fetcher.data && "errors" in fetcher.data;
+
+  return (
+    <li className="grid gap-3 border-0 border-t border-solid border-[#EEF1F6] py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <Link
+        to={jobDetailLink(lang, job.id, "")}
+        className="min-w-0 text-sm text-ink no-underline hover:text-[#1E3A8A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+      >
+        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <strong lang="id" className="font-semibold wrap-break-word">
+            {job.title}
+          </strong>
+          {job.status === "closed" && (
+            <span className="bg-[#F1F5F9] px-2 py-0.5 text-xs font-medium text-[#475569]">
+              {t("jobClosed")}
+            </span>
+          )}
+        </span>
+        <span className="block text-[13px] text-[#64748B]">
+          {job.company.name} · {formatSalary(job, lang)}
+        </span>
+      </Link>
+      <fetcher.Form
+        method="post"
+        className="justify-self-start sm:justify-self-end"
+      >
+        <input type="hidden" name="jobId" value={job.id} />
+        <button
+          type="submit"
+          name="intent"
+          value="removeSavedJob"
+          aria-label={`${t("removeSavedJob")}: ${job.title}`}
+          disabled={pending}
+          className="h-10 cursor-pointer border border-solid border-[#D9DCE1] bg-white px-3 text-sm font-semibold text-[#1E3A8A] hover:border-[#1E3A8A] hover:bg-[#EEF3FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] disabled:cursor-wait disabled:opacity-60"
+        >
+          {t("removeSavedJob")}
+        </button>
+      </fetcher.Form>
+      {failed && (
+        <p role="alert" className={`m-0 sm:col-span-2 ${errorClass}`}>
+          {t("couldNotUpdateSavedJob")}
+        </p>
+      )}
+    </li>
+  );
+}
+
 export default function Profile() {
   const {
     email,
@@ -198,6 +286,7 @@ export default function Profile() {
     percent,
     missing,
     jobs,
+    savedJobs,
   } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const t = useT();
@@ -603,6 +692,32 @@ export default function Profile() {
     </dl>
   );
 
+  const emptyJobs = (message: MessageKey) => (
+    <div className="flex flex-wrap items-center justify-between gap-4 border border-dashed border-[#D9DCE1] px-6 py-5">
+      <span className="text-sm text-[#64748B]">{t(message)}</span>
+      <Link
+        to={`/${lang}/jobs`}
+        className="inline-flex h-10 items-center border border-solid border-[#1E3A8A] px-4 text-sm font-semibold text-[#1E3A8A] no-underline hover:bg-[#EEF3FF]"
+      >
+        {t("findJobs")}
+      </Link>
+    </div>
+  );
+
+  const savedJobsPanel = () => {
+    if (savedJobs === null) {
+      return <Alert type="error" showIcon title={t("couldNotLoadSavedJobs")} />;
+    }
+    if (savedJobs.length === 0) return emptyJobs("noSavedJobsYet");
+    return (
+      <ul className="m-0 list-none p-0">
+        {savedJobs.map((job) => (
+          <SavedJobRow key={job.id} job={job} />
+        ))}
+      </ul>
+    );
+  };
+
   /** A numbered profile section: title, Edit button while summarised, body. */
   const section = (
     id: (typeof SECTIONS)[number],
@@ -617,7 +732,7 @@ export default function Profile() {
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="flex scroll-mt-6 flex-col gap-5 bg-white p-6 md:px-8 md:py-7"
+      className="flex scroll-mt-28 flex-col gap-5 bg-white p-6 md:px-8 md:py-7 lg:scroll-mt-[88px]"
     >
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-baseline gap-3">
@@ -772,19 +887,10 @@ export default function Profile() {
                       </div>
                     ))}
                   </dl>
-                  <div className="flex flex-wrap items-center justify-between gap-4 border border-dashed border-[#D9DCE1] px-6 py-5">
-                    <span className="text-sm text-[#64748B]">
-                      {t("noApplicationsYet")}
-                    </span>
-                    <Link
-                      to={`/${lang}/jobs`}
-                      className="inline-flex h-10 items-center border border-solid border-[#1E3A8A] px-4 text-sm font-semibold text-[#1E3A8A] no-underline hover:bg-[#EEF3FF]"
-                    >
-                      {t("findJobs")}
-                    </Link>
-                  </div>
+                  {emptyJobs("noApplicationsYet")}
                 </>,
               )}
+              {section("savedJobs", savedJobsPanel())}
             </div>
 
             <aside className="flex flex-col gap-5">

@@ -15,7 +15,7 @@ import {
 } from "drizzle-orm";
 
 import type { AppDb } from "../db/index.server";
-import { companies, jobs } from "../db/schema";
+import { companies, jobs, savedJobs } from "../db/schema";
 import { SALARY_RANGES, type JobsFilters } from "./browse";
 import type { JobDetail, JobListing, JobSummary } from "./jobs.contracts";
 import { companyLogoUrl } from "./logos";
@@ -295,4 +295,45 @@ export async function getJobDetail(
     companyDescriptionEn,
     similarJobs: related.map(summarize),
   };
+}
+
+export async function listSavedJobs(
+  db: AppDb,
+  userId: string,
+): Promise<JobSummary[]> {
+  const rows = await selectSummaries(db)
+    .innerJoin(savedJobs, eq(savedJobs.jobId, jobs.id))
+    .where(eq(savedJobs.userId, userId))
+    .orderBy(desc(savedJobs.savedAt), desc(savedJobs.jobId));
+  return rows.map(summarize);
+}
+
+export async function isJobSaved(db: AppDb, userId: string, jobId: string) {
+  const saved = await db
+    .select({ jobId: savedJobs.jobId })
+    .from(savedJobs)
+    .where(and(eq(savedJobs.userId, userId), eq(savedJobs.jobId, jobId)))
+    .get();
+  return saved !== undefined;
+}
+
+export async function saveJob(db: AppDb, userId: string, jobId: string) {
+  const job = await db
+    .select({ id: jobs.id })
+    .from(jobs)
+    .where(eq(jobs.id, jobId))
+    .get();
+  if (!job) return false;
+
+  await db
+    .insert(savedJobs)
+    .values({ userId, jobId, savedAt: new Date() })
+    .onConflictDoNothing({ target: [savedJobs.userId, savedJobs.jobId] });
+  return true;
+}
+
+export async function removeSavedJob(db: AppDb, userId: string, jobId: string) {
+  await db
+    .delete(savedJobs)
+    .where(and(eq(savedJobs.userId, userId), eq(savedJobs.jobId, jobId)));
 }

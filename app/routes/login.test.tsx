@@ -72,7 +72,8 @@ describe("login page", () => {
     },
   );
 
-  it("submits send-code and verify requests", async () => {
+  it("submits send-code and forwards the job return URL when verifying", async () => {
+    const redirectTo = "/en/jobs/JOB-001?q=sql&workType=offSite";
     const sendSpy = vi.fn().mockResolvedValue({
       ok: true,
       cooldownSeconds: 60,
@@ -101,7 +102,13 @@ describe("login page", () => {
       },
     ]);
 
-    render(<Stub initialEntries={["/en/login"]} />);
+    render(
+      <Stub
+        initialEntries={[
+          `/en/login?redirectTo=${encodeURIComponent(redirectTo)}`,
+        ]}
+      />,
+    );
 
     await userEvent.type(
       screen.getByLabelText("Email address"),
@@ -130,6 +137,7 @@ describe("login page", () => {
         email: "user@example.com",
         code: "123456",
         lang: "en",
+        redirectTo,
       });
     });
     expect(await screen.findByText("Wrong code")).toBeInTheDocument();

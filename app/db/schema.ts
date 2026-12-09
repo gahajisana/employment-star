@@ -3,6 +3,7 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   uniqueIndex,
@@ -167,6 +168,28 @@ export const jobs = sqliteTable(
         OR (${table.experienceMinYears} IS NOT NULL AND ${table.experienceMaxYears} IS NOT NULL
           AND ${table.experienceMinYears} >= 0 AND ${table.experienceMinYears} <= ${table.experienceMaxYears})`,
     ),
+  ],
+);
+
+export const savedJobs = sqliteTable(
+  "saved_jobs",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    savedAt: integer("saved_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.jobId] }),
+    index("saved_jobs_user_saved_at_idx").on(
+      table.userId,
+      table.savedAt,
+      table.jobId,
+    ),
+    index("saved_jobs_job_idx").on(table.jobId),
   ],
 );
 
