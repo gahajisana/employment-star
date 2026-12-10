@@ -25,6 +25,7 @@ import {
   authContracts,
   SESSION_COOKIE_NAME,
 } from "../app/lib/auth/auth.contracts.ts";
+import { classesContracts } from "../app/classes/classes.contracts.ts";
 import { matchingContracts } from "../app/matching/matching.contracts.ts";
 import { resumeContracts } from "../app/resume/resume.contracts.ts";
 import { SECTION_IDS } from "../app/resume/types.ts";
@@ -116,6 +117,21 @@ function resumeOperation(operationId, summary, name, contract, extra = {}) {
     ),
   };
 }
+
+const classIdParam = {
+  name: "classId",
+  in: "path",
+  required: true,
+  description: "Career class id (slug).",
+  schema: { type: "string" },
+};
+const chapterParam = {
+  name: "chapter",
+  in: "path",
+  required: true,
+  description: "Chapter number, from 1.",
+  schema: { type: "integer", minimum: 1 },
+};
 
 const sectionParam = {
   name: "section",
@@ -254,6 +270,10 @@ const spec = {
     { name: "Résumé", description: "Online CV, versions and the apply check." },
     { name: "Jobs", description: "Public job browsing and job details." },
     { name: "Matching", description: "Job match scores from the user's CV." },
+    {
+      name: "Classes",
+      description: "Career classes, chapter access and progress.",
+    },
   ],
   paths: {
     "/api/auth/send-code": {
@@ -452,6 +472,37 @@ const spec = {
         { tags: ["Matching"] },
       ),
     },
+    "/api/classes": {
+      get: resumeOperation(
+        "listClasses",
+        "List career classes, with progress when signed in",
+        "ListClasses",
+        classesContracts.listClasses,
+        { tags: ["Classes"], security: optionalSession },
+      ),
+    },
+    "/api/classes/{classId}": {
+      get: resumeOperation(
+        "getClass",
+        "Get a class; chapters 3+ carry no content without a session",
+        "GetClass",
+        classesContracts.getClass,
+        {
+          tags: ["Classes"],
+          security: optionalSession,
+          parameters: [classIdParam],
+        },
+      ),
+    },
+    "/api/classes/{classId}/chapters/{chapter}/progress": {
+      put: resumeOperation(
+        "setChapterProgress",
+        "Mark a chapter done or not done",
+        "SetChapterProgress",
+        classesContracts.setProgress,
+        { tags: ["Classes"], parameters: [classIdParam, chapterParam] },
+      ),
+    },
   },
   components: {
     schemas,
@@ -477,7 +528,7 @@ function apiPaths(routes, parent = "") {
         : parent;
     return [
       ...(path &&
-      /^\/api\/(auth|resume|jobs|recommendations)(\/|$)/.test(fullPath)
+      /^\/api\/(auth|resume|jobs|recommendations|classes)(\/|$)/.test(fullPath)
         ? [fullPath.replace(/:(\w+)/g, "{$1}")]
         : []),
       ...apiPaths(children ?? [], fullPath),

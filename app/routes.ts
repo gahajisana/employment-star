@@ -23,6 +23,12 @@ export default [
     "routes/api/resume/versions.$number.restore.ts",
   ),
   route("api/recommendations", "routes/api/recommendations.ts"),
+  route("api/classes", "routes/api/classes/index.ts"),
+  route("api/classes/:classId", "routes/api/classes/detail.ts"),
+  route(
+    "api/classes/:classId/chapters/:chapter/progress",
+    "routes/api/classes/progress.ts",
+  ),
   route("api/docs", "routes/api/docs.ts"),
   route(":lang", "routes/lang-layout.tsx", [
     index("routes/home.tsx"),
@@ -41,11 +47,14 @@ export default [
     route("jobs/:jobId/apply", "routes/job-apply.tsx"),
     route("companies", "routes/companies.tsx"),
     route("companies/:companyId", "routes/company-detail.tsx"),
+    route("classes", "routes/classes.tsx"),
+    route("classes/:classId", "routes/class-redirect.tsx"),
+    route("classes/:classId/:chapter", "routes/class-chapter.tsx"),
     route("applications", "routes/applications.tsx"),
     route("messages", "routes/messages.tsx"),
     route("messages/:messageId", "routes/message-detail.tsx"),
     // shortcut: one "coming soon" page per menu item until each feature is built.
-    ...["classes", "growth-record", "employer"].map((path) =>
+    ...["growth-record", "employer"].map((path) =>
       route(path, "routes/coming-soon.tsx", { id: `coming-soon-${path}` }),
     ),
   ]),

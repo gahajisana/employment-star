@@ -172,6 +172,23 @@ export const jobs = sqliteTable(
   ],
 );
 
+// A row means the chapter is done; undo deletes it. Class ids live in
+// app/classes/catalog.server.ts, so they are checked in code, not by FK.
+export const chapterProgress = sqliteTable(
+  "chapter_progress",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    classId: text("class_id").notNull(),
+    chapter: integer("chapter").notNull(),
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.classId, table.chapter] }),
+  ],
+);
+
 export const savedJobs = sqliteTable(
   "saved_jobs",
   {
