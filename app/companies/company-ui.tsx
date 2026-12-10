@@ -5,6 +5,7 @@ import { useRevalidator } from "react-router";
 import { HOME_THEME } from "../home/theme";
 import { useT, type MessageKey } from "../i18n";
 import { companyInitials } from "../jobs/logos";
+import { sampleLogoColor } from "./logo-color";
 import styles from "./companies.module.css";
 
 const COMPANIES_THEME = {
@@ -31,9 +32,11 @@ export function CompaniesPage({ children }: { children: ReactNode }) {
 export function CompanyAvatar({
   company,
   size = 64,
+  onLogoColor,
 }: {
   company: { name: string; logoUrl: string | null };
   size?: number;
+  onLogoColor?: (color: string) => void;
 }) {
   const { token } = theme.useToken();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -53,9 +56,18 @@ export function CompanyAvatar({
             loading="lazy"
             decoding="async"
             onError={() => setFailedUrl(logoUrl)}
+            onLoad={(event) => {
+              const color = onLogoColor
+                ? sampleLogoColor(event.currentTarget)
+                : null;
+              if (color) onLogoColor?.(color);
+            }}
             ref={(image) => {
               if (image?.complete && image.naturalWidth === 0) {
                 setFailedUrl(logoUrl);
+              } else if (image?.complete && onLogoColor) {
+                const color = sampleLogoColor(image);
+                if (color) onLogoColor(color);
               }
             }}
           />

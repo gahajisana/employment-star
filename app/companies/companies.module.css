@@ -234,7 +234,7 @@
 
 .banner {
   height: clamp(60px, 8vw, 96px);
-  background: linear-gradient(115deg, var(--color-brand), var(--color-navy));
+  background: linear-gradient(115deg, var(--color-brand), #000);
 }
 
 .profileTitle {

@@ -13,7 +13,7 @@ import {
   Typography,
   theme,
 } from "antd";
-import { useId } from "react";
+import { useCallback, useId, useState } from "react";
 import {
   data,
   isRouteErrorResponse,
@@ -222,6 +222,10 @@ export default function CompanyDetail() {
   const lang = useLang();
   const directory = useDirectoryLink();
   const { company, listings } = useLoaderData<typeof loader>();
+  const [bannerColor, setBannerColor] = useState<string | null>(null);
+  const handleLogoColor = useCallback((color: string) => {
+    setBannerColor(color);
+  }, []);
   const intro = localizedCatalogText(
     lang,
     company.descriptionId,
@@ -253,9 +257,27 @@ export default function CompanyDetail() {
             { title: <span aria-current="page">{company.name}</span> },
           ]}
         />
-        <Card cover={<div className={styles.banner} aria-hidden />}>
+        <Card
+          cover={
+            <div
+              className={styles.banner}
+              style={
+                bannerColor
+                  ? {
+                      background: `linear-gradient(115deg, ${bannerColor}, #000)`,
+                    }
+                  : undefined
+              }
+              aria-hidden
+            />
+          }
+        >
           <Flex align="center" gap="middle" wrap>
-            <CompanyAvatar company={company} size={76} />
+            <CompanyAvatar
+              company={company}
+              size={76}
+              onLogoColor={handleLogoColor}
+            />
             <Flex vertical gap={4} flex="1 1 14rem" style={{ minWidth: 0 }}>
               <Typography.Title level={1} className={styles.profileTitle}>
                 {company.name}

@@ -14,6 +14,7 @@ import {
   browseCompanies,
   getCompanyProfile,
 } from "../companies/catalog.server";
+import { primaryLogoColor } from "../companies/logo-color";
 import { createDb } from "../db/index.server";
 import { companies, jobs } from "../db/schema";
 import { LanguageSwitcher } from "../i18n/language-switcher";
@@ -323,6 +324,20 @@ describe("company directory", () => {
 });
 
 describe("company profile", () => {
+  it("uses the dominant saturated logo color for the profile banner", () => {
+    expect(
+      primaryLogoColor(
+        new Uint8ClampedArray([
+          255, 255, 255, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0,
+          0, 255, 255, 0, 0, 0, 0,
+        ]),
+      ),
+    ).toBe("#0000ff");
+    expect(primaryLogoColor(new Uint8ClampedArray([255, 255, 255, 255]))).toBe(
+      null,
+    );
+  });
+
   it("links from a filtered directory to a bilingual profile and back to the same results", async () => {
     const user = userEvent.setup();
     renderCompanies("/en/companies?q=Bank&industry=Finance+%2F+Banking");
