@@ -8,7 +8,7 @@ import {
 } from "../completeness";
 
 const ROW =
-  "flex justify-between bg-[#F7F8FC] px-3 py-2.5 text-sm text-ink no-underline hover:text-[#1E3A8A]";
+  "flex justify-between rounded-[10px] bg-[#F7F8FC] px-3 py-2.5 text-sm text-ink no-underline hover:text-[#1E3A8A]";
 
 /** Résumé completeness with the 70% apply mark (F18) and the two biggest gaps. */
 export function CompletenessBar({
@@ -23,7 +23,7 @@ export function CompletenessBar({
   const ok = percent >= APPLY_THRESHOLD;
   const gaps = [...missing].sort((a, b) => WEIGHTS[b] - WEIGHTS[a]).slice(0, 2);
   return (
-    <section className="flex flex-col gap-3 bg-white p-[22px]">
+    <section className="flex flex-col gap-3 rounded-2xl bg-white p-[22px]">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="m-0 text-[11px] font-bold tracking-[0.12em] text-[#64748B] uppercase">
           {t("resumeCompleteness")}

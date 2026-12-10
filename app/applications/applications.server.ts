@@ -1,7 +1,7 @@
 // Application service layer (F20-F23). Pages and API routes are thin
 // wrappers over these functions; all application-status writes go through
 // updateApplicationStatus so messages stay in sync.
-import { and, desc, eq, lt, or } from "drizzle-orm";
+import { and, count, desc, eq, lt, or } from "drizzle-orm";
 
 import type { AppDb } from "../db/index.server";
 import {
@@ -13,7 +13,11 @@ import {
 import { getApplyCheck } from "../resume/resume.server";
 import type { CompletenessPart } from "../resume/completeness";
 import { writeApplicationProgressMessage } from "./messages.server";
-import { MESSAGE_TO_EMPLOYER_MAX, type ApplicationStatus } from "./types";
+import {
+  APPLICATION_STATUSES,
+  MESSAGE_TO_EMPLOYER_MAX,
+  type ApplicationStatus,
+} from "./types";
 
 export type ApplyResult =
   | { ok: true; application: ApplicationRecord; created: boolean }
@@ -110,6 +114,23 @@ export type ApplicationListItem = {
 };
 
 export const APPLICATIONS_PAGE_SIZE = 10;
+
+/** Applications per status, every status present (0 when none). */
+export async function countApplicationsByStatus(
+  db: AppDb,
+  userId: string,
+): Promise<Record<ApplicationStatus, number>> {
+  const rows = await db
+    .select({ status: applications.status, n: count() })
+    .from(applications)
+    .where(eq(applications.userId, userId))
+    .groupBy(applications.status);
+  const counts = Object.fromEntries(
+    APPLICATION_STATUSES.map((s) => [s, 0]),
+  ) as Record<ApplicationStatus, number>;
+  for (const r of rows) counts[r.status] = r.n;
+  return counts;
+}
 
 /** Newest first; cursor is the previous page's last createdAt+id pair. */
 export async function listApplications(

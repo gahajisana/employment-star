@@ -104,7 +104,7 @@ export default function SectionEditor({
         token: {
           colorPrimary: "#1E3A8A",
           colorLink: "#1E3A8A",
-          borderRadius: 0,
+          borderRadius: 10,
           controlHeight: 40,
         },
         components: { Button: { controlHeight: 36 } },

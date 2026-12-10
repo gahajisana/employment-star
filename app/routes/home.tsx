@@ -481,7 +481,7 @@ function MemberDashboard() {
                   [
                     "growthRecord",
                     "trackEveryStepOfYourCareer",
-                    "/growth-record",
+                    "/profile#growthRecord",
                   ],
                 ] as const
               ).map(([title, text, path]) => (

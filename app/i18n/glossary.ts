@@ -768,6 +768,9 @@ export const en = {
   markAsDone: "Mark as done",
   nextChapter: "Next chapter",
   keyPoints: "Key points",
+  chaptersCompleted: "Chapters completed",
+  classesCompleted: "Classes completed",
+  resumeVersions: "Résumé versions",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1546,4 +1549,7 @@ export const id: Record<MessageKey, string> = {
   markAsDone: "Tandai selesai",
   nextChapter: "Bab berikutnya",
   keyPoints: "Poin penting",
+  chaptersCompleted: "Bab selesai",
+  classesCompleted: "Kelas tamat",
+  resumeVersions: "Versi CV",
 };

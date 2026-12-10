@@ -84,7 +84,7 @@ export default function CvEditor({ loaderData }: Route.ComponentProps) {
       </span>
     );
   const row =
-    "flex min-h-11 items-center gap-3 px-3 no-underline focus-visible:outline-2 focus-visible:outline-[#1E3A8A]";
+    "flex min-h-11 items-center gap-3 rounded-[10px] px-3 no-underline focus-visible:outline-2 focus-visible:outline-[#1E3A8A]";
 
   return (
     <main className="page-wrap flex flex-col gap-6 px-gutter py-8 text-ink">
