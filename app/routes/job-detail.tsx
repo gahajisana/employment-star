@@ -25,6 +25,7 @@ import {
   useLocation,
 } from "react-router";
 
+import { getApplication } from "../applications/applications.server";
 import { createDb, type AppDb } from "../db/index.server";
 import {
   DEFAULT_LANG,
@@ -70,24 +71,26 @@ export const headers: Route.HeadersFunction = () => ({
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const demo = getDemoJobDetail(params.jobId);
-  if (demo) return { ...demo, saved: null, match: null };
+  if (demo) return { ...demo, saved: null, applied: null, match: null };
 
   const db = createDb(env.DB);
   const detail = await getJobDetail(db, params.jobId);
   if (!detail) {
     return data(
-      { detail: null, demo: null, saved: null, match: null },
+      { detail: null, demo: null, saved: null, applied: null, match: null },
       { status: 404 },
     );
   }
 
   const user = await getCurrentUser(request, env);
-  if (!user) return { detail, demo: null, saved: null, match: null };
-  const [saved, match] = await Promise.all([
-    isJobSaved(db, user.id, detail.job.id),
-    matchFor(db, user.id, detail),
-  ]);
-  return { detail, demo: null, saved, match };
+  const [saved, application, match] = user
+    ? await Promise.all([
+        isJobSaved(db, user.id, detail.job.id),
+        getApplication(db, user.id, detail.job.id),
+        matchFor(db, user.id, detail),
+      ])
+    : [null, null, null];
+  return { detail, demo: null, saved, applied: Boolean(application), match };
 }
 
 async function matchFor(db: AppDb, userId: string, detail: JobDetailData) {
@@ -191,10 +194,12 @@ function JobActions({
   job,
   demo,
   saved,
+  applied,
 }: {
   job: JobSummary;
   demo: boolean;
   saved: boolean | null;
+  applied: boolean | null;
 }) {
   const t = useT();
   const lang = useLang();
@@ -208,13 +213,28 @@ function JobActions({
   return (
     <>
       <div className="flex gap-2">
-        <button
-          type="button"
-          disabled
-          className="h-11 flex-1 cursor-not-allowed rounded-[10px] border-0 bg-brand-soft px-6 text-sm font-medium text-brand"
-        >
-          {t(job.status === "closed" ? "jobClosed" : "applyNow")}
-        </button>
+        {job.status === "closed" || demo || applied ? (
+          <button
+            type="button"
+            disabled
+            className="h-11 flex-1 cursor-not-allowed rounded-[10px] border-0 bg-brand-soft px-6 text-sm font-medium text-brand"
+          >
+            {t(
+              job.status === "closed"
+                ? "jobClosed"
+                : applied
+                  ? "applied"
+                  : "applyNow",
+            )}
+          </button>
+        ) : (
+          <Link
+            to={`/${lang}/jobs/${encodeURIComponent(job.id)}/apply`}
+            className="inline-flex h-11 flex-1 items-center justify-center rounded-[10px] bg-brand px-6 text-sm font-medium text-white no-underline hover:opacity-90"
+          >
+            {t("applyNow")}
+          </Link>
+        )}
         {demo ? (
           <button
             type="button"
@@ -269,7 +289,8 @@ function JobActions({
 }
 
 export default function JobDetail() {
-  const { detail, demo, saved, match } = useLoaderData<typeof loader>();
+  const { detail, demo, saved, applied, match } =
+    useLoaderData<typeof loader>();
   const lang = useLang();
   const t = useT();
   const { search } = useLocation();
@@ -409,19 +430,16 @@ export default function JobDetail() {
                   job={job}
                   demo={demo !== null}
                   saved={saved}
+                  applied={applied}
                 />
                 <p className="m-0 max-w-[40ch] text-xs leading-relaxed text-[#64748B]">
-                  {demo ? (
-                    t(
-                      "theseAreSampleListingsApplicationsAndLiveCompanyDataWillBeConnectedLater",
-                    )
-                  ) : (
-                    <>
-                      {job.status === null &&
-                        `${t("vacancyStatusNotConfirmed")} `}
-                      {t("applicationsAreNotAvailableHereYet")}
-                    </>
-                  )}
+                  {demo
+                    ? t(
+                        "theseAreSampleListingsApplicationsAndLiveCompanyDataWillBeConnectedLater",
+                      )
+                    : job.status === null
+                      ? t("vacancyStatusNotConfirmed")
+                      : null}
                 </p>
               </div>
             </header>

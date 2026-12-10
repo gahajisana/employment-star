@@ -1,12 +1,19 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "97b50849-eb61-41c6-8f1b-110afd825836",
+  "id": "18f6faa3-3b0e-4bfd-bd17-38245c16cf21",
   "prevId": "f9c3bcaf-9e09-494a-83f1-3aa6c6689300",
   "tables": {
-    "chapter_progress": {
-      "name": "chapter_progress",
+    "applications": {
+      "name": "applications",
       "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
         "user_id": {
           "name": "user_id",
           "type": "text",
@@ -14,54 +21,104 @@
           "notNull": true,
           "autoincrement": false
         },
-        "class_id": {
-          "name": "class_id",
+        "job_id": {
+          "name": "job_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "chapter": {
-          "name": "chapter",
+        "resume_version_id": {
+          "name": "resume_version_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'delivered'"
+        },
+        "message_to_employer": {
+          "name": "message_to_employer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "attachment_key": {
+          "name": "attachment_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "completed_at": {
-          "name": "completed_at",
+        "updated_at": {
+          "name": "updated_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "applications_user_job_uq": {
+          "name": "applications_user_job_uq",
+          "columns": ["user_id", "job_id"],
+          "isUnique": true
+        },
+        "applications_user_created_idx": {
+          "name": "applications_user_created_idx",
+          "columns": ["user_id", "created_at"],
+          "isUnique": false
+        },
+        "applications_job_idx": {
+          "name": "applications_job_idx",
+          "columns": ["job_id"],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
-        "chapter_progress_user_id_users_id_fk": {
-          "name": "chapter_progress_user_id_users_id_fk",
-          "tableFrom": "chapter_progress",
+        "applications_user_id_users_id_fk": {
+          "name": "applications_user_id_users_id_fk",
+          "tableFrom": "applications",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "applications_job_id_jobs_id_fk": {
+          "name": "applications_job_id_jobs_id_fk",
+          "tableFrom": "applications",
+          "tableTo": "jobs",
+          "columnsFrom": ["job_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "applications_resume_version_id_resume_versions_id_fk": {
+          "name": "applications_resume_version_id_resume_versions_id_fk",
+          "tableFrom": "applications",
+          "tableTo": "resume_versions",
+          "columnsFrom": ["resume_version_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {
-        "chapter_progress_user_id_class_id_chapter_pk": {
-          "columns": [
-            "user_id",
-            "class_id",
-            "chapter"
-          ],
-          "name": "chapter_progress_user_id_class_id_chapter_pk"
-        }
-      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
@@ -357,33 +414,22 @@
       "indexes": {
         "jobs_company_idx": {
           "name": "jobs_company_idx",
-          "columns": [
-            "company_id"
-          ],
+          "columns": ["company_id"],
           "isUnique": false
         },
         "jobs_region_idx": {
           "name": "jobs_region_idx",
-          "columns": [
-            "province",
-            "city"
-          ],
+          "columns": ["province", "city"],
           "isUnique": false
         },
         "jobs_type_idx": {
           "name": "jobs_type_idx",
-          "columns": [
-            "job_type"
-          ],
+          "columns": ["job_type"],
           "isUnique": false
         },
         "jobs_posted_idx": {
           "name": "jobs_posted_idx",
-          "columns": [
-            "posted_at",
-            "collected_on",
-            "id"
-          ],
+          "columns": ["posted_at", "collected_on", "id"],
           "isUnique": false
         }
       },
@@ -392,12 +438,8 @@
           "name": "jobs_company_id_companies_id_fk",
           "tableFrom": "jobs",
           "tableTo": "companies",
-          "columnsFrom": [
-            "company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["company_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -414,6 +456,109 @@
           "value": "(\"jobs\".\"experience_min_years\" IS NULL AND \"jobs\".\"experience_max_years\" IS NULL)\n        OR (\"jobs\".\"experience_min_years\" IS NOT NULL AND \"jobs\".\"experience_max_years\" IS NOT NULL\n          AND \"jobs\".\"experience_min_years\" >= 0 AND \"jobs\".\"experience_min_years\" <= \"jobs\".\"experience_max_years\")"
         }
       }
+    },
+    "messages": {
+      "name": "messages",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "application_id": {
+          "name": "application_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payload": {
+          "name": "payload",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "messages_user_type_read_idx": {
+          "name": "messages_user_type_read_idx",
+          "columns": ["user_id", "type", "read_at"],
+          "isUnique": false
+        },
+        "messages_application_idx": {
+          "name": "messages_application_idx",
+          "columns": ["application_id"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "messages_user_id_users_id_fk": {
+          "name": "messages_user_id_users_id_fk",
+          "tableFrom": "messages",
+          "tableTo": "users",
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "messages_application_id_applications_id_fk": {
+          "name": "messages_application_id_applications_id_fk",
+          "tableFrom": "messages",
+          "tableTo": "applications",
+          "columnsFrom": ["application_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "otp_challenges": {
       "name": "otp_challenges",
@@ -487,11 +632,7 @@
       "indexes": {
         "otp_challenges_channel_target_created_idx": {
           "name": "otp_challenges_channel_target_created_idx",
-          "columns": [
-            "channel",
-            "target",
-            "created_at"
-          ],
+          "columns": ["channel", "target", "created_at"],
           "isUnique": false
         }
       },
@@ -556,10 +697,7 @@
       "indexes": {
         "resume_versions_user_number_uq": {
           "name": "resume_versions_user_number_uq",
-          "columns": [
-            "user_id",
-            "number"
-          ],
+          "columns": ["user_id", "number"],
           "isUnique": true
         }
       },
@@ -568,12 +706,8 @@
           "name": "resume_versions_user_id_users_id_fk",
           "tableFrom": "resume_versions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -628,12 +762,8 @@
           "name": "resumes_user_id_users_id_fk",
           "tableFrom": "resumes",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -670,18 +800,12 @@
       "indexes": {
         "saved_jobs_user_saved_at_idx": {
           "name": "saved_jobs_user_saved_at_idx",
-          "columns": [
-            "user_id",
-            "saved_at",
-            "job_id"
-          ],
+          "columns": ["user_id", "saved_at", "job_id"],
           "isUnique": false
         },
         "saved_jobs_job_idx": {
           "name": "saved_jobs_job_idx",
-          "columns": [
-            "job_id"
-          ],
+          "columns": ["job_id"],
           "isUnique": false
         }
       },
@@ -690,12 +814,8 @@
           "name": "saved_jobs_user_id_users_id_fk",
           "tableFrom": "saved_jobs",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -703,22 +823,15 @@
           "name": "saved_jobs_job_id_jobs_id_fk",
           "tableFrom": "saved_jobs",
           "tableTo": "jobs",
-          "columnsFrom": [
-            "job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["job_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "saved_jobs_user_id_job_id_pk": {
-          "columns": [
-            "user_id",
-            "job_id"
-          ],
+          "columns": ["user_id", "job_id"],
           "name": "saved_jobs_user_id_job_id_pk"
         }
       },
@@ -767,9 +880,7 @@
       "indexes": {
         "sessions_user_id_idx": {
           "name": "sessions_user_id_idx",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         }
       },
@@ -778,12 +889,8 @@
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -849,16 +956,12 @@
       "indexes": {
         "users_email_unique": {
           "name": "users_email_unique",
-          "columns": [
-            "email"
-          ],
+          "columns": ["email"],
           "isUnique": true
         },
         "users_phone_unique": {
           "name": "users_phone_unique",
-          "columns": [
-            "phone"
-          ],
+          "columns": ["phone"],
           "isUnique": true
         }
       },

@@ -437,7 +437,10 @@ describe("catalog job detail", () => {
       screen.getByText("Rp 8,000,000 – Rp 10,000,000", { exact: true }),
     ).toBeVisible();
     expect(screen.getByText(/Vacancy status not confirmed/)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Apply now" })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Apply now" })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^\/en\/jobs\/.+\/apply$/),
+    );
     const company = await screen.findByRole("region", {
       name: "About the company",
     });
