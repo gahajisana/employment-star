@@ -19,6 +19,7 @@ import {
   useLoaderData,
 } from "react-router";
 
+import { listClasses } from "../classes/classes.server";
 import { REGIONS } from "../data/regions";
 import { createDb } from "../db/index.server";
 import { DEFAULT_JOBS_FILTERS } from "../jobs/browse";
@@ -76,11 +77,14 @@ export function meta({ params }: Route.MetaArgs) {
 
 export async function loader({ request, params, url }: Route.LoaderArgs) {
   const user = await requirePageUser(request, params.lang, url);
+  const lang = isLang(params.lang) ? params.lang : DEFAULT_LANG;
   const db = createDb(env.DB);
-  const [{ content, jobIntention, version }, savedJobs] = await Promise.all([
-    getResume(db, user.id),
-    listSavedJobs(db, user.id).catch(() => null),
-  ]);
+  const [{ content, jobIntention, version }, savedJobs, classes] =
+    await Promise.all([
+      getResume(db, user.id),
+      listSavedJobs(db, user.id).catch(() => null),
+      listClasses(db, user.id, lang).catch(() => null),
+    ]);
   const { percent, missing } = completeness(content, jobIntention);
   const role = jobIntention?.expectedRole;
   // Job suggestions are extra: a catalog failure must not break the profile.
@@ -102,6 +106,11 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     missing,
     jobs,
     savedJobs,
+    // null when progress could not load; the section then shows an error.
+    learning: classes && {
+      chapters: classes.reduce((sum, c) => sum + (c.done ?? 0), 0),
+      classes: classes.filter((c) => c.done === c.chapterCount).length,
+    },
   };
 }
 
@@ -185,6 +194,7 @@ const SECTIONS = [
   "basicInformation",
   "jobIntention",
   "myApplications",
+  "growthRecord",
   "savedJobs",
 ] as const satisfies readonly MessageKey[];
 
@@ -196,7 +206,7 @@ const CITY_OPTIONS = Object.entries(REGIONS).map(([province, cities]) => ({
 
 const label = "text-sm font-bold text-[#374151]";
 const primaryButton =
-  "inline-flex h-10 cursor-pointer items-center border-0 bg-[#1E3A8A] px-4 text-sm font-semibold text-white no-underline hover:bg-[#172554] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]";
+  "inline-flex h-10 cursor-pointer items-center rounded-[10px] border-0 bg-[#1E3A8A] px-4 text-sm font-semibold text-white no-underline hover:bg-[#172554] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]";
 const eyebrow =
   "m-0 text-[11px] font-bold tracking-[0.12em] text-[#64748B] uppercase";
 const errorClass = "text-[13px] text-[#B42318]";
@@ -243,7 +253,7 @@ function SavedJobRow({ job }: { job: JobSummary }) {
             {job.title}
           </strong>
           {job.status === "closed" && (
-            <span className="bg-[#F1F5F9] px-2 py-0.5 text-xs font-medium text-[#475569]">
+            <span className="rounded-md bg-[#F1F5F9] px-2 py-0.5 text-xs font-medium text-[#475569]">
               {t("jobClosed")}
             </span>
           )}
@@ -263,7 +273,7 @@ function SavedJobRow({ job }: { job: JobSummary }) {
           value="removeSavedJob"
           aria-label={`${t("removeSavedJob")}: ${job.title}`}
           disabled={pending}
-          className="h-10 cursor-pointer border border-solid border-[#D9DCE1] bg-white px-3 text-sm font-semibold text-[#1E3A8A] hover:border-[#1E3A8A] hover:bg-[#EEF3FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] disabled:cursor-wait disabled:opacity-60"
+          className="h-10 cursor-pointer rounded-[10px] border border-solid border-[#D9DCE1] bg-white px-3 text-sm font-semibold text-[#1E3A8A] hover:border-[#1E3A8A] hover:bg-[#EEF3FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] disabled:cursor-wait disabled:opacity-60"
         >
           {t("removeSavedJob")}
         </button>
@@ -287,6 +297,7 @@ export default function Profile() {
     missing,
     jobs,
     savedJobs,
+    learning,
   } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const t = useT();
@@ -645,7 +656,9 @@ export default function Profile() {
   );
 
   const tile = (term: MessageKey, value: string, green = false) => (
-    <div className={`p-[18px] ${green ? "bg-[#E6F6F4]" : "bg-[#EEF3FF]"}`}>
+    <div
+      className={`rounded-xl p-[18px] ${green ? "bg-[#E6F6F4]" : "bg-[#EEF3FF]"}`}
+    >
       <dt className="text-xs text-[#374151]">{t(term)}</dt>
       <dd
         className={`m-0 mt-1.5 font-[family-name:var(--font-display)] text-lg font-bold break-words ${green ? "text-[#065F46]" : ""}`}
@@ -693,11 +706,11 @@ export default function Profile() {
   );
 
   const emptyJobs = (message: MessageKey) => (
-    <div className="flex flex-wrap items-center justify-between gap-4 border border-dashed border-[#D9DCE1] px-6 py-5">
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed border-[#D9DCE1] px-6 py-5">
       <span className="text-sm text-[#64748B]">{t(message)}</span>
       <Link
         to={`/${lang}/jobs`}
-        className="inline-flex h-10 items-center border border-solid border-[#1E3A8A] px-4 text-sm font-semibold text-[#1E3A8A] no-underline hover:bg-[#EEF3FF]"
+        className="inline-flex h-10 items-center rounded-[10px] border border-solid border-[#1E3A8A] px-4 text-sm font-semibold text-[#1E3A8A] no-underline hover:bg-[#EEF3FF]"
       >
         {t("findJobs")}
       </Link>
@@ -718,7 +731,57 @@ export default function Profile() {
     );
   };
 
-  /** A numbered profile section: title, Edit button while summarised, body. */
+  const statTile = (
+    label: MessageKey,
+    value: string | number,
+    to: string,
+    color: string,
+  ) => (
+    <Link
+      key={label}
+      to={`/${lang}${to}`}
+      className={`flex flex-col-reverse rounded-xl border-0 border-t-[3px] border-solid bg-[#F7F8FC] px-3 pt-2.5 pb-3 text-ink no-underline hover:bg-[#EEF3FF] ${color}`}
+    >
+      <span className="text-[13px] text-[#64748B]">{t(label)}</span>
+      <span className="font-[family-name:var(--font-display)] text-[28px] font-bold tabular-nums">
+        {value}
+      </span>
+    </Link>
+  );
+
+  const growthPanel = () =>
+    learning === null ? (
+      <Alert type="error" showIcon title={t("somethingWentWrong")} />
+    ) : (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {statTile(
+          "chaptersCompleted",
+          learning.chapters,
+          "/classes",
+          "border-[#0D9488]",
+        )}
+        {statTile(
+          "classesCompleted",
+          learning.classes,
+          "/classes",
+          "border-[#0D9488]",
+        )}
+        {statTile(
+          "resumeVersions",
+          version,
+          "/cv-editor/history",
+          "border-[#D97706]",
+        )}
+        {statTile(
+          "resumeCompleteness",
+          `${percent}%`,
+          "/cv-editor",
+          "border-[#1E3A8A]",
+        )}
+      </div>
+    );
+
+  /** A profile section: title, Edit button while summarised, body. */
   const section = (
     id: (typeof SECTIONS)[number],
     body: ReactNode,
@@ -732,20 +795,15 @@ export default function Profile() {
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="flex scroll-mt-28 flex-col gap-5 bg-white p-6 md:px-8 md:py-7 lg:scroll-mt-[88px]"
+      className="flex scroll-mt-28 flex-col gap-5 rounded-2xl bg-white p-6 md:px-8 md:py-7 lg:scroll-mt-[88px]"
     >
       <div className="flex items-center justify-between gap-4">
-        <div className="flex items-baseline gap-3">
-          <span className="text-[13px] font-bold text-[#94A3B8] tabular-nums">
-            {String(SECTIONS.indexOf(id) + 1).padStart(2, "0")}
-          </span>
-          <h2
-            id={`${id}-title`}
-            className="m-0 font-[family-name:var(--font-display)] text-2xl font-bold tracking-[-0.01em]"
-          >
-            {t(id)}
-          </h2>
-        </div>
+        <h2
+          id={`${id}-title`}
+          className="m-0 font-[family-name:var(--font-display)]! text-[26px] leading-tight font-bold tracking-[-0.02em]"
+        >
+          {t(id)}
+        </h2>
         {edit && !edit.open && (
           <button
             type="button"
@@ -769,7 +827,7 @@ export default function Profile() {
       theme={{
         token: {
           colorPrimary: "#1E3A8A",
-          borderRadius: 0,
+          borderRadius: 10,
           controlHeight: 44,
         },
       }}
@@ -782,7 +840,7 @@ export default function Profile() {
                 <div className="flex min-w-0 items-center gap-6">
                   <div
                     aria-hidden="true"
-                    className="flex h-[88px] w-[88px] flex-none items-center justify-center bg-[#1E3A8A] font-[family-name:var(--font-display)] text-[32px] font-semibold text-white"
+                    className="flex h-[88px] w-[88px] flex-none items-center justify-center rounded-2xl bg-[#1E3A8A] font-[family-name:var(--font-display)] text-[32px] font-semibold text-white"
                   >
                     {initials(name)}
                   </div>
@@ -810,7 +868,7 @@ export default function Profile() {
                 </div>
                 {jobIntention && (
                   <span
-                    className={`px-3 py-2 text-[13px] font-bold ${jobIntention.jobSeekingStatus === "lookingForAJob" ? "bg-[#D1FAE5] text-[#065F46]" : "border border-solid border-[#E2E8F0] bg-white text-[#334155]"}`}
+                    className={`rounded-full px-3 py-2 text-[13px] font-bold ${jobIntention.jobSeekingStatus === "lookingForAJob" ? "bg-[#D1FAE5] text-[#065F46]" : "border border-solid border-[#E2E8F0] bg-white text-[#334155]"}`}
                   >
                     {t(jobIntention.jobSeekingStatus)}
                   </span>
@@ -872,6 +930,7 @@ export default function Profile() {
                   </Link>
                 </div>,
               )}
+              {section("growthRecord", growthPanel())}
               {section("savedJobs", savedJobsPanel())}
             </div>
 
@@ -881,7 +940,7 @@ export default function Profile() {
               {jobs.length > 0 && (
                 <section
                   aria-labelledby="recommended-title"
-                  className="flex flex-col bg-white p-[22px]"
+                  className="flex flex-col rounded-2xl bg-white p-[22px]"
                 >
                   <h2 id="recommended-title" className={`${eyebrow} mb-2`}>
                     {t("recommendedJobs")}
@@ -919,7 +978,7 @@ export default function Profile() {
                 />
                 <button
                   type="submit"
-                  className="flex h-11 cursor-pointer items-center gap-2 border border-solid border-[#D9DCE1] bg-white px-4 text-sm font-semibold text-[#B42318] hover:border-[#B42318] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                  className="flex h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-solid border-[#D9DCE1] bg-white px-4 text-sm font-semibold text-[#B42318] hover:border-[#B42318] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
                 >
                   <svg
                     aria-hidden

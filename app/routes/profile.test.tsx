@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { createRoutesStub, RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CLASSES } from "../classes/catalog.server";
+import { setChapterDone } from "../classes/classes.server";
 import { createDb } from "../db/index.server";
 import type { UserRecord } from "../db/schema";
 import { LanguageSwitcher } from "../i18n/language-switcher";
@@ -157,6 +159,7 @@ describe("Profile loader (login guard, F04 / AC12)", () => {
       missing: expect.any(Array),
       jobs: [],
       savedJobs: [],
+      learning: { chapters: 0, classes: 0 },
     });
   });
 });
@@ -478,6 +481,34 @@ describe("Profile page (D2 layout)", () => {
     expect(
       applications.getByRole("link", { name: "View my applications" }),
     ).toHaveAttribute("href", "/en/messages");
+  });
+
+  it("shows the growth record: chapters, finished classes, CV versions and completeness", async () => {
+    const short = CLASSES.reduce((a, b) =>
+      a.chapters.length <= b.chapters.length ? a : b,
+    );
+    for (let n = 1; n <= short.chapters.length; n++) {
+      await setChapterDone(db(), "u1", short.id, n, true);
+    }
+    const other = CLASSES.find((c) => c.id !== short.id)!;
+    await setChapterDone(db(), "u1", other.id, 1, true);
+
+    renderProfile();
+    const growth = within(
+      await screen.findByRole("region", { name: "Growth record" }),
+    );
+    const tile = (name: string) =>
+      growth.getByRole("link", { name: new RegExp(name) });
+    expect(tile("Chapters completed")).toHaveTextContent(
+      String(short.chapters.length + 1),
+    );
+    expect(tile("Classes completed")).toHaveTextContent("1");
+    expect(tile("Résumé versions")).toHaveAttribute(
+      "href",
+      "/en/cv-editor/history",
+    );
+    expect(tile("Résumé versions")).toHaveTextContent("1");
+    expect(tile("Résumé completeness")).toHaveTextContent("25%");
   });
 
   it("keeps typed values when switching to Indonesian", async () => {

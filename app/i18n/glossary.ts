@@ -776,6 +776,9 @@ export const en = {
   trackYourApplicationsAndInterviews: "Track your applications and interviews",
   couldNotMarkMessagesAsRead: "Could not mark messages as read.",
   backToFirstPage: "Back to first page",
+  chaptersCompleted: "Chapters completed",
+  classesCompleted: "Classes completed",
+  resumeVersions: "Résumé versions",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1563,4 +1566,7 @@ export const id: Record<MessageKey, string> = {
     "Ikuti perkembangan lamaran dan wawancara Anda",
   couldNotMarkMessagesAsRead: "Gagal menandai pesan sebagai telah dibaca.",
   backToFirstPage: "Kembali ke halaman pertama",
+  chaptersCompleted: "Bab selesai",
+  classesCompleted: "Kelas tamat",
+  resumeVersions: "Versi CV",
 };
