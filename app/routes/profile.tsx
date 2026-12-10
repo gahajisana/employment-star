@@ -863,32 +863,14 @@ export default function Profile() {
               )}
               {section(
                 "myApplications",
-                // shortcut: all zero until the applications API (Rafi, W3) exists.
-                <>
-                  <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {(
-                      [
-                        ["applied", "border-[#1E3A8A]"],
-                        ["inProgress", "border-[#D97706]"],
-                        ["interview", "border-[#0D9488]"],
-                        ["done", "border-[#CBD5E1]"],
-                      ] as const
-                    ).map(([stage, color]) => (
-                      <div
-                        key={stage}
-                        className={`flex flex-col-reverse border-0 border-t-[3px] border-solid pt-2.5 ${color}`}
-                      >
-                        <dt className="text-[13px] text-[#64748B]">
-                          {t(stage)}
-                        </dt>
-                        <dd className="m-0 font-[family-name:var(--font-display)] text-[28px] font-bold">
-                          0
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {emptyJobs("noApplicationsYet")}
-                </>,
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="m-0 text-sm text-[#64748B]">
+                    {t("trackYourApplicationsAndInterviews")}
+                  </p>
+                  <Link to={`/${lang}/messages`} className={primaryButton}>
+                    {t("viewMyApplications")}
+                  </Link>
+                </div>,
               )}
               {section("savedJobs", savedJobsPanel())}
             </div>

@@ -13,9 +13,7 @@ import type { Route } from "./+types/coming-soon";
 const TITLES: Record<string, MessageKey> = {
   jobs: "jobs",
   "cv-editor": "cvEditor",
-  messages: "messages",
   "growth-record": "growthRecord",
-  applications: "myApplications",
   employer: "employer",
 };
 

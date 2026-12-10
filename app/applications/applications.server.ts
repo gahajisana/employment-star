@@ -1,17 +1,19 @@
 // Application service layer (F20-F23). Pages and API routes are thin
 // wrappers over these functions; all application-status writes go through
 // updateApplicationStatus so messages stay in sync.
-import { and, desc, eq, lt, or } from "drizzle-orm";
+import { and, desc, eq, exists, isNull, lt, or } from "drizzle-orm";
 
 import type { AppDb } from "../db/index.server";
 import {
   applications,
   companies,
   jobs,
+  messages,
   type ApplicationRecord,
 } from "../db/schema";
 import { getApplyCheck } from "../resume/resume.server";
 import type { CompletenessPart } from "../resume/completeness";
+import { parseInboxCursor } from "./cursor";
 import { writeApplicationProgressMessage } from "./messages.server";
 import { MESSAGE_TO_EMPLOYER_MAX, type ApplicationStatus } from "./types";
 
@@ -95,7 +97,7 @@ export async function getApplication(
   return row ?? null;
 }
 
-export type ApplicationListItem = {
+export type ApplicationSummary = {
   id: string;
   status: ApplicationStatus;
   createdAt: Date;
@@ -109,9 +111,40 @@ export type ApplicationListItem = {
   };
 };
 
+const applicationFields = {
+  id: applications.id,
+  status: applications.status,
+  createdAt: applications.createdAt,
+  updatedAt: applications.updatedAt,
+  job: {
+    id: jobs.id,
+    title: jobs.titleId,
+    titleEn: jobs.titleEn,
+    city: jobs.city,
+    company: companies.name,
+  },
+};
+
+export async function getApplicationSummary(
+  db: AppDb,
+  userId: string,
+  id: string,
+): Promise<ApplicationSummary | null> {
+  const [row] = await db
+    .select(applicationFields)
+    .from(applications)
+    .innerJoin(jobs, eq(applications.jobId, jobs.id))
+    .innerJoin(companies, eq(jobs.companyId, companies.id))
+    .where(and(eq(applications.userId, userId), eq(applications.id, id)))
+    .limit(1);
+  return row ?? null;
+}
+
+export type ApplicationListItem = ApplicationSummary & { unread: boolean };
+
 export const APPLICATIONS_PAGE_SIZE = 10;
 
-/** Newest first; cursor is the previous page's last createdAt+id pair. */
+/** Latest status update first; cursor is the last updatedAt+id pair. */
 export async function listApplications(
   db: AppDb,
   userId: string,
@@ -120,50 +153,49 @@ export async function listApplications(
   const limit = options.limit ?? APPLICATIONS_PAGE_SIZE;
   const conditions = [eq(applications.userId, userId)];
   if (options.status) conditions.push(eq(applications.status, options.status));
-  if (options.cursor) {
-    const [createdAt, id] = options.cursor.split("_");
-    const ts = Number(createdAt);
-    if (Number.isFinite(ts)) {
-      conditions.push(
-        or(
-          lt(applications.createdAt, new Date(ts)),
-          and(
-            eq(applications.createdAt, new Date(ts)),
-            lt(applications.id, id),
-          ),
-        )!,
-      );
-    }
+  const cursor = parseInboxCursor(options.cursor);
+  if (cursor) {
+    conditions.push(
+      or(
+        lt(applications.updatedAt, cursor.date),
+        and(
+          eq(applications.updatedAt, cursor.date),
+          lt(applications.id, cursor.id),
+        ),
+      )!,
+    );
   }
+
+  const unreadProgress = db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.userId, userId),
+        eq(messages.applicationId, applications.id),
+        eq(messages.type, "application_progress"),
+        isNull(messages.readAt),
+      ),
+    );
   const rows = await db
     .select({
-      id: applications.id,
-      status: applications.status,
-      createdAt: applications.createdAt,
-      updatedAt: applications.updatedAt,
-      jobId: jobs.id,
-      title: jobs.titleId,
-      titleEn: jobs.titleEn,
-      city: jobs.city,
-      company: companies.name,
+      ...applicationFields,
+      unread: exists(unreadProgress).mapWith(Boolean),
     })
     .from(applications)
     .innerJoin(jobs, eq(applications.jobId, jobs.id))
     .innerJoin(companies, eq(jobs.companyId, companies.id))
     .where(and(...conditions))
-    .orderBy(desc(applications.createdAt), desc(applications.id))
+    .orderBy(desc(applications.updatedAt), desc(applications.id))
     .limit(limit + 1);
 
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return {
-    items: page.map(({ jobId, title, titleEn, city, company, ...rest }) => ({
-      ...rest,
-      job: { id: jobId, title, titleEn, city, company },
-    })),
+    items: page,
     nextCursor:
       rows.length > limit && last
-        ? `${last.createdAt.getTime()}_${last.id}`
+        ? `${last.updatedAt.getTime()}_${last.id}`
         : null,
   };
 }

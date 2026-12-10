@@ -470,15 +470,14 @@ describe("Profile page (D2 layout)", () => {
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });
 
-  it("shows an empty My applications section with a jobs link", async () => {
+  it("links the My applications section to the shared inbox", async () => {
     renderProfile();
     const applications = within(
       await screen.findByRole("region", { name: "My applications" }),
     );
-    expect(applications.getByText("No applications yet")).toBeInTheDocument();
     expect(
-      applications.getByRole("link", { name: "Find jobs" }),
-    ).toHaveAttribute("href", "/en/jobs");
+      applications.getByRole("link", { name: "View my applications" }),
+    ).toHaveAttribute("href", "/en/messages");
   });
 
   it("keeps typed values when switching to Indonesian", async () => {
