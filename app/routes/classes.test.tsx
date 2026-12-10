@@ -84,9 +84,13 @@ function renderAt(entry: string) {
   render(<Stub initialEntries={[entry]} />);
 }
 
-const loaderArgs = (path: string, params: Record<string, string>) =>
+const routeArgs = (
+  path: string,
+  params: Record<string, string>,
+  init?: RequestInit,
+) =>
   ({
-    request: new Request(`https://example.test${path}`),
+    request: new Request(`https://example.test${path}`, init),
     params,
     context: {},
     url: new URL(`https://example.test${path}`),
@@ -126,13 +130,21 @@ describe("class redirect", () => {
   it("opens chapter 1 for guests and the first undone chapter for members", async () => {
     const go = () =>
       redirectLoader(
-        loaderArgs(`/en/classes/${CV}`, { lang: "en", classId: CV }),
+        routeArgs(`/en/classes/${CV}`, { lang: "en", classId: CV }),
       ) as Promise<Response>;
     expect((await go()).headers.get("Location")).toBe(`/en/classes/${CV}/1`);
     signIn();
     await setChapterDone(createDb(state.db), "A", CV, 1, true);
     await setChapterDone(createDb(state.db), "A", CV, 2, true);
     expect((await go()).headers.get("Location")).toBe(`/en/classes/${CV}/3`);
+  });
+
+  it("rejects unsupported languages before redirecting", async () => {
+    await expect(
+      redirectLoader(
+        routeArgs(`/fr/classes/${CV}`, { lang: "fr", classId: CV }),
+      ),
+    ).rejects.toMatchObject({ init: { status: 404 } });
   });
 });
 
@@ -186,6 +198,18 @@ describe("chapter page", () => {
     );
   });
 
+  it("rejects chapter submissions for unsupported languages", async () => {
+    await expect(
+      chapterAction(
+        routeArgs(
+          `/fr/classes/${CV}/3`,
+          { lang: "fr", classId: CV, chapter: "3" },
+          { method: "POST", body: new URLSearchParams({ intent: "done" }) },
+        ),
+      ),
+    ).rejects.toMatchObject({ init: { status: 404 } });
+  });
+
   it("has no Next chapter on the last chapter", async () => {
     signIn();
     renderAt(`/en/classes/${CV}/8`);
@@ -196,7 +220,7 @@ describe("chapter page", () => {
   it("404s for unknown classes and bad chapter numbers", async () => {
     const load = (classId: string, chapter: string) =>
       chapterLoader(
-        loaderArgs(`/en/classes/${classId}/${chapter}`, {
+        routeArgs(`/en/classes/${classId}/${chapter}`, {
           lang: "en",
           classId,
           chapter,
