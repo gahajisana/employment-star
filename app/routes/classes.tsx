@@ -35,17 +35,17 @@ export default function Classes() {
   const lang = useLang();
   return (
     <main>
-      <div className="hero-wash">
-        <div className="page-wrap px-gutter pt-10 pb-10 sm:pt-12">
-          <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.02em]">
+      <div className="hero-wash plain-headings">
+        <div className="page-wrap px-gutter pt-8 pb-7">
+          <h1 className="m-0 text-[clamp(22px,2.4vw,28px)] font-semibold tracking-[-0.02em] capitalize">
             {t("careerClasses")}
           </h1>
-          <p className="m-0 mt-2.5 max-w-[620px] text-[17px] text-[#475569]">
+          <p className="m-0 mt-2 max-w-[620px] text-base text-[#475569]">
             {t("prepareForCvReviewsInterviewsAndTechnicalTests")}
           </p>
         </div>
       </div>
-      <ul className="page-wrap m-0 grid list-none gap-6 px-gutter py-8 sm:grid-cols-2 sm:py-10 lg:grid-cols-3">
+      <ul className="page-wrap m-0 grid list-none gap-6 px-gutter pt-6 pb-12 sm:grid-cols-2 lg:grid-cols-3">
         {classes.map((c) => {
           const tone = CATEGORY[c.category];
           return (

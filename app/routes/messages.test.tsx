@@ -234,9 +234,11 @@ describe("the merged inbox", () => {
         })),
       );
     renderInbox();
-    await userEvent.selectOptions(
+    await userEvent.click(
       await screen.findByRole("combobox", { name: "Status" }),
-      "pending",
+    );
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Pending confirmation" }),
     );
     const list = screen.getByRole("list", { name: "Application progress" });
     const savedApplication = await within(list).findByRole("link", {
@@ -281,7 +283,9 @@ describe("the merged inbox", () => {
     });
     await userEvent.click(back);
     await waitFor(() => expect(back).not.toBeInTheDocument());
-    expect(screen.getByRole("combobox")).toHaveValue("pending");
+    expect(
+      screen.getByRole("combobox", { name: "Status" }).closest(".ant-select"),
+    ).toHaveTextContent("Menunggu konfirmasi");
   });
 
   it("keeps a newer progress update unread if it arrives after a trace was loaded", async () => {

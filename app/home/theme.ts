@@ -31,7 +31,14 @@ export const HOME_THEME: ThemeConfig = {
     Button: { primaryShadow: "none", defaultShadow: "none", paddingInline: 18 },
     Card: { bodyPadding: 20, bodyPaddingSM: 18 },
     Form: { itemMarginBottom: 0 },
-    Select: { colorTextPlaceholder: "#111827" },
+    Select: {
+      colorTextPlaceholder: "#111827",
+      // Brand-soft highlight instead of antd's grey for the chosen option.
+      optionSelectedBg: "#EEF3FF",
+      optionSelectedColor: "#172554",
+      optionActiveBg: "#F4F7FD",
+      controlItemBgActiveHover: "#E3ECFF",
+    },
     Tag: { borderRadiusSM: 4 },
     Typography: { titleMarginTop: 0, titleMarginBottom: 0 },
   },

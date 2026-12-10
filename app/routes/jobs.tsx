@@ -129,7 +129,7 @@ export default function Jobs() {
               <h1
                 role="status"
                 aria-live="polite"
-                className="m-0 text-[clamp(22px,2.4vw,28px)] font-semibold tracking-[-0.02em]"
+                className="m-0 text-[clamp(22px,2.4vw,28px)] font-semibold tracking-[-0.02em] capitalize"
               >
                 {pending ? (
                   t("loading")
