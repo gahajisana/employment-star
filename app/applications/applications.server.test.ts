@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDb, type AppDb } from "../db/index.server";
 import { saveJobIntention, saveSection } from "../resume/resume.server";
@@ -99,6 +99,10 @@ beforeEach(async () => {
     )
     .run();
   await seedJob("J1");
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("applyForJob", () => {
@@ -215,8 +219,11 @@ describe("countApplicationsByStatus", () => {
 describe("updateApplicationStatus", () => {
   it("is the only status path and leaves a message trace", async () => {
     await fillResumeToApplyThreshold("A");
+    // Messages in the same ms tie-break on a random id; keep them 1 s apart.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
     const applied = await applyForJob(db, "A", "J1");
     if (!applied.ok) throw new Error("apply failed");
+    vi.advanceTimersByTime(1000);
 
     const updated = await updateApplicationStatus(
       db,
