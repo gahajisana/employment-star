@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "0d97410a-21ae-444d-bc8a-3b3218948e86",
+  "id": "ede6c4fa-574b-4372-87b5-bddcb63bdab5",
   "prevId": "18f6faa3-3b0e-4bfd-bd17-38245c16cf21",
   "tables": {
     "applications": {
@@ -75,25 +75,17 @@
       "indexes": {
         "applications_user_job_uq": {
           "name": "applications_user_job_uq",
-          "columns": [
-            "user_id",
-            "job_id"
-          ],
+          "columns": ["user_id", "job_id"],
           "isUnique": true
         },
         "applications_user_created_idx": {
           "name": "applications_user_created_idx",
-          "columns": [
-            "user_id",
-            "created_at"
-          ],
+          "columns": ["user_id", "created_at"],
           "isUnique": false
         },
         "applications_job_idx": {
           "name": "applications_job_idx",
-          "columns": [
-            "job_id"
-          ],
+          "columns": ["job_id"],
           "isUnique": false
         }
       },
@@ -102,12 +94,8 @@
           "name": "applications_user_id_users_id_fk",
           "tableFrom": "applications",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -115,12 +103,8 @@
           "name": "applications_job_id_jobs_id_fk",
           "tableFrom": "applications",
           "tableTo": "jobs",
-          "columnsFrom": [
-            "job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["job_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -128,12 +112,8 @@
           "name": "applications_resume_version_id_resume_versions_id_fk",
           "tableFrom": "applications",
           "tableTo": "resume_versions",
-          "columnsFrom": [
-            "resume_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["resume_version_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -180,23 +160,15 @@
           "name": "chapter_progress_user_id_users_id_fk",
           "tableFrom": "chapter_progress",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "chapter_progress_user_id_class_id_chapter_pk": {
-          "columns": [
-            "user_id",
-            "class_id",
-            "chapter"
-          ],
+          "columns": ["user_id", "class_id", "chapter"],
           "name": "chapter_progress_user_id_class_id_chapter_pk"
         }
       },
@@ -495,33 +467,22 @@
       "indexes": {
         "jobs_company_idx": {
           "name": "jobs_company_idx",
-          "columns": [
-            "company_id"
-          ],
+          "columns": ["company_id"],
           "isUnique": false
         },
         "jobs_region_idx": {
           "name": "jobs_region_idx",
-          "columns": [
-            "province",
-            "city"
-          ],
+          "columns": ["province", "city"],
           "isUnique": false
         },
         "jobs_type_idx": {
           "name": "jobs_type_idx",
-          "columns": [
-            "job_type"
-          ],
+          "columns": ["job_type"],
           "isUnique": false
         },
         "jobs_posted_idx": {
           "name": "jobs_posted_idx",
-          "columns": [
-            "posted_at",
-            "collected_on",
-            "id"
-          ],
+          "columns": ["posted_at", "collected_on", "id"],
           "isUnique": false
         }
       },
@@ -530,12 +491,8 @@
           "name": "jobs_company_id_companies_id_fk",
           "tableFrom": "jobs",
           "tableTo": "companies",
-          "columnsFrom": [
-            "company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["company_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -623,18 +580,12 @@
       "indexes": {
         "messages_user_type_read_idx": {
           "name": "messages_user_type_read_idx",
-          "columns": [
-            "user_id",
-            "type",
-            "read_at"
-          ],
+          "columns": ["user_id", "type", "read_at"],
           "isUnique": false
         },
         "messages_application_idx": {
           "name": "messages_application_idx",
-          "columns": [
-            "application_id"
-          ],
+          "columns": ["application_id"],
           "isUnique": false
         }
       },
@@ -643,12 +594,8 @@
           "name": "messages_user_id_users_id_fk",
           "tableFrom": "messages",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -656,12 +603,8 @@
           "name": "messages_application_id_applications_id_fk",
           "tableFrom": "messages",
           "tableTo": "applications",
-          "columnsFrom": [
-            "application_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["application_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -742,11 +685,7 @@
       "indexes": {
         "otp_challenges_channel_target_created_idx": {
           "name": "otp_challenges_channel_target_created_idx",
-          "columns": [
-            "channel",
-            "target",
-            "created_at"
-          ],
+          "columns": ["channel", "target", "created_at"],
           "isUnique": false
         }
       },
@@ -811,10 +750,7 @@
       "indexes": {
         "resume_versions_user_number_uq": {
           "name": "resume_versions_user_number_uq",
-          "columns": [
-            "user_id",
-            "number"
-          ],
+          "columns": ["user_id", "number"],
           "isUnique": true
         }
       },
@@ -823,12 +759,8 @@
           "name": "resume_versions_user_id_users_id_fk",
           "tableFrom": "resume_versions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -883,12 +815,8 @@
           "name": "resumes_user_id_users_id_fk",
           "tableFrom": "resumes",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -925,18 +853,12 @@
       "indexes": {
         "saved_jobs_user_saved_at_idx": {
           "name": "saved_jobs_user_saved_at_idx",
-          "columns": [
-            "user_id",
-            "saved_at",
-            "job_id"
-          ],
+          "columns": ["user_id", "saved_at", "job_id"],
           "isUnique": false
         },
         "saved_jobs_job_idx": {
           "name": "saved_jobs_job_idx",
-          "columns": [
-            "job_id"
-          ],
+          "columns": ["job_id"],
           "isUnique": false
         }
       },
@@ -945,12 +867,8 @@
           "name": "saved_jobs_user_id_users_id_fk",
           "tableFrom": "saved_jobs",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -958,22 +876,15 @@
           "name": "saved_jobs_job_id_jobs_id_fk",
           "tableFrom": "saved_jobs",
           "tableTo": "jobs",
-          "columnsFrom": [
-            "job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["job_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "saved_jobs_user_id_job_id_pk": {
-          "columns": [
-            "user_id",
-            "job_id"
-          ],
+          "columns": ["user_id", "job_id"],
           "name": "saved_jobs_user_id_job_id_pk"
         }
       },
@@ -1022,9 +933,7 @@
       "indexes": {
         "sessions_user_id_idx": {
           "name": "sessions_user_id_idx",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         }
       },
@@ -1033,12 +942,8 @@
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1104,16 +1009,12 @@
       "indexes": {
         "users_email_unique": {
           "name": "users_email_unique",
-          "columns": [
-            "email"
-          ],
+          "columns": ["email"],
           "isUnique": true
         },
         "users_phone_unique": {
           "name": "users_phone_unique",
-          "columns": [
-            "phone"
-          ],
+          "columns": ["phone"],
           "isUnique": true
         }
       },

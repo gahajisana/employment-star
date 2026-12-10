@@ -1,4 +1,4 @@
-import type { MessageKey } from "../i18n";
+import type { Lang, MessageKey } from "../i18n";
 import type { ClassCategory } from "./catalog.server";
 
 export const CATEGORY: Record<
@@ -31,5 +31,5 @@ export const CATEGORY: Record<
   },
 };
 
-export const loginLink = (lang: string, path: string) =>
+export const loginLink = (lang: Lang, path: string) =>
   `/${lang}/login?redirectTo=${encodeURIComponent(path)}`;

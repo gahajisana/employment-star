@@ -37,6 +37,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
+  if (!isLang(params.lang)) throw data(null, { status: 404 });
   const user = await getCurrentUser(request, env);
   if (!user)
     throw redirect(loginLink(params.lang, new URL(request.url).pathname));
