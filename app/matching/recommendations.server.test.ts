@@ -1,7 +1,9 @@
 import { type } from "arktype";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { createDb, type AppDb } from "../db/index.server";
+import { jobs } from "../db/schema";
 import { jobSummary } from "../jobs/jobs.contracts";
 import { saveJobIntention, saveSection } from "../resume/resume.server";
 import { createTestJobCatalog } from "../test/jobs";
@@ -62,5 +64,20 @@ describe("getRecommendations", () => {
     const { items } = await getRecommendations(db, "A");
     expect(items.map((i) => i.match.score)).toEqual([67, 67, 58]);
     expect(items.at(-1)?.job.id).toBe("JOB-001");
+  });
+
+  it("ranks jobs using their stored skill requirements", async () => {
+    await profile("Analis Data", "Jakarta Pusat");
+    await db
+      .update(jobs)
+      .set({ skills: ["SQL"] })
+      .where(eq(jobs.id, "JOB-001"));
+
+    const { items } = await getRecommendations(db, "A");
+    expect(items[0]).toMatchObject({
+      job: { id: "JOB-001" },
+      match: { score: 75 },
+    });
+    expect(items[0]?.job).not.toHaveProperty("skills");
   });
 });

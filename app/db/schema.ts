@@ -126,6 +126,10 @@ export const jobs = sqliteTable(
     responsibilitiesEn: text("responsibilities_en"),
     requirementsId: text("requirements_id").notNull(),
     requirementsEn: text("requirements_en"),
+    skills: text("skills", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
     province: text("province").notNull(),
     city: text("city").notNull(),
     workAddress: text("work_address"),
