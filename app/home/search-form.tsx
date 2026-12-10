@@ -47,7 +47,7 @@ function KeywordSearch({
   const [draft, setDraft] = useState(keyword);
 
   return (
-    <Flex align="center" gap={8} className="home-keyword-bar">
+    <Flex align="center" gap={8} className="home-keyword-bar search-pill">
       <Input
         id="home-keyword"
         aria-label={t("searchJobsOrCompanies")}

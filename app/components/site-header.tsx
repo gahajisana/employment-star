@@ -55,6 +55,19 @@ export function Logo({ inverted = false }: { inverted?: boolean }) {
   );
 }
 
+/** Lets the page's hero wash run up behind the header (see .hero-wash in app.css). */
+function measureHeader(header: HTMLElement | null) {
+  if (!header || typeof ResizeObserver === "undefined") return;
+  const observer = new ResizeObserver(() =>
+    document.documentElement.style.setProperty(
+      "--header-height",
+      `${header.offsetHeight}px`,
+    ),
+  );
+  observer.observe(header);
+  return () => observer.disconnect();
+}
+
 export function SiteHeader({
   email,
   unreadMessages,
@@ -76,7 +89,9 @@ export function SiteHeader({
 
   return (
     <header
-      className={`sticky top-0 z-20 border-0 border-b border-solid border-[#EEF0F5] bg-white/90 backdrop-blur-xl transition-shadow duration-300 ${
+      ref={measureHeader}
+      data-scrolled={scrolled || undefined}
+      className={`site-header sticky top-0 z-20 border-0 border-b border-solid border-[#EEF0F5] bg-white/90 backdrop-blur-xl transition-[box-shadow,background-color] duration-300 ${
         scrolled ? "shadow-[0_10px_30px_-24px_rgba(15,23,42,0.35)]" : ""
       }`}
     >

@@ -435,7 +435,7 @@ export function HomePage({
       <Layout className="home-page">
         <Layout.Content>
           <section
-            className="home-hero hero-wash relative isolate overflow-hidden"
+            className="home-hero hero-wash relative isolate overflow-x-clip"
             aria-labelledby="home-title"
           >
             <div

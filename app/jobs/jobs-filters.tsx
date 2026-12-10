@@ -56,7 +56,7 @@ export function JobsSearch({
   return (
     <form
       role="search"
-      className="flex items-center gap-2 rounded-full border border-solid border-[#DCE3EE] bg-white py-1.5 pr-1.5 pl-5 shadow-[0_12px_32px_-22px_rgba(15,27,61,0.35)]"
+      className="search-pill flex items-center gap-2 rounded-full border border-solid border-[#DCE3EE] bg-white py-1.5 pr-1.5 pl-5 shadow-[0_12px_32px_-22px_rgba(15,27,61,0.35)]"
       onSubmit={(event) => {
         event.preventDefault();
         update({ keyword: draft.trim() });

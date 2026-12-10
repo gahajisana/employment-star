@@ -83,7 +83,7 @@ export default function LangLayout() {
         },
       }}
     >
-      <div className="flex min-h-screen flex-col bg-page text-ink">
+      <div className="site-shell flex min-h-screen flex-col bg-page text-ink">
         <SiteHeader email={email} unreadMessages={unreadTotal} />
         <div className="flex-1">
           <Outlet />
