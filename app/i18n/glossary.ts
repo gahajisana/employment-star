@@ -768,6 +768,14 @@ export const en = {
   markAsDone: "Mark as done",
   nextChapter: "Next chapter",
   keyPoints: "Key points",
+  interviews: "Interviews",
+  system: "System",
+  applicationInterviewDetail: "Application & interview detail",
+  pendingConfirmation: "Pending confirmation",
+  meetingLink: "Meeting link",
+  trackYourApplicationsAndInterviews: "Track your applications and interviews",
+  couldNotMarkMessagesAsRead: "Could not mark messages as read.",
+  backToFirstPage: "Back to first page",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1546,4 +1554,13 @@ export const id: Record<MessageKey, string> = {
   markAsDone: "Tandai selesai",
   nextChapter: "Bab berikutnya",
   keyPoints: "Poin penting",
+  interviews: "Wawancara",
+  system: "Sistem",
+  applicationInterviewDetail: "Detail lamaran & wawancara",
+  pendingConfirmation: "Menunggu konfirmasi",
+  meetingLink: "Tautan rapat",
+  trackYourApplicationsAndInterviews:
+    "Ikuti perkembangan lamaran dan wawancara Anda",
+  couldNotMarkMessagesAsRead: "Gagal menandai pesan sebagai telah dibaca.",
+  backToFirstPage: "Kembali ke halaman pertama",
 };

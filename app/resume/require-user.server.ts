@@ -13,9 +13,11 @@ export async function requirePageUser(
 ): Promise<UserRecord> {
   const user = await getCurrentUser(request, env);
   if (!user) {
-    const { pathname } = url ?? new URL(request.url);
+    const { pathname, search } = url ?? new URL(request.url);
     const safe = isLang(lang) ? lang : DEFAULT_LANG;
-    throw redirect(`/${safe}/login?redirectTo=${encodeURIComponent(pathname)}`);
+    throw redirect(
+      `/${safe}/login?redirectTo=${encodeURIComponent(pathname + search)}`,
+    );
   }
   return user;
 }

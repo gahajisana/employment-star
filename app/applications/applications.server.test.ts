@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDb, type AppDb } from "../db/index.server";
 import { saveJobIntention, saveSection } from "../resume/resume.server";
@@ -192,11 +192,17 @@ describe("updateApplicationStatus", () => {
     const applied = await applyForJob(db, "A", "J1");
     if (!applied.ok) throw new Error("apply failed");
 
+    // Give the two persisted events distinct timestamps so the order doesn't
+    // depend on the random tie-breaker ID when SQLite is fast.
+    const firstEvent = (await listMessages(db, "A", "application_progress"))
+      .items[0];
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(firstEvent.createdAt.getTime() + 1);
     const updated = await updateApplicationStatus(
       db,
       applied.application.id,
       "interview_invited",
-    );
+    ).finally(() => vi.useRealTimers());
     expect(updated?.status).toBe("interview_invited");
     expect(updated?.updatedAt.getTime()).toBeGreaterThanOrEqual(
       applied.application.updatedAt.getTime(),

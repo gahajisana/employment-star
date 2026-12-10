@@ -55,7 +55,13 @@ export function Logo({ inverted = false }: { inverted?: boolean }) {
   );
 }
 
-export function SiteHeader({ email }: { email: string | null }) {
+export function SiteHeader({
+  email,
+  unreadMessages,
+}: {
+  email: string | null;
+  unreadMessages: number;
+}) {
   const lang = useLang();
   const t = useT();
   const base = `/${lang}`;
@@ -88,6 +94,11 @@ export function SiteHeader({ email }: { email: string | null }) {
               key={key}
               to={base + path}
               end={path === ""}
+              aria-label={
+                key === "messages" && unreadMessages > 0
+                  ? `${t(key)}, ${unreadMessages} ${t("unread")}`
+                  : undefined
+              }
               className={({ isActive }) =>
                 `nav-link my-3 text-sm whitespace-nowrap no-underline lg:my-0 ${
                   isActive
@@ -97,6 +108,14 @@ export function SiteHeader({ email }: { email: string | null }) {
               }
             >
               {t(key)}
+              {key === "messages" && unreadMessages > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="ml-1.5 inline-block min-w-5 rounded-full bg-accent-ink px-1.5 text-center align-middle text-xs leading-5 font-bold text-white"
+                >
+                  {unreadMessages}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

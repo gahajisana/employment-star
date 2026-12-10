@@ -6,6 +6,7 @@ import {
   applyForJob,
   getApplicationState,
 } from "../applications/applications.server";
+import { inboxLink } from "../applications/inbox-links";
 import { MESSAGE_TO_EMPLOYER_MAX } from "../applications/types";
 import { createDb } from "../db/index.server";
 import {
@@ -126,7 +127,7 @@ export default function JobApply() {
           </h1>
           <div className="flex gap-4 text-sm font-semibold">
             <Link
-              to={`/${lang}/applications`}
+              to={inboxLink(lang, { application: actionData.applicationId })}
               className="text-[#1E3A8A] no-underline hover:underline"
             >
               {t("viewMyApplications")} →

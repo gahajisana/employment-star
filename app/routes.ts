@@ -50,9 +50,9 @@ export default [
     route("classes", "routes/classes.tsx"),
     route("classes/:classId", "routes/class-redirect.tsx"),
     route("classes/:classId/:chapter", "routes/class-chapter.tsx"),
-    route("applications", "routes/applications.tsx"),
+    route("applications", "routes/applications-redirect.tsx"),
     route("messages", "routes/messages.tsx"),
-    route("messages/:messageId", "routes/message-detail.tsx"),
+    route("messages/:messageId", "routes/message-redirect.tsx"),
     // shortcut: one "coming soon" page per menu item until each feature is built.
     ...["growth-record", "employer"].map((path) =>
       route(path, "routes/coming-soon.tsx", { id: `coming-soon-${path}` }),
