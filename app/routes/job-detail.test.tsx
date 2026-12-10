@@ -1,8 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
+import { eq } from "drizzle-orm";
 import { createRoutesStub, type LoaderFunction } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDb } from "../db/index.server";
+import { jobs } from "../db/schema";
 import { saveJobIntention, saveSection } from "../resume/resume.server";
 import { createTestJobCatalog } from "../test/jobs";
 import JobDetail, { loader } from "./job-detail";
@@ -87,6 +89,18 @@ describe("job detail match box", () => {
     expect(box.getByText("Matches your preferred city")).toBeTruthy();
     // No finished degree: the lowest accepted level is the gap.
     expect(box.getByText(/^Requires .+ or higher$/)).toBeTruthy();
+  });
+
+  it("includes stored skill requirements in the match score", async () => {
+    await signInWithProfile();
+    await createDb(state.db)
+      .update(jobs)
+      .set({ skills: ["SQL"] })
+      .where(eq(jobs.id, "JOB-001"));
+
+    renderDetail("JOB-001");
+    expect(await screen.findByText("75% match")).toBeTruthy();
+    expect(screen.getByText("Matches your skills")).toBeTruthy();
   });
 
   it("shows the match score alongside the disabled Applied button after applying", async () => {

@@ -18,14 +18,9 @@ export async function getRecommendations(
 
   // listOpenJobs is newest first and sort is stable, so ties stay newest first.
   const items = (await listOpenJobs(db))
-    .map(({ job, experienceMinYears }) => ({
+    .map(({ job, experienceMinYears, skills }) => ({
       job,
-      match: matchJob(profile, {
-        ...job,
-        experienceMinYears,
-        // shortcut: jobs.skills column (Rafi) not on main yet, wire it when it lands.
-        skills: [],
-      }),
+      match: matchJob(profile, { ...job, experienceMinYears, skills }),
     }))
     .filter((r) => r.match.score >= MATCH_THRESHOLD)
     .sort((a, b) => b.match.score - a.match.score)

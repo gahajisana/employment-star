@@ -204,19 +204,26 @@ export async function browseCatalog(
   };
 }
 
-/** Every open job, with the extra field matching needs (not in JobSummary). */
+/** Every open job, with the extra fields matching needs. */
 export async function listOpenJobs(
   db: AppDb,
-): Promise<{ job: JobSummary; experienceMinYears: number | null }[]> {
+): Promise<
+  { job: JobSummary; experienceMinYears: number | null; skills: string[] }[]
+> {
   const rows = await db
-    .select({ ...summaryFields, experienceMinYears: jobs.experienceMinYears })
+    .select({
+      ...summaryFields,
+      experienceMinYears: jobs.experienceMinYears,
+      skills: jobs.skills,
+    })
     .from(jobs)
     .innerJoin(companies, eq(jobs.companyId, companies.id))
     .where(or(isNull(jobs.status), ne(jobs.status, "closed")))
     .orderBy(...orderJobs("newest"));
-  return rows.map(({ experienceMinYears, ...row }) => ({
+  return rows.map(({ experienceMinYears, skills, ...row }) => ({
     job: summarize(row),
     experienceMinYears,
+    skills,
   }));
 }
 
@@ -224,6 +231,14 @@ export async function getJobDetail(
   db: AppDb,
   id: string,
 ): Promise<JobDetail | null> {
+  const result = await getJobDetailWithSkills(db, id);
+  return result?.detail ?? null;
+}
+
+export async function getJobDetailWithSkills(
+  db: AppDb,
+  id: string,
+): Promise<{ detail: JobDetail; skills: string[] } | null> {
   if (!id || id.length > 100) return null;
   const [row] = await db
     .select({
@@ -232,6 +247,7 @@ export async function getJobDetail(
       responsibilitiesEn: jobs.responsibilitiesEn,
       requirements: jobs.requirementsId,
       requirementsEn: jobs.requirementsEn,
+      skills: jobs.skills,
       experienceMinYears: jobs.experienceMinYears,
       experienceMaxYears: jobs.experienceMaxYears,
       workAddress: jobs.workAddress,
@@ -270,6 +286,7 @@ export async function getJobDetail(
     responsibilitiesEn,
     requirements,
     requirementsEn,
+    skills,
     experienceMinYears,
     experienceMaxYears,
     workAddress,
@@ -279,7 +296,7 @@ export async function getJobDetail(
     ...job
   } = row;
 
-  return {
+  const detail: JobDetail = {
     job: summarize(job),
     responsibilities,
     responsibilitiesEn,
@@ -295,6 +312,7 @@ export async function getJobDetail(
     companyDescriptionEn,
     similarJobs: related.map(summarize),
   };
+  return { detail, skills };
 }
 
 export async function listSavedJobs(

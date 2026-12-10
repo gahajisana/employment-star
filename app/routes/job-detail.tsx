@@ -37,7 +37,7 @@ import {
   useT,
 } from "../i18n";
 import {
-  getJobDetail,
+  getJobDetailWithSkills,
   isJobSaved,
   removeSavedJob,
   saveJob,
@@ -74,34 +74,39 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (demo) return { ...demo, saved: null, applied: null, match: null };
 
   const db = createDb(env.DB);
-  const detail = await getJobDetail(db, params.jobId);
-  if (!detail) {
+  const result = await getJobDetailWithSkills(db, params.jobId);
+  if (!result) {
     return data(
       { detail: null, demo: null, saved: null, applied: null, match: null },
       { status: 404 },
     );
   }
 
+  const { detail, skills } = result;
   const user = await getCurrentUser(request, env);
   const [saved, application, match] = user
     ? await Promise.all([
         isJobSaved(db, user.id, detail.job.id),
         getApplication(db, user.id, detail.job.id),
-        matchFor(db, user.id, detail),
+        matchFor(db, user.id, detail, skills),
       ])
     : [null, null, null];
   return { detail, demo: null, saved, applied: Boolean(application), match };
 }
 
-async function matchFor(db: AppDb, userId: string, detail: JobDetailData) {
+async function matchFor(
+  db: AppDb,
+  userId: string,
+  detail: JobDetailData,
+  skills: string[],
+) {
   const { content, jobIntention } = await getResume(db, userId);
   const profile = toMatchProfile(content, jobIntention);
   return profile
     ? matchJob(profile, {
         ...detail.job,
         experienceMinYears: detail.experience?.minYears ?? null,
-        // shortcut: jobs.skills column (Rafi) not on main yet, wire it when it lands.
-        skills: [],
+        skills,
       })
     : null;
 }
