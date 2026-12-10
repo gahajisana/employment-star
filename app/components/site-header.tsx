@@ -100,20 +100,18 @@ export function SiteHeader({
                   : undefined
               }
               className={({ isActive }) =>
-                key === "messages"
-                  ? `my-3 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-semibold whitespace-nowrap no-underline lg:my-0 ${isActive ? "bg-accent-soft text-accent-ink" : "text-[#475569] hover:bg-accent-soft hover:text-accent-ink"}`
-                  : `nav-link my-3 text-sm whitespace-nowrap no-underline lg:my-0 ${
-                      isActive
-                        ? "font-semibold text-ink"
-                        : "font-medium text-[#475569] hover:text-ink"
-                    }`
+                `nav-link my-3 text-sm whitespace-nowrap no-underline lg:my-0 ${
+                  isActive
+                    ? "font-semibold text-ink"
+                    : "font-medium text-[#475569] hover:text-ink"
+                }`
               }
             >
               {t(key)}
               {key === "messages" && unreadMessages > 0 && (
                 <span
                   aria-hidden="true"
-                  className="min-w-5 rounded-full bg-accent-ink px-1.5 text-center text-xs leading-5 font-bold text-white"
+                  className="ml-1.5 inline-block min-w-5 rounded-full bg-accent-ink px-1.5 text-center align-middle text-xs leading-5 font-bold text-white"
                 >
                   {unreadMessages}
                 </span>
