@@ -89,6 +89,21 @@ describe("job detail match box", () => {
     expect(box.getByText(/^Requires .+ or higher$/)).toBeTruthy();
   });
 
+  it("shows the match score alongside the disabled Applied button after applying", async () => {
+    await signInWithProfile();
+    await state.db
+      .prepare(
+        `INSERT INTO applications (id, user_id, job_id, created_at, updated_at)
+         VALUES ('application-1', 'A', 'JOB-001', 1, 1)`,
+      )
+      .run();
+    renderDetail("JOB-001");
+    expect(
+      await screen.findByRole("button", { name: "Applied" }),
+    ).toBeDisabled();
+    expect(screen.getByRole("meter", { name: "Match score" })).toBeVisible();
+  });
+
   it("is absent on a demo job, even when signed in", async () => {
     await signInWithProfile();
     renderDetail("1");
