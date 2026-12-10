@@ -5,7 +5,6 @@ import { saveJobIntention, saveSection } from "../resume/resume.server";
 import { createTestD1 } from "../test/d1";
 import {
   applyForJob,
-  countApplicationsByStatus,
   getApplication,
   getApplicationState,
   listApplications,
@@ -188,31 +187,6 @@ describe("listApplications", () => {
 
     const filtered = await listApplications(db, "A", { status: "pending" });
     expect(filtered.items).toHaveLength(0);
-  });
-});
-
-describe("countApplicationsByStatus", () => {
-  it("counts only the user's applications, zero-filling every status", async () => {
-    await d1
-      .prepare(
-        "INSERT INTO users (id, preferred_lang, created_at, updated_at) VALUES ('B', 'en', 1, 1)",
-      )
-      .run();
-    await fillResumeToApplyThreshold("A");
-    await fillResumeToApplyThreshold("B");
-    await seedJob("J2");
-    const a1 = await applyForJob(db, "A", "J1");
-    await applyForJob(db, "A", "J2");
-    await applyForJob(db, "B", "J1");
-    if (!a1.ok) throw new Error("apply failed");
-    await updateApplicationStatus(db, a1.application.id, "interview_invited");
-
-    expect(await countApplicationsByStatus(db, "A")).toEqual({
-      delivered: 1,
-      pending: 0,
-      interview_invited: 1,
-      not_suitable: 0,
-    });
   });
 });
 

@@ -19,12 +19,6 @@ import {
   useLoaderData,
 } from "react-router";
 
-import { countApplicationsByStatus } from "../applications/applications.server";
-import {
-  APPLICATION_STATUSES,
-  STATUS_KEY,
-  STATUS_STYLE,
-} from "../applications/types";
 import { listClasses } from "../classes/classes.server";
 import { REGIONS } from "../data/regions";
 import { createDb } from "../db/index.server";
@@ -85,11 +79,10 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
   const user = await requirePageUser(request, params.lang, url);
   const lang = isLang(params.lang) ? params.lang : DEFAULT_LANG;
   const db = createDb(env.DB);
-  const [{ content, jobIntention, version }, savedJobs, applications, classes] =
+  const [{ content, jobIntention, version }, savedJobs, classes] =
     await Promise.all([
       getResume(db, user.id),
       listSavedJobs(db, user.id).catch(() => null),
-      countApplicationsByStatus(db, user.id).catch(() => null),
       listClasses(db, user.id, lang).catch(() => null),
     ]);
   const { percent, missing } = completeness(content, jobIntention);
@@ -113,7 +106,6 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     missing,
     jobs,
     savedJobs,
-    applications,
     // null when progress could not load; the section then shows an error.
     learning: classes && {
       chapters: classes.reduce((sum, c) => sum + (c.done ?? 0), 0),
@@ -305,7 +297,6 @@ export default function Profile() {
     missing,
     jobs,
     savedJobs,
-    applications,
     learning,
   } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -740,51 +731,6 @@ export default function Profile() {
     );
   };
 
-  const applicationsPanel = () => {
-    if (applications === null) {
-      return (
-        <Alert type="error" showIcon title={t("couldNotLoadApplications")} />
-      );
-    }
-    const total = APPLICATION_STATUSES.reduce(
-      (sum, s) => sum + applications[s],
-      0,
-    );
-    return (
-      <>
-        <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
-          {APPLICATION_STATUSES.map((s) => (
-            <li key={s}>
-              <Link
-                to={`/${lang}/applications?status=${s}`}
-                className="flex items-center justify-between gap-3 rounded-[10px] border border-solid border-[#EEF1F6] px-4 py-3 text-ink no-underline hover:border-[#BFD3FE]"
-              >
-                <span
-                  className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[s]}`}
-                >
-                  {t(STATUS_KEY[s])}
-                </span>
-                <span className="text-xl font-bold tabular-nums">
-                  {applications[s]}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {total === 0 ? (
-          emptyJobs("noApplicationsYet")
-        ) : (
-          <Link
-            to={`/${lang}/applications`}
-            className="self-start text-sm font-semibold text-[#1E3A8A] no-underline hover:underline"
-          >
-            {t("viewMyApplications")} <span aria-hidden>→</span>
-          </Link>
-        )}
-      </>
-    );
-  };
-
   const statTile = (
     label: MessageKey,
     value: string | number,
@@ -973,7 +919,35 @@ export default function Profile() {
                   empty: !jobIntention,
                 },
               )}
-              {section("myApplications", applicationsPanel())}
+              {section(
+                "myApplications",
+                // shortcut: all zero until the applications API (Rafi, W3) exists.
+                <>
+                  <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {(
+                      [
+                        ["applied", "border-[#1E3A8A]"],
+                        ["inProgress", "border-[#D97706]"],
+                        ["interview", "border-[#0D9488]"],
+                        ["done", "border-[#CBD5E1]"],
+                      ] as const
+                    ).map(([stage, color]) => (
+                      <div
+                        key={stage}
+                        className={`flex flex-col-reverse border-0 border-t-[3px] border-solid pt-2.5 ${color}`}
+                      >
+                        <dt className="text-[13px] text-[#64748B]">
+                          {t(stage)}
+                        </dt>
+                        <dd className="m-0 font-[family-name:var(--font-display)] text-[28px] font-bold">
+                          0
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {emptyJobs("noApplicationsYet")}
+                </>,
+              )}
               {section("growthRecord", growthPanel())}
               {section("savedJobs", savedJobsPanel())}
             </div>

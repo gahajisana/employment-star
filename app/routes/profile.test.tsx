@@ -159,12 +159,6 @@ describe("Profile loader (login guard, F04 / AC12)", () => {
       missing: expect.any(Array),
       jobs: [],
       savedJobs: [],
-      applications: {
-        delivered: 0,
-        pending: 0,
-        interview_invited: 0,
-        not_suitable: 0,
-      },
       learning: { chapters: 0, classes: 0 },
     });
   });

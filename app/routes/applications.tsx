@@ -4,8 +4,6 @@ import { Link, useLoaderData, useSearchParams } from "react-router";
 import { listApplications } from "../applications/applications.server";
 import {
   APPLICATION_STATUSES,
-  STATUS_KEY,
-  STATUS_STYLE,
   type ApplicationStatus,
 } from "../applications/types";
 import { createDb } from "../db/index.server";
@@ -16,6 +14,7 @@ import {
   translate,
   useLang,
   useT,
+  type MessageKey,
 } from "../i18n";
 import { jobDetailLink } from "../jobs/links";
 import { JobsLoadError } from "../jobs/load-error";
@@ -49,6 +48,21 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
 export function ErrorBoundary() {
   return <JobsLoadError message="couldNotLoadApplications" />;
 }
+
+const STATUS_KEY: Record<ApplicationStatus, MessageKey> = {
+  delivered: "delivered",
+  pending: "pending",
+  interview_invited: "interviewInvited",
+  not_suitable: "notSuitable",
+};
+
+/** Status as text AND colour, never colour alone (P10). */
+const STATUS_STYLE: Record<ApplicationStatus, string> = {
+  delivered: "bg-[#EFF6FF] text-[#1D4ED8]",
+  pending: "bg-[#FFFBEB] text-[#92400E]",
+  interview_invited: "bg-[#F0FDF4] text-[#15803D]",
+  not_suitable: "bg-[#FEF2F2] text-[#B91C1C]",
+};
 
 export default function MyApplications() {
   const { status, items, nextCursor } = useLoaderData<typeof loader>();
