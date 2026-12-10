@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { SearchOutlined } from "@ant-design/icons";
 import { Button, ConfigProvider, Select } from "antd";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import {
   useLoaderData,
   useLocation,
@@ -9,16 +9,10 @@ import {
   useSearchParams,
 } from "react-router";
 
+import { CountHeading, ListingGrid, Pagination } from "../components/listing";
 import { createDb } from "../db/index.server";
 import { HOME_THEME } from "../home/theme";
-import {
-  DEFAULT_LANG,
-  isLang,
-  LOCALES,
-  translate,
-  useLang,
-  useT,
-} from "../i18n";
+import { DEFAULT_LANG, isLang, translate, useLang, useT } from "../i18n";
 import {
   DEFAULT_JOBS_FILTERS,
   readFilters,
@@ -54,27 +48,6 @@ export function ErrorBoundary() {
   return <JobsLoadError message="couldNotLoadJobs" />;
 }
 
-const pageButton =
-  "grid size-10 cursor-pointer place-items-center rounded-[10px] border border-solid border-[#E5E7EB] bg-white text-sm font-medium text-[#334155] hover:border-brand hover:text-brand";
-
-/** "{count} jobs found" with the number set in the serif accent, in any word order. */
-function CountHeading({ total }: { total: number }) {
-  const t = useT();
-  const lang = useLang();
-  const [before, after] = t(total === 1 ? "countJobFound" : "countJobsFound", {
-    count: "\u0000",
-  }).split("\u0000");
-  return (
-    <>
-      {before}
-      <span className="count-accent">
-        {new Intl.NumberFormat(LOCALES[lang]).format(total)}
-      </span>
-      {after}
-    </>
-  );
-}
-
 /** Same shape as a card, shown while the first results load. */
 function CardSkeleton() {
   const bar = "block rounded-md bg-[#EEF0F3]";
@@ -94,85 +67,6 @@ function CardSkeleton() {
       <span className={`${bar} h-2.5 w-3/5`} />
       <span className={`${bar} mt-2 h-3 w-2/5`} />
     </li>
-  );
-}
-
-function Pagination({
-  page,
-  pageCount,
-  onPage,
-}: {
-  page: number;
-  pageCount: number;
-  onPage: (value: number) => void;
-}) {
-  const t = useT();
-  const pages = [...new Set([1, page - 1, page, page + 1, pageCount])]
-    .filter((n) => n >= 1 && n <= pageCount)
-    .sort((a, b) => a - b);
-  if (pageCount <= 1) return null;
-  return (
-    <nav
-      aria-label={t("countPages", { count: pageCount })}
-      className="mt-8 flex justify-center"
-    >
-      <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-        {page > 1 && (
-          <li>
-            <button
-              type="button"
-              aria-label={t("previous")}
-              className={pageButton}
-              onClick={() => onPage(page - 1)}
-            >
-              ←
-            </button>
-          </li>
-        )}
-        {pages.map((number, index) => (
-          <Fragment key={number}>
-            {index > 0 && number - pages[index - 1] > 1 && (
-              <li
-                aria-hidden
-                className="grid size-10 place-items-center text-[#64748B]"
-              >
-                …
-              </li>
-            )}
-            <li>
-              {number === page ? (
-                <span
-                  aria-current="page"
-                  className="grid size-10 place-items-center rounded-[10px] bg-brand text-sm font-medium text-white"
-                >
-                  {number}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  className={pageButton}
-                  onClick={() => onPage(number)}
-                >
-                  {number}
-                </button>
-              )}
-            </li>
-          </Fragment>
-        ))}
-        {page < pageCount && (
-          <li>
-            <button
-              type="button"
-              aria-label={t("next")}
-              className={pageButton}
-              onClick={() => onPage(page + 1)}
-            >
-              →
-            </button>
-          </li>
-        )}
-      </ul>
-    </nav>
   );
 }
 
@@ -237,7 +131,15 @@ export default function Jobs() {
                 aria-live="polite"
                 className="m-0 text-[clamp(22px,2.4vw,28px)] font-semibold tracking-[-0.02em]"
               >
-                {pending ? t("loading") : <CountHeading total={total} />}
+                {pending ? (
+                  t("loading")
+                ) : (
+                  <CountHeading
+                    total={total}
+                    one="countJobFound"
+                    many="countJobsFound"
+                  />
+                )}
               </h1>
               <JobsSearch
                 keyword={filters.keyword}
@@ -263,11 +165,7 @@ export default function Jobs() {
           <div aria-busy={pending} className="page-wrap px-gutter pt-6 pb-16">
             {items.length > 0 || pending ? (
               <>
-                <ul
-                  className={`m-0 grid list-none gap-5 p-0 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,400px),1fr))] ${
-                    pending && items.length > 0 ? "opacity-60" : ""
-                  }`}
-                >
+                <ListingGrid dim={pending && items.length > 0}>
                   {items.length > 0
                     ? items.map((job) => (
                         <li key={job.id}>
@@ -277,7 +175,7 @@ export default function Jobs() {
                     : Array.from({ length: 6 }, (_, i) => (
                         <CardSkeleton key={i} />
                       ))}
-                </ul>
+                </ListingGrid>
                 <Pagination
                   page={page}
                   pageCount={Math.ceil(total / size)}

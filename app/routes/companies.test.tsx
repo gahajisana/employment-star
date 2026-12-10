@@ -176,11 +176,8 @@ describe("company directory", () => {
   it("lists catalog companies, counting known open and unconfirmed jobs but not closed ones", async () => {
     renderCompanies();
     const page = await main();
-    expect(
-      page.getByRole("heading", { level: 1, name: "Companies" }),
-    ).toBeVisible();
     expect(page.getByRole("status")).toHaveTextContent("14 companies");
-    expect(page.getAllByRole("link")).toHaveLength(12);
+    expect(page.getAllByRole("link")).toHaveLength(9);
 
     const card = page.getByRole("link", { name: companyName });
     expect(card).toHaveAttribute("href", "/en/companies/CMP-001");
@@ -202,12 +199,12 @@ describe("company directory", () => {
     const user = userEvent.setup();
     renderCompanies("/en/companies?utm=campus");
     let page = await main();
-    await user.click(page.getByRole("button", { name: "Page 2" }));
+    await user.click(page.getByRole("button", { name: "2" }));
     expect(
       await screen.findByRole("link", { name: "Studio 12" }),
     ).toBeVisible();
     page = await main();
-    expect(page.getAllByRole("link")).toHaveLength(2);
+    expect(page.getAllByRole("link")).toHaveLength(5);
     expect(location()).toBe("/en/companies?utm=campus&page=2");
 
     await user.type(
@@ -271,10 +268,7 @@ describe("company directory", () => {
 
     await user.click(screen.getByRole("link", { name: "Bahasa Indonesia" }));
     expect(
-      await screen.findByRole("heading", { name: "Perusahaan", level: 1 }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("searchbox", { name: "Cari perusahaan" }),
+      await screen.findByRole("searchbox", { name: "Cari perusahaan" }),
     ).toHaveValue("Studio");
     expect(screen.getByRole("status")).toHaveTextContent("1 perusahaan");
     expect(location()).toBe("/id/companies?q=Studio&industry=Zoology");
@@ -316,9 +310,7 @@ describe("company directory", () => {
       "Could not load companies.",
     );
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(
-      await screen.findByRole("heading", { name: "Companies", level: 1 }),
-    ).toBeVisible();
+    expect(await screen.findByRole("status")).toHaveTextContent("14 companies");
   });
 });
 

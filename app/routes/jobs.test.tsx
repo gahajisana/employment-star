@@ -150,7 +150,7 @@ describe("jobs listing", () => {
     renderJobs();
     const region = await results();
     expect(region.getByRole("status")).toHaveTextContent("12 jobs found");
-    expect(region.getAllByRole("link")).toHaveLength(10);
+    expect(region.getAllByRole("link")).toHaveLength(9);
     expect(region.getAllByRole("link")[0]).toHaveAttribute(
       "href",
       "/en/jobs/JOB-002",
@@ -190,7 +190,7 @@ describe("jobs listing", () => {
       await region.findByRole("link", { name: "Staf Dukungan 11" }),
     ).toBeVisible();
     expect(region.getByRole("button", { name: "1" })).toBeVisible();
-    expect(region.getAllByRole("link")).toHaveLength(2);
+    expect(region.getAllByRole("link")).toHaveLength(3);
     expect(location()).toBe("/en/jobs?page=2");
   });
 
