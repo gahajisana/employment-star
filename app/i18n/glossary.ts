@@ -711,7 +711,7 @@ export const en = {
   viewJob: "View job",
   confirmedOpen: "Confirmed open",
   backToCompanies: "Back to companies",
-  moreIndustries: "More industries",
+  moreIndustries: "More Industries",
   logInToSaveJob: "Log in to save job",
   removeSavedJob: "Remove saved job",
   couldNotUpdateSavedJob: "Could not update saved job.",
