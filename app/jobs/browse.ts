@@ -10,7 +10,8 @@ import {
 } from "./types";
 
 export const KEYWORD_MAX = 50;
-export const JOBS_PAGE_SIZE = 10;
+// 9 fills the 3-column card grid without a lone card on the last row.
+export const JOBS_PAGE_SIZE = 9;
 export const MAX_JOBS_PAGE_SIZE = 50;
 export const SALARY_STEP = 500_000;
 

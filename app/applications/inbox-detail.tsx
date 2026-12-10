@@ -196,7 +196,7 @@ export function InboxDetail({
   return (
     <section
       aria-labelledby="message-detail-heading"
-      className="grid gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:p-5"
+      className="grid gap-4 rounded-2xl border border-solid border-[#E5E7EB] bg-white p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-0 border-b border-solid border-gray-200 pb-3">
         <h2

@@ -24,8 +24,8 @@ export function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
   return (
     <nav
       aria-label={t("language")}
-      className={`flex rounded-full border border-solid p-0.5 text-sm ${
-        dark ? "border-white/20" : "border-[#E5E7EB]"
+      className={`flex rounded-full border-2 border-solid p-0.5 text-sm ${
+        dark ? "border-white/30" : "border-[#CBD5E1]"
       }`}
     >
       {LANGS.map((code) => (

@@ -214,12 +214,53 @@ body {
 }
 
 /* The one top band every page shares: logo blue and red light fading to white. */
-.hero-wash {
-  border-bottom: 1px solid #eef0f5;
-  background:
+/* Soft blue/peach wash shared by every page top. */
+.site-shell {
+  --wash:
     radial-gradient(45% 80% at 10% 0%, #dce8ff 0%, transparent 70%),
     radial-gradient(40% 70% at 92% 10%, #ffe4df 0%, transparent 70%),
     linear-gradient(#ffffff, #f7f8fc);
+}
+
+/* Pages without a hero still get the wash up top, so the header blends everywhere. */
+.site-shell:not(:has(.hero-wash)) {
+  background-image: var(--wash);
+  background-repeat: no-repeat;
+  background-size: 100% 18rem;
+}
+
+.hero-wash {
+  position: relative;
+  isolation: isolate;
+  border-bottom: 1px solid #eef0f5;
+}
+
+/* Reaches up behind the header (its height comes from SiteHeader), so both share one wash. */
+.hero-wash::before {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--header-height, 69px)) 0 0;
+  background: var(--wash);
+  content: "";
+}
+
+/* At the top the header is see-through; once scrolled it turns white again. */
+.site-header:not([data-scrolled]) {
+  border-color: transparent;
+  background-color: transparent;
+  backdrop-filter: none;
+}
+
+/* Pill search bars: focus shows on the whole pill, not as antd's box inside it. */
+.search-pill .ant-input-borderless:focus-within {
+  outline: none;
+}
+
+.search-pill:focus-within {
+  border-color: var(--color-brand);
+  box-shadow:
+    0 0 0 4px rgba(30, 58, 138, 0.12),
+    0 12px 32px -22px rgba(15, 27, 61, 0.35);
 }
 
 /* The count in a heading: serif italic in brand blue. */

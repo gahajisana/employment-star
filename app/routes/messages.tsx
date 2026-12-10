@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
+import { ConfigProvider, Select } from "antd";
 import { useEffect, useRef } from "react";
 import {
   data,
-  Form,
   Link,
   useFetcher,
   useLoaderData,
@@ -33,11 +33,13 @@ import {
 import {
   APPLICATION_STATUSES,
   APPLICATION_STATUS_LABEL,
+  type ApplicationStatus,
   MESSAGE_TYPES,
   type MessageType,
   parseApplicationStatus,
 } from "../applications/types";
 import { createDb } from "../db/index.server";
+import { HOME_THEME } from "../home/theme";
 import {
   DEFAULT_LANG,
   isLang,
@@ -182,7 +184,7 @@ const TAB_LABEL: Record<MessageType, MessageKey> = {
 
 const rowAnchor = (id: string) => `inbox-item-${id}`;
 const control =
-  "rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-ink no-underline hover:border-brand focus-visible:outline-2 focus-visible:outline-brand";
+  "rounded-[10px] border border-solid border-[#E2E8F0] bg-white px-3 py-2 text-sm font-semibold text-ink no-underline hover:border-brand focus-visible:outline-2 focus-visible:outline-brand";
 
 function relativeTime(
   date: Date,
@@ -244,6 +246,8 @@ export default function Messages() {
   const progress = tab === DEFAULT_INBOX_TAB;
   const listState = { tab, status, cursor };
   const selectedId = progress ? application?.id : message?.id;
+  // An empty list has no preview: let it take the full width instead of 3/5.
+  const twoColumns = Boolean(application || message || explicit);
   const dateFormat = new Intl.DateTimeFormat(LOCALES[lang], {
     dateStyle: "medium",
     timeStyle: "short",
@@ -284,13 +288,13 @@ export default function Messages() {
     markAll.data?.ok === false || (opened && openedResult?.ok === false);
 
   return (
-    <main className="page-wrap px-gutter pt-7 pb-16 sm:pt-9 sm:pb-20">
-      <div className="mx-auto max-w-[1216px] rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-8">
-        <h1 className="m-0 mb-3 flex items-center gap-2.5 font-display text-3xl font-bold before:h-6 before:w-1.5 before:rounded-full before:bg-blue-600">
+    <main className="plain-headings page-wrap px-gutter pt-8 pb-16 sm:pb-20">
+      <div>
+        <h1 className="m-0 mb-5 text-[clamp(22px,2.4vw,28px)] font-semibold tracking-[-0.02em] capitalize">
           {t("messages")}
         </h1>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-0 border-b border-solid border-gray-200 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <nav className="flex flex-wrap gap-2" aria-label={t("messages")}>
             {MESSAGE_TYPES.map((type) => {
               const count = session?.unread?.[type] ?? 0;
@@ -305,7 +309,7 @@ export default function Messages() {
                       ? `${t(TAB_LABEL[type])}, ${count} ${t("unread")}`
                       : undefined
                   }
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold no-underline focus-visible:outline-2 focus-visible:outline-brand ${active ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-solid px-3.5 text-sm font-medium no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${active ? "border-brand bg-brand text-white" : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#A8B8DF] hover:text-brand"}`}
                 >
                   {t(TAB_LABEL[type])}
                   {count > 0 && (
@@ -338,51 +342,49 @@ export default function Messages() {
           </p>
         )}
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div
+          className={`mt-5 grid gap-6 ${twoColumns ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}
+        >
           <div
-            className={`${explicit ? "hidden lg:block" : ""} min-w-0 overflow-hidden rounded-xl border border-gray-200`}
+            className={`${explicit ? "hidden lg:block" : ""} min-w-0 self-start overflow-hidden rounded-2xl border border-solid border-[#E5E7EB] bg-white`}
           >
             {progress && (
-              <Form
-                method="get"
-                action={inboxLink(lang)}
-                className="flex flex-wrap items-center gap-2 border-0 border-b border-solid border-gray-200 bg-gray-50 px-4 py-2"
-              >
+              <div className="flex flex-wrap items-center gap-2 border-0 border-b border-solid border-[#F1F3F5] bg-[#F8FAFC] px-4 py-2.5">
                 <label
                   htmlFor="application-status"
                   className="text-xs font-semibold text-gray-600"
                 >
                   {t("status")}
                 </label>
-                <select
-                  id="application-status"
-                  name="status"
-                  key={status ?? "all"}
-                  defaultValue={status ?? ""}
-                  onChange={(event) => {
-                    void submitFilter(event.currentTarget.form);
-                  }}
-                  className="rounded-md border border-gray-200 bg-white px-2 py-1 text-sm text-ink scheme-light"
-                >
-                  <option value="">{t("all")}</option>
-                  {APPLICATION_STATUSES.map((option) => (
-                    <option key={option} value={option}>
-                      {t(APPLICATION_STATUS_LABEL[option])}
-                    </option>
-                  ))}
-                </select>
-                <noscript>
-                  <button type="submit" className={control}>
-                    {t("filter")}
-                  </button>
-                </noscript>
-              </Form>
+                {/* Same pill Select as the jobs filters, not the browser's own list. */}
+                <ConfigProvider theme={HOME_THEME}>
+                  <Select<ApplicationStatus | "">
+                    id="application-status"
+                    className="min-w-44 [&_.ant-select-selector]:!rounded-full [&.ant-select]:!rounded-full"
+                    popupMatchSelectWidth={false}
+                    value={status ?? ""}
+                    options={[
+                      { value: "", label: t("all") },
+                      ...APPLICATION_STATUSES.map((option) => ({
+                        value: option,
+                        label: t(APPLICATION_STATUS_LABEL[option]),
+                      })),
+                    ]}
+                    onChange={(value) => {
+                      void submitFilter(value ? { status: value } : {}, {
+                        method: "get",
+                        action: inboxLink(lang),
+                      });
+                    }}
+                  />
+                </ConfigProvider>
+              </div>
             )}
 
             {items.length ? (
               <ul
                 aria-label={t(TAB_LABEL[tab])}
-                className="m-0 list-none divide-y divide-gray-200 p-0"
+                className="m-0 list-none divide-y divide-[#F1F3F5] p-0"
               >
                 {items.map((item) => (
                   <li
@@ -427,7 +429,7 @@ export default function Messages() {
                 ))}
               </ul>
             ) : (
-              <div className="flex flex-col items-center gap-3 p-6 text-center text-sm text-gray-600">
+              <div className="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-gray-600">
                 <p className="m-0">
                   {t(
                     cursor || (progress && status)
@@ -467,30 +469,32 @@ export default function Messages() {
             )}
           </div>
 
-          <div className={explicit ? "min-w-0" : "hidden min-w-0 lg:block"}>
-            {explicit && (
-              <Link
-                to={backToList}
-                ref={backLink}
-                className={`mb-3 inline-flex text-sm font-semibold text-brand hover:underline ${unavailable ? "" : "lg:hidden"}`}
-              >
-                ← {t("backToMessages")}
-              </Link>
-            )}
-            {(application || message) && (
-              <InboxDetail
-                application={application}
-                message={message}
-                timeline={timeline}
-                dateFormat={dateFormat}
-              />
-            )}
-            {unavailable && (
-              <p className="m-0 rounded-xl border border-gray-200 bg-gray-50 p-5 text-sm text-gray-700">
-                {t("theRequestedPageCouldNotBeFound")}
-              </p>
-            )}
-          </div>
+          {twoColumns && (
+            <div className={explicit ? "min-w-0" : "hidden min-w-0 lg:block"}>
+              {explicit && (
+                <Link
+                  to={backToList}
+                  ref={backLink}
+                  className={`mb-3 inline-flex text-sm font-semibold text-brand hover:underline ${unavailable ? "" : "lg:hidden"}`}
+                >
+                  ← {t("backToMessages")}
+                </Link>
+              )}
+              {(application || message) && (
+                <InboxDetail
+                  application={application}
+                  message={message}
+                  timeline={timeline}
+                  dateFormat={dateFormat}
+                />
+              )}
+              {unavailable && (
+                <p className="m-0 rounded-2xl border border-solid border-[#E5E7EB] bg-white p-5 text-sm text-gray-700">
+                  {t("theRequestedPageCouldNotBeFound")}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </main>

@@ -1,4 +1,5 @@
-export const COMPANIES_PAGE_SIZE = 12;
+// Same 3-column grid as jobs: 9 per page, no lone card on the last row.
+export const COMPANIES_PAGE_SIZE = 9;
 export const COMPANY_KEYWORD_MAX = 100;
 export const POPULAR_INDUSTRY_COUNT = 6;
 const INDUSTRY_MAX = 150;

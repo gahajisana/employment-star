@@ -49,15 +49,15 @@ async function results(query?: string) {
 }
 
 describe("public jobs API", () => {
-  it("returns ten jobs by default with stable pages and unfiltered catalog facets", async () => {
+  it("returns nine jobs by default with stable pages and unfiltered catalog facets", async () => {
     const first = await results();
     expect(first).toMatchObject({
       total: 12,
       page: 1,
-      size: 10,
+      size: 9,
       hasMore: true,
     });
-    expect(first.items).toHaveLength(10);
+    expect(first.items).toHaveLength(9);
     expect(first.items[0].id).toBe("JOB-002");
     expect(first.facets).toEqual({
       industries: ["Teknologi", "Telekomunikasi"],
@@ -73,7 +73,11 @@ describe("public jobs API", () => {
 
     const last = await results("?page=100");
     expect(last).toMatchObject({ total: 12, page: 2, hasMore: false });
-    expect(last.items.map(({ id }) => id)).toEqual(["JOB-011", "JOB-012"]);
+    expect(last.items.map(({ id }) => id)).toEqual([
+      "JOB-010",
+      "JOB-011",
+      "JOB-012",
+    ]);
     expect(
       first.items.some(({ id }) => last.items.some((job) => job.id === id)),
     ).toBe(false);

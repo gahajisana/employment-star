@@ -1,19 +1,10 @@
-import { SearchOutlined } from "@ant-design/icons";
-import { env } from "cloudflare:workers";
 import {
-  Button,
-  Card,
-  Col,
-  Divider,
-  Empty,
-  Flex,
-  Input,
-  Pagination,
-  Row,
-  Spin,
-  Tag,
-  Typography,
-} from "antd";
+  EnvironmentOutlined,
+  SearchOutlined,
+  TeamOutlined,
+} from "@ant-design/icons";
+import { env } from "cloudflare:workers";
+import { Button, ConfigProvider, Flex, Input } from "antd";
 import { useId, useState } from "react";
 import {
   Link,
@@ -34,17 +25,11 @@ import {
 } from "../companies/browse";
 import { browseCompanies } from "../companies/catalog.server";
 import styles from "../companies/companies.module.css";
-import {
-  CompaniesLoadError,
-  CompaniesPage,
-  CompanyAvatar,
-} from "../companies/company-ui";
-import {
-  formatCompanyCount,
-  formatCompanySize,
-  formatListingCount,
-} from "../companies/format";
+import { CompaniesLoadError } from "../companies/company-ui";
+import { formatCompanySize, formatListingCount } from "../companies/format";
+import { CountHeading, ListingGrid, Pagination } from "../components/listing";
 import { createDb } from "../db/index.server";
+import { HOME_THEME } from "../home/theme";
 import {
   DEFAULT_LANG,
   isLang,
@@ -53,6 +38,7 @@ import {
   useLang,
   useT,
 } from "../i18n";
+import { CompanyLogo } from "../jobs/company-logo";
 import type { Route } from "./+types/companies";
 
 export async function loader({ url }: Route.LoaderArgs) {
@@ -136,11 +122,13 @@ function IndustryFilter({
   );
 }
 
+type Company = Awaited<ReturnType<typeof browseCompanies>>["items"][number];
+
 function CompanyCard({
   company,
   search,
 }: {
-  company: Awaited<ReturnType<typeof browseCompanies>>["items"][number];
+  company: Company;
   search: string;
 }) {
   const lang = useLang();
@@ -148,59 +136,64 @@ function CompanyCard({
   const size = company.size ? formatCompanySize(company.size, lang) : null;
   return (
     <Link
-      className={styles.cardLink}
       to={{
         pathname: `/${lang}/companies/${encodeURIComponent(company.id)}`,
         search,
       }}
-      aria-labelledby={id}
-      aria-describedby={`${id}-facts ${id}-listings`}
+      aria-labelledby={`${id}-name`}
+      aria-describedby={`${id}-industry ${id}-city ${id}-size ${id}-jobs`}
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-solid border-[#E5E7EB] bg-white text-ink no-underline transition-[box-shadow,border-color] duration-300 hover:border-[#BFD3FE] hover:shadow-[0_18px_36px_-24px_rgba(15,23,42,0.35)] motion-reduce:transition-none"
     >
-      <Card
-        hoverable
-        style={{ height: "100%" }}
-        styles={{ body: { height: "100%" } }}
-      >
-        <Flex
-          vertical
-          align="center"
-          gap="small"
-          style={{ height: "100%", textAlign: "center" }}
-        >
-          <CompanyAvatar company={company} />
-          <Typography.Title level={2} className={styles.companyName} id={id}>
-            {company.name}
-          </Typography.Title>
-          <Flex
-            vertical
-            gap={2}
-            id={`${id}-facts`}
-            style={{ marginBlockEnd: 4 }}
-          >
-            <Typography.Text>{company.industry}</Typography.Text>
-            <Typography.Text type="secondary" style={{ fontSize: "0.875rem" }}>
-              {company.city}
-              {size ? ` · ${size}` : ""}
-            </Typography.Text>
-          </Flex>
-          <Tag
-            color="processing"
-            variant="outlined"
-            className={styles.listingPill}
-            id={`${id}-listings`}
-            style={{ marginBlockStart: "auto" }}
+      {/* Profile-style cover, so companies read differently from job cards. */}
+      <span
+        aria-hidden
+        className="h-16 bg-[linear-gradient(120deg,#E3ECFF,#F4F7FD_55%,#FFEDE8)]"
+      />
+      <span className="flex flex-1 flex-col gap-4 px-6 pb-5 sm:px-7">
+        <span className="-mt-8 flex items-end justify-between gap-3">
+          <span className="rounded-[14px] bg-white p-1 shadow-[0_6px_16px_-10px_rgba(15,23,42,0.45)]">
+            <CompanyLogo company={company} large />
+          </span>
+          <span
+            id={`${id}-jobs`}
+            className={`mb-1 rounded-full px-3 py-1 text-xs font-semibold ${company.jobCount > 0 ? "bg-brand-soft text-brand-dark" : "bg-[#F1F5F9] text-[#475569]"}`}
           >
             {formatListingCount(company.jobCount, lang)}
-          </Tag>
-        </Flex>
-      </Card>
+          </span>
+        </span>
+        <span className="flex flex-col gap-1">
+          <span
+            id={`${id}-name`}
+            className="text-lg leading-snug font-semibold tracking-[-0.01em] wrap-break-word transition-colors duration-300 group-hover:text-brand-dark"
+          >
+            {company.name}
+          </span>
+          <span id={`${id}-industry`} className="text-[13px] text-[#64748B]">
+            {company.industry}
+          </span>
+        </span>
+        <span className="mt-auto flex flex-wrap gap-x-5 gap-y-1.5 border-0 border-t border-dashed border-[#E5E7EB] pt-4 text-sm text-[#475569]">
+          <span id={`${id}-city`} className="inline-flex items-center gap-1.5">
+            <EnvironmentOutlined aria-hidden className="text-[#94A3B8]" />
+            {company.city}
+          </span>
+          {size && (
+            <span
+              id={`${id}-size`}
+              className="inline-flex items-center gap-1.5"
+            >
+              <TeamOutlined aria-hidden className="text-[#94A3B8]" />
+              {size}
+            </span>
+          )}
+        </span>
+      </span>
     </Link>
   );
 }
 
 export default function Companies() {
   const t = useT();
-  const lang = useLang();
   const { filters: committed, listing } = useLoaderData<typeof loader>();
   const { pathname, search } = useLocation();
   const navigation = useNavigation();
@@ -227,110 +220,119 @@ export default function Companies() {
     }
   }
 
-  const updateIndustry = (industry: string) =>
-    commit({ ...filters, industry, page: 1 });
+  const searchFor = (keyword: string) =>
+    commit({ ...filters, keyword, page: 1 });
   const clear = () => {
     setDraft("");
     commit(DEFAULT_COMPANY_FILTERS);
   };
 
   const filtered = Boolean(committed.keyword || committed.industry);
-  const pageCount = Math.ceil(total / COMPANIES_PAGE_SIZE);
   return (
-    <CompaniesPage>
-      <Flex vertical gap="large">
-        <Typography.Title level={1} className={styles.directoryTitle}>
-          {t("companies")}
-        </Typography.Title>
-        <Card>
-          <Flex vertical gap="large">
-            <Flex align="center" justify="space-between" wrap gap="middle">
-              <div role="search" className={styles.search}>
-                <Input.Search
+    <ConfigProvider theme={HOME_THEME}>
+      <main className="plain-headings">
+        <section aria-label={t("companies")}>
+          <div className="hero-wash">
+            <div className="page-wrap flex flex-col gap-5 px-gutter pt-8 pb-9">
+              <h1
+                role="status"
+                aria-live="polite"
+                className="m-0 text-[clamp(22px,2.4vw,28px)] font-semibold tracking-[-0.02em] capitalize"
+              >
+                {pending ? (
+                  t("loading")
+                ) : (
+                  <CountHeading
+                    total={total}
+                    one="countCompany"
+                    many="countCompanies"
+                  />
+                )}
+              </h1>
+              <form
+                role="search"
+                className="search-pill flex items-center gap-2 rounded-full border border-solid border-[#DCE3EE] bg-white py-1.5 pr-1.5 pl-5 shadow-[0_12px_32px_-22px_rgba(15,27,61,0.35)]"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setDraft(draft.trim());
+                  searchFor(draft);
+                }}
+              >
+                <Input
+                  type="search"
                   aria-label={t("searchForACompany")}
+                  variant="borderless"
+                  className="min-w-0 flex-1 px-0 text-base"
                   placeholder={t("searchForACompany")}
+                  value={draft}
                   maxLength={COMPANY_KEYWORD_MAX}
                   allowClear
-                  value={draft}
                   onChange={(event) => setDraft(event.target.value)}
-                  onSearch={(value) => {
-                    setDraft(value.trim());
-                    commit({ ...filters, keyword: value, page: 1 });
-                  }}
-                  enterButton={
-                    <Button
-                      aria-label={t("search")}
-                      icon={<SearchOutlined />}
-                    />
-                  }
+                  onClear={() => searchFor("")}
                 />
-              </div>
-              <Typography.Text type="secondary" role="status">
-                {pending ? t("loading") : formatCompanyCount(total, lang)}
-              </Typography.Text>
-            </Flex>
+                <Button
+                  type="primary"
+                  shape="round"
+                  htmlType="submit"
+                  className="h-12 shrink-0 px-8 text-base font-semibold"
+                >
+                  {t("search")}
+                </Button>
+              </form>
+            </div>
+          </div>
 
-            {industries.length > 0 && (
-              <>
-                <Divider style={{ margin: 0 }} />
+          {industries.length > 0 && (
+            <div className="z-10 border-0 border-b border-solid border-[#E5E7EB] bg-page lg:sticky lg:top-[68px]">
+              <div className="page-wrap px-gutter py-3.5">
                 <IndustryFilter
                   industries={industries}
                   value={filters.industry}
-                  onChange={updateIndustry}
+                  onChange={(industry) =>
+                    commit({ ...filters, industry, page: 1 })
+                  }
+                />
+              </div>
+            </div>
+          )}
+
+          <div aria-busy={pending} className="page-wrap px-gutter pt-6 pb-16">
+            {items.length > 0 ? (
+              <>
+                <ListingGrid dim={pending}>
+                  {items.map((company) => (
+                    <li key={company.id}>
+                      <CompanyCard company={company} search={search} />
+                    </li>
+                  ))}
+                </ListingGrid>
+                <Pagination
+                  page={page}
+                  pageCount={Math.ceil(total / COMPANIES_PAGE_SIZE)}
+                  onPage={(page) => commit({ ...filters, page }, false)}
                 />
               </>
+            ) : (
+              <div className="mx-auto flex max-w-xl flex-col items-center gap-3 rounded-2xl border border-solid border-[#E5E7EB] bg-white px-8 py-12 text-center">
+                <span
+                  aria-hidden
+                  className="grid size-16 place-items-center rounded-full bg-brand-soft text-2xl text-brand"
+                >
+                  <SearchOutlined />
+                </span>
+                <p className="m-0 text-base font-medium">
+                  {t(
+                    filtered
+                      ? "noCompaniesMatchYourSearch"
+                      : "noCompaniesAreListedYet",
+                  )}
+                </p>
+                {filtered && <Button onClick={clear}>{t("clearAll")}</Button>}
+              </div>
             )}
-
-            <div aria-busy={pending}>
-              <Spin spinning={pending} delay={150}>
-                <Flex vertical gap="large">
-                  {items.length > 0 ? (
-                    <Row gutter={[16, 16]} role="list">
-                      {items.map((company) => (
-                        <Col
-                          key={company.id}
-                          xs={24}
-                          sm={12}
-                          lg={8}
-                          role="listitem"
-                        >
-                          <CompanyCard company={company} search={search} />
-                        </Col>
-                      ))}
-                    </Row>
-                  ) : (
-                    <Empty
-                      description={t(
-                        filtered
-                          ? "noCompaniesMatchYourSearch"
-                          : "noCompaniesAreListedYet",
-                      )}
-                    >
-                      {filtered && (
-                        <Button onClick={clear}>{t("clearAll")}</Button>
-                      )}
-                    </Empty>
-                  )}
-                  {pageCount > 1 && (
-                    <nav aria-label={t("countPages", { count: pageCount })}>
-                      <Pagination
-                        className={styles.pagination}
-                        current={page}
-                        total={total}
-                        pageSize={COMPANIES_PAGE_SIZE}
-                        showSizeChanger={false}
-                        showLessItems
-                        size="small"
-                        onChange={(page) => commit({ ...filters, page }, false)}
-                      />
-                    </nav>
-                  )}
-                </Flex>
-              </Spin>
-            </div>
-          </Flex>
-        </Card>
-      </Flex>
-    </CompaniesPage>
+          </div>
+        </section>
+      </main>
+    </ConfigProvider>
   );
 }
