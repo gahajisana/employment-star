@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDb, type AppDb } from "../db/index.server";
 import { saveJobIntention, saveSection } from "../resume/resume.server";
@@ -100,10 +100,6 @@ beforeEach(async () => {
   await seedJob("J1");
 });
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe("applyForJob", () => {
   it("blocks below the 70% gate with the missing sections", async () => {
     const r = await applyForJob(db, "A", "J1");
@@ -193,17 +189,20 @@ describe("listApplications", () => {
 describe("updateApplicationStatus", () => {
   it("is the only status path and leaves a message trace", async () => {
     await fillResumeToApplyThreshold("A");
-    // Messages in the same ms tie-break on a random id; keep them 1 s apart.
-    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
     const applied = await applyForJob(db, "A", "J1");
     if (!applied.ok) throw new Error("apply failed");
-    vi.advanceTimersByTime(1000);
 
+    // Give the two persisted events distinct timestamps so the order doesn't
+    // depend on the random tie-breaker ID when SQLite is fast.
+    const firstEvent = (await listMessages(db, "A", "application_progress"))
+      .items[0];
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(firstEvent.createdAt.getTime() + 1);
     const updated = await updateApplicationStatus(
       db,
       applied.application.id,
       "interview_invited",
-    );
+    ).finally(() => vi.useRealTimers());
     expect(updated?.status).toBe("interview_invited");
     expect(updated?.updatedAt.getTime()).toBeGreaterThanOrEqual(
       applied.application.updatedAt.getTime(),

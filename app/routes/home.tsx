@@ -456,13 +456,6 @@ function MemberDashboard() {
                 {t("unlocksAtPercent", { percent: APPLY_THRESHOLD })}
               </span>
             )}
-            <Link
-              to={`${base}/applications`}
-              className="mt-auto flex flex-col gap-0.5 text-sm no-underline"
-            >
-              <span className="font-bold text-ink">{t("myApplications")}</span>
-              <span className="text-[#6B7280]">{t("noApplicationsYet")}</span>
-            </Link>
           </li>
 
           <li
@@ -477,7 +470,11 @@ function MemberDashboard() {
             <ul className="m-0 mt-auto flex list-none flex-col gap-3 p-0 text-sm">
               {(
                 [
-                  ["messages", "noMessagesYet", "/messages"],
+                  [
+                    "messages",
+                    "trackYourApplicationsAndInterviews",
+                    "/messages",
+                  ],
                   [
                     "growthRecord",
                     "trackEveryStepOfYourCareer",

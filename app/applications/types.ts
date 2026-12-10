@@ -1,4 +1,5 @@
 // Application + message domain enums (F21-F26). Pure: no I/O.
+import type { MessageKey } from "../i18n";
 
 /** Spec statuses, in lifecycle order. ID copy: Terkirim / Menunggu / Diundang wawancara / Tidak sesuai. */
 export const APPLICATION_STATUSES = [
@@ -8,6 +9,19 @@ export const APPLICATION_STATUSES = [
   "not_suitable",
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+export const APPLICATION_STATUS_LABEL: Record<ApplicationStatus, MessageKey> = {
+  delivered: "delivered",
+  pending: "pendingConfirmation",
+  interview_invited: "interviewInvited",
+  not_suitable: "notSuitable",
+};
+
+export function parseApplicationStatus(
+  value: unknown,
+): ApplicationStatus | undefined {
+  return APPLICATION_STATUSES.find((status) => status === value);
+}
 
 export const MESSAGE_TYPES = [
   "application_progress",
@@ -23,4 +37,6 @@ export type InterviewPayload = {
   time?: string;
   format?: string;
   state?: string;
+  details?: string;
+  link?: string;
 };
