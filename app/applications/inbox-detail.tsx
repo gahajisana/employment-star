@@ -67,6 +67,7 @@ export function MessageText({
 
 function InterviewDetails({ message }: { message: MessageRecord }) {
   const t = useT();
+  // TODO(F25): Show the interview state from the invitation payload.
   const { time, format, details, link } = payloadFields(message);
   const url = typeof link === "string" ? URL.parse(link) : null;
   const meetingUrl =
