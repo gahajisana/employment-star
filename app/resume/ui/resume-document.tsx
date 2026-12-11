@@ -1,5 +1,5 @@
 // Read-only CV as an employer sees it. Also used to show old versions.
-import { useLang, useT } from "../../i18n";
+import { useLang, useT, type MessageKey } from "../../i18n";
 import type { ResumeContent, SectionId } from "../types";
 
 /** ATS reading order: summary first, then experience, then the rest. */
@@ -79,7 +79,7 @@ export function ResumeDocument({
       </ul>
     );
   };
-  const inline = (items: { key: string; label: string; level: string }[]) =>
+  const inline = (items: { key: string; label: string; level: MessageKey }[]) =>
     items.length > 0 && (
       <p className="m-0 flex flex-wrap gap-x-1">
         {items.map((e, i) => (
