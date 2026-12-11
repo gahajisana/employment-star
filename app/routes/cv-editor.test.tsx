@@ -21,9 +21,9 @@ vi.mock("cloudflare:workers", () => ({
 }));
 vi.mock("../lib/auth/session.server", () => ({ getCurrentUser: vi.fn() }));
 
-const runLoader = (lang = "en") =>
+const runLoader = (lang = "en", path = "") =>
   loader({
-    request: new Request(`http://localhost/${lang}/cv-editor`),
+    request: new Request(`http://localhost/${lang}/cv-editor${path}`),
     params: { lang },
   } as Parameters<typeof loader>[0]);
 
@@ -52,11 +52,38 @@ beforeEach(async () => {
 });
 
 describe("CV editor loader", () => {
-  it("sends a guest to login and back", async () => {
+  it("shows a guest the front page instead of redirecting", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(null);
-    const response = await runLoader().catch((thrown: unknown) => thrown);
+    expect(await runLoader()).toEqual({ guest: true });
+  });
+
+  it("still sends a guest on a section page to login and back", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    const response = await runLoader("en", "/education").catch(
+      (thrown: unknown) => thrown,
+    );
     expect((response as Response).status).toBe(302);
     expect((response as Response).headers.get("Location")).toBe(
+      "/en/login?redirectTo=%2Fen%2Fcv-editor%2Feducation",
+    );
+  });
+});
+
+describe("CV editor guest page", () => {
+  it("explains the editor and links to login with a way back", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    renderPage();
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Build a CV that's ready to send",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Download a clean, ATS-friendly PDF"),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute(
+      "href",
       "/en/login?redirectTo=%2Fen%2Fcv-editor",
     );
   });

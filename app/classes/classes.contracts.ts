@@ -17,6 +17,7 @@ const summary = type({
   id: "string",
   title: "string",
   category,
+  cover: "string",
   minutes: count,
   chapterCount: count,
   done: count.or("null"),

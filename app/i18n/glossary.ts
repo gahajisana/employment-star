@@ -779,6 +779,14 @@ export const en = {
   chaptersCompleted: "Chapters completed",
   classesCompleted: "Classes completed",
   resumeVersions: "Résumé versions",
+  buildACvThatSReadyToSend: "Build a CV that's ready to send",
+  logInToStartYourCvItSFreeAndYourCvIsSavedToYourAccountSoYouCanEditItAnytime:
+    "Log in to start your CV. It's free, and your CV is saved to your account so you can edit it anytime.",
+  fillItInSectionBySectionWithACompletenessScore:
+    "Fill it in section by section, with a completeness score",
+  downloadACleanAtsFriendlyPdf: "Download a clean, ATS-friendly PDF",
+  everySavedVersionIsKept: "Every saved version is kept",
+  applyToJobsWithYourSavedCv: "Apply to jobs with your saved CV",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1569,4 +1577,12 @@ export const id: Record<MessageKey, string> = {
   chaptersCompleted: "Bab selesai",
   classesCompleted: "Kelas tamat",
   resumeVersions: "Versi CV",
+  buildACvThatSReadyToSend: "Buat CV yang siap dikirim",
+  logInToStartYourCvItSFreeAndYourCvIsSavedToYourAccountSoYouCanEditItAnytime:
+    "Masuk untuk mulai membuat CV. Gratis, dan CV tersimpan di akun Anda sehingga bisa diedit kapan saja.",
+  fillItInSectionBySectionWithACompletenessScore:
+    "Isi per bagian, lengkap dengan skor kelengkapan",
+  downloadACleanAtsFriendlyPdf: "Unduh PDF yang rapi dan ramah ATS",
+  everySavedVersionIsKept: "Setiap versi yang disimpan tetap tersimpan",
+  applyToJobsWithYourSavedCv: "Melamar kerja dengan CV yang tersimpan",
 };

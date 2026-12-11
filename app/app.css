@@ -55,6 +55,19 @@ body {
   }
 }
 
+/* The design was tuned at 90% browser zoom on desktop; match it for everyone.
+   Phones keep 100% so text stays readable; print (CV PDF) is untouched. */
+@media screen and (min-width: 1024px) {
+  html {
+    zoom: 0.9;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 16mm;
+}
+
 @media print {
   header,
   footer,

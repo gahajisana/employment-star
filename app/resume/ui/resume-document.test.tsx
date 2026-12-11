@@ -57,6 +57,10 @@ describe("ResumeDocument", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Dewi Lestari",
     );
+    // Print CSS hides every <header>; the name must not sit in one.
+    expect(
+      screen.getByRole("heading", { level: 1 }).closest("header"),
+    ).toBeNull();
     expect(screen.getByText("TypeScript")).toBeInTheDocument();
   });
 

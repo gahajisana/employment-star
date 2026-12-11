@@ -88,31 +88,41 @@ export default function ClassChapter() {
       </div>
       <div className="page-wrap flex flex-wrap items-start gap-6 px-gutter py-7 sm:py-9">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
-          <div className="flex aspect-video items-center justify-center rounded-2xl bg-linear-to-br from-navy to-brand p-6 text-center text-white">
-            {chapter.locked ? (
-              <div className="flex max-w-[440px] flex-col items-center gap-3">
-                <LockIcon className="h-10 w-10" />
-                <h2 className="m-0 text-2xl font-bold">
-                  {t("logInToUnlockThisChapter")}
-                </h2>
-                <p className="m-0 text-[15px] text-[#CBD5E1]">
-                  {t(
-                    "chapters1And2AreFreeForEveryoneLogInWithYourEmailToUnlockEveryChapterAtNoCost",
-                  )}
+          {!chapter.locked && chapter.videoUrl ? (
+            <iframe
+              src={chapter.videoUrl}
+              title={chapter.title}
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowFullScreen
+              className="aspect-video w-full rounded-2xl border-0 bg-navy"
+            />
+          ) : (
+            <div className="flex aspect-video items-center justify-center rounded-2xl bg-linear-to-br from-navy to-brand p-6 text-center text-white">
+              {chapter.locked ? (
+                <div className="flex max-w-[440px] flex-col items-center gap-3">
+                  <LockIcon className="h-10 w-10" />
+                  <h2 className="m-0 text-2xl font-bold">
+                    {t("logInToUnlockThisChapter")}
+                  </h2>
+                  <p className="m-0 text-[15px] text-[#CBD5E1]">
+                    {t(
+                      "chapters1And2AreFreeForEveryoneLogInWithYourEmailToUnlockEveryChapterAtNoCost",
+                    )}
+                  </p>
+                  <Link
+                    to={loginLink(lang, pathname)}
+                    className="mt-1 rounded-[10px] bg-brand px-6 py-2.5 font-semibold text-white no-underline"
+                  >
+                    {t("logIn")}
+                  </Link>
+                </div>
+              ) : (
+                <p className="m-0 text-lg font-semibold text-[#CBD5E1]">
+                  {t("videoComingSoon")}
                 </p>
-                <Link
-                  to={loginLink(lang, pathname)}
-                  className="mt-1 rounded-[10px] bg-brand px-6 py-2.5 font-semibold text-white no-underline"
-                >
-                  {t("logIn")}
-                </Link>
-              </div>
-            ) : (
-              <p className="m-0 text-lg font-semibold text-[#CBD5E1]">
-                {t("videoComingSoon")}
-              </p>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           <article className={`${panel} p-6 sm:p-8`}>
             <p className="m-0 text-sm font-semibold text-[#64748B]">

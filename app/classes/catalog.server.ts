@@ -18,6 +18,8 @@ export type CareerClass = {
   id: string;
   title: string;
   category: ClassCategory;
+  /** The big word on the class card. */
+  cover: string;
   minutes: number;
   chapters: Chapter[];
 };
@@ -32,20 +34,77 @@ const ch = (
   title: string,
   body: string,
   points: [string, string, string],
-): Chapter => ({ title, body, points, videoUrl: null });
+  videoUrl: string | null = null,
+): Chapter => ({ title, body, points, videoUrl });
+
+// One YouTube playlist per class; a chapter's own videoUrl wins over it.
+// portofolio-pemula has none: no general portfolio playlist exists, so each
+// of its chapters carries its own video.
+const PLAYLISTS: Record<string, string> = {
+  "cv-yang-dibaca-recruiter": "PLnHpoGzKoRE534ZC-Ymmswr6lNvuzDu93",
+  "surat-lamaran": "PLCcteVWYyBtuUMV2HGAFWszuz0fjsb_rR",
+  "profil-linkedin": "PLo-kPya_Ww2zqOZVXMNQCJeTNAaan8GcW",
+  "wawancara-pertama": "PLhrBmkjLNq1U9D_PVJpUNzh9qFxsNmEwo",
+  "wawancara-online": "PL6YdkEI-d5pTQiXbOWI0Ts4Yu6xtD0qUx",
+  "negosiasi-gaji": "PLxjGQaV8rAh0ogBNS10RPDv7eHMnJwoNO",
+  "excel-kantor": "PLlKpQrBME6xLDnoK7OovAVVsGNV55MS3K",
+  "google-workspace": "PLU8ezI8GYqs6fihfnSqpyjinSKQnzRIFH",
+  "presentasi-slide": "PLmHVyfmcRKywJTPy2_OBZEaKeGGdFXlX3",
+  "minggu-pertama": "PL6qIzGkkiXFFv2M3ngKi1tkWUhJ6WAIex",
+  "email-profesional": "PLcUBfKE7rhGKbF4akSIX7SuqC1TXsTIeh",
+  "manajemen-waktu": "PLVZegW1K2EQTYN9e03zNHcBxDumbiSxZJ",
+  "mencari-lowongan": "PLpQQipWcxwt_1SQhsc2W_CbevZD2OaZBp",
+  psikotes: "PL8nXAANtnb3HY2NgBmRER2sHE8Ln3zHU9",
+  "wawancara-bahasa-inggris": "PLFpsDakL_p51uWZ_ZOV2LDpUNNi-SpNRE",
+  "canva-kerja": "PLATYfhN6gQz_DV_fLJoK3f3psMwiUFxSd",
+  "keamanan-digital": "PL8aNZrkOMXGNo-GpLDFvq-6ArwLAgTdvr",
+  "kerja-tim": "PLpQQipWcxwt9wHBf7bCw27sS3BMylg7tU",
+  "feedback-kerja": "PLmXJ1AvMbIYaplUo6pDp-sv1ORmFD8Kc1",
+};
+
+/** The big word on each class card: [Indonesian, English]. */
+export const COVERS: Record<string, [id: string, en: string]> = {
+  "cv-yang-dibaca-recruiter": ["CV", "CV"],
+  "surat-lamaran": ["Lamaran", "Letters"],
+  "profil-linkedin": ["LinkedIn", "LinkedIn"],
+  "portofolio-pemula": ["Portofolio", "Portfolio"],
+  "mencari-lowongan": ["Lowongan", "Job hunt"],
+  "wawancara-pertama": ["Wawancara", "Interview"],
+  "wawancara-online": ["Online", "Online"],
+  "negosiasi-gaji": ["Gaji", "Salary"],
+  psikotes: ["Psikotes", "Aptitude"],
+  "wawancara-bahasa-inggris": ["English", "English"],
+  "excel-kantor": ["Excel", "Excel"],
+  "google-workspace": ["Workspace", "Workspace"],
+  "presentasi-slide": ["Slide", "Slides"],
+  "canva-kerja": ["Canva", "Canva"],
+  "keamanan-digital": ["Keamanan", "Security"],
+  "minggu-pertama": ["Minggu 1", "Week one"],
+  "email-profesional": ["Email", "Email"],
+  "manajemen-waktu": ["Waktu", "Time"],
+  "kerja-tim": ["Tim", "Teamwork"],
+  "feedback-kerja": ["Feedback", "Feedback"],
+};
 
 const course = (
   id: string,
   title: string,
   category: ClassCategory,
   chapters: Chapter[],
-): CareerClass => ({
-  id,
-  title,
-  category,
-  minutes: chapters.length * 6,
-  chapters,
-});
+): CareerClass => {
+  const list = PLAYLISTS[id];
+  const playlist = list
+    ? `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`
+    : null;
+  return {
+    id,
+    title,
+    category,
+    cover: COVERS[id][0],
+    minutes: chapters.length * 6,
+    chapters: chapters.map((c) => ({ ...c, videoUrl: c.videoUrl ?? playlist })),
+  };
+};
 
 export const CLASSES: CareerClass[] = [
   course(
@@ -254,6 +313,134 @@ export const CLASSES: CareerClass[] = [
     ],
   ),
   course(
+    "portofolio-pemula",
+    "Portofolio pertama tanpa pengalaman kerja",
+    "resume",
+    [
+      ch(
+        "Apa itu portofolio",
+        "Portofolio menunjukkan bukti hasil kerja, bukan sekadar klaim di CV. Hampir semua bidang bisa punya portofolio, dari desain hingga administrasi.",
+        [
+          "Bukti lebih kuat dari klaim",
+          "Tidak hanya untuk desainer",
+          "Melengkapi CV dan wawancara",
+        ],
+        "https://www.youtube-nocookie.com/embed/FLKqDMZXXIE",
+      ),
+      ch(
+        "Memilih karya yang ditampilkan",
+        "Pilih tiga sampai lima karya terbaik yang paling sesuai dengan posisi yang dituju. Kualitas lebih penting daripada jumlah.",
+        [
+          "Tiga sampai lima karya",
+          "Sesuaikan dengan posisi",
+          "Buang karya yang lemah",
+        ],
+        "https://www.youtube-nocookie.com/embed/wMyNU7E7208",
+      ),
+      ch(
+        "Membuat karya tanpa klien",
+        "Belum punya pengalaman kerja? Buat proyek sendiri, ikut kegiatan relawan, atau pakai tugas kuliah dan organisasi yang relevan.",
+        [
+          "Proyek pribadi juga dihitung",
+          "Ikut kegiatan relawan",
+          "Gunakan tugas kuliah yang relevan",
+        ],
+        "https://www.youtube-nocookie.com/embed/k1w-bRtP4xw",
+      ),
+      ch(
+        "Menceritakan proses",
+        "Untuk setiap karya, jelaskan masalahnya, apa yang Anda lakukan, dan hasilnya. Recruiter ingin melihat cara berpikir Anda.",
+        [
+          "Masalah, aksi, dan hasil",
+          "Sertakan angka bila ada",
+          "Tulis dengan singkat",
+        ],
+        "https://www.youtube-nocookie.com/embed/RsMxYg7RIe4",
+      ),
+      ch(
+        "Tempat menyimpan portofolio",
+        "Portofolio bisa berupa PDF, folder Google Drive, atau situs sederhana. Pastikan mudah dibuka dari ponsel.",
+        [
+          "PDF untuk dikirim lewat email",
+          "Pastikan tautan bisa diakses",
+          "Cek tampilan di ponsel",
+        ],
+        "https://www.youtube-nocookie.com/embed/KMW2VfbU7NY",
+      ),
+      ch(
+        "Merawat portofolio",
+        "Perbarui portofolio setiap kali ada karya baru dan hapus karya lama yang tidak lagi mewakili kemampuan Anda.",
+        [
+          "Perbarui secara berkala",
+          "Cantumkan tautan di CV",
+          "Minta masukan dari orang lain",
+        ],
+        "https://www.youtube-nocookie.com/embed/vqeUtRJ-a64",
+      ),
+    ],
+  ),
+  course("mencari-lowongan", "Strategi mencari lowongan kerja", "resume", [
+    ch(
+      "Menentukan target",
+      "Tentukan posisi, bidang, dan lokasi yang dicari sebelum mulai melamar. Target yang jelas membuat pencarian lebih fokus.",
+      [
+        "Pilih dua sampai tiga posisi",
+        "Tentukan lokasi dan tipe kerja",
+        "Sesuaikan dengan keahlian",
+      ],
+    ),
+    ch(
+      "Sumber lowongan",
+      "Lowongan bisa ditemukan di portal kerja, situs perusahaan, media sosial, bursa kerja, dan info dari kenalan.",
+      [
+        "Gunakan beberapa sumber",
+        "Pantau situs resmi perusahaan",
+        "Datangi bursa kerja",
+      ],
+    ),
+    ch(
+      "Membaca iklan lowongan",
+      "Pisahkan syarat wajib dan syarat tambahan. Anda tetap boleh melamar meski belum memenuhi semua syarat tambahan.",
+      ["Tandai syarat wajib", "Catat kata kunci", "Perhatikan batas waktu"],
+    ),
+    ch(
+      "Mengenali lowongan palsu",
+      "Waspadai lowongan yang meminta biaya, menjanjikan gaji tidak wajar, atau memakai email pribadi. Perusahaan resmi tidak memungut biaya rekrutmen.",
+      [
+        "Jangan pernah membayar untuk melamar",
+        "Cek situs dan alamat perusahaan",
+        "Waspadai email gratisan",
+      ],
+    ),
+    ch(
+      "Jaringan dan referensi",
+      "Banyak lowongan terisi lewat rekomendasi. Kabari teman, alumni, dan dosen bahwa Anda sedang mencari kerja.",
+      [
+        "Beri tahu orang terdekat",
+        "Hubungi alumni",
+        "Minta referensi dengan sopan",
+      ],
+    ),
+    ch(
+      "Mencatat lamaran",
+      "Catat posisi, perusahaan, tanggal kirim, dan status setiap lamaran agar mudah ditindaklanjuti.",
+      [
+        "Gunakan tabel sederhana",
+        "Catat tanggal dan status",
+        "Tindak lanjuti setelah satu sampai dua minggu",
+      ],
+    ),
+    ch(
+      "Menjaga semangat",
+      "Penolakan adalah bagian biasa dari mencari kerja. Tetapkan target harian kecil dan evaluasi cara melamar secara berkala.",
+      [
+        "Target kecil setiap hari",
+        "Evaluasi bila belum ada panggilan",
+        "Istirahat yang cukup",
+      ],
+    ),
+  ]),
+  course(
     "wawancara-pertama",
     "Wawancara kerja pertama, langkah demi langkah",
     "interview",
@@ -442,6 +629,132 @@ export const CLASSES: CareerClass[] = [
       ["Tetap sopan", "Fokus pada nilai Anda", "Tutup dengan positif"],
     ),
   ]),
+  course("psikotes", "Persiapan psikotes rekrutmen", "interview", [
+    ch(
+      "Mengenal psikotes",
+      "Psikotes mengukur kemampuan berpikir, ketelitian, dan kepribadian. Tidak ada jalan pintas, tetapi latihan membuat Anda lebih tenang.",
+      [
+        "Mengukur cara berpikir dan sikap",
+        "Latihan mengurangi grogi",
+        "Jawab dengan jujur",
+      ],
+    ),
+    ch(
+      "Tes logika dan deret angka",
+      "Soal deret angka meminta Anda menemukan pola. Coba lihat selisih, kelipatan, atau pola selang-seling.",
+      [
+        "Cari selisih antar angka",
+        "Cek pola selang-seling",
+        "Lewati soal yang terlalu lama",
+      ],
+    ),
+    ch(
+      "Tes verbal",
+      "Tes verbal berisi sinonim, antonim, dan analogi kata. Membaca secara rutin membantu menambah kosakata.",
+      [
+        "Pahami hubungan antar kata",
+        "Baca soal sampai selesai",
+        "Perbanyak membaca",
+      ],
+    ),
+    ch(
+      "Tes Kraepelin dan Pauli",
+      "Tes ini meminta Anda menjumlahkan angka secepat dan seteliti mungkin. Yang dinilai adalah kecepatan, ketelitian, dan kestabilan.",
+      [
+        "Jaga ritme yang stabil",
+        "Jangan berhenti terlalu lama",
+        "Ketelitian sama penting dengan kecepatan",
+      ],
+    ),
+    ch(
+      "Tes menggambar",
+      "Anda mungkin diminta menggambar orang, pohon, atau melanjutkan pola. Gambar dengan tenang dan lengkap, tidak perlu indah.",
+      [
+        "Gambar dengan lengkap",
+        "Ikuti instruksi dengan tepat",
+        "Tidak dinilai dari keindahan",
+      ],
+    ),
+    ch(
+      "Tes kepribadian",
+      "Tes kepribadian tidak punya jawaban benar atau salah. Jawablah sesuai diri Anda dan secara konsisten.",
+      [
+        "Jawab sesuai diri sendiri",
+        "Jangan berusaha terlihat sempurna",
+        "Konsisten dari awal sampai akhir",
+      ],
+    ),
+    ch(
+      "Hari pelaksanaan",
+      "Tidur cukup, sarapan, dan datang lebih awal. Bawa alat tulis dan dengarkan instruksi pengawas dengan saksama.",
+      [
+        "Tidur cukup malam sebelumnya",
+        "Bawa alat tulis cadangan",
+        "Dengarkan instruksi dengan saksama",
+      ],
+    ),
+  ]),
+  course(
+    "wawancara-bahasa-inggris",
+    "Wawancara kerja dalam bahasa Inggris",
+    "interview",
+    [
+      ch(
+        "Kenapa perlu persiapan khusus",
+        "Banyak perusahaan menguji bahasa Inggris lewat wawancara. Yang dinilai adalah kejelasan, bukan aksen.",
+        [
+          "Kejelasan lebih penting dari aksen",
+          "Siapkan kosakata bidang Anda",
+          "Latihan rutin membangun percaya diri",
+        ],
+      ),
+      ch(
+        "Memperkenalkan diri",
+        "Siapkan perkenalan singkat dalam bahasa Inggris: latar belakang, pengalaman, dan alasan melamar.",
+        [
+          "Sekitar satu menit",
+          "Gunakan kalimat sederhana",
+          "Latih sampai lancar",
+        ],
+      ),
+      ch(
+        "Pertanyaan umum",
+        'Pertanyaan seperti "Why do you want this job?" dan "What are your strengths?" hampir selalu muncul. Siapkan jawaban untuk masing-masing.',
+        [
+          "Siapkan lima jawaban utama",
+          "Gunakan contoh nyata",
+          "Jangan menghafal kata per kata",
+        ],
+      ),
+      ch(
+        "Kalimat bantu",
+        'Kalimat seperti "Could you repeat the question?" membantu saat Anda butuh waktu atau belum paham pertanyaannya.',
+        [
+          "Boleh meminta pertanyaan diulang",
+          "Ambil jeda dengan tenang",
+          "Siapkan beberapa kalimat bantu",
+        ],
+      ),
+      ch(
+        "Kesalahan yang sering terjadi",
+        "Kesalahan kecil tata bahasa itu wajar. Yang lebih penting adalah terus berbicara dan tidak berhenti di tengah jawaban.",
+        [
+          "Jangan terpaku pada tata bahasa",
+          "Bicara pelan dan jelas",
+          "Hindari menerjemahkan kata per kata",
+        ],
+      ),
+      ch(
+        "Cara berlatih",
+        "Rekam diri Anda saat menjawab, lalu dengarkan ulang. Berlatih dengan teman juga sangat membantu.",
+        [
+          "Rekam dan dengarkan ulang",
+          "Latihan bersama teman",
+          "Tonton contoh wawancara",
+        ],
+      ),
+    ],
+  ),
   course("excel-kantor", "Excel untuk kerja kantor sehari-hari", "technical", [
     ch(
       "Mengenal antarmuka",
@@ -679,6 +992,123 @@ export const CLASSES: CareerClass[] = [
       ],
     ),
   ]),
+  course("canva-kerja", "Canva untuk desain kerja sederhana", "technical", [
+    ch(
+      "Mengenal Canva",
+      "Canva adalah alat desain berbasis web yang bisa dipakai gratis. Cocok untuk poster, presentasi, dan konten media sosial.",
+      [
+        "Bisa dipakai gratis",
+        "Berjalan di browser dan ponsel",
+        "Banyak template siap pakai",
+      ],
+    ),
+    ch(
+      "Memilih template",
+      "Mulailah dari template yang sesuai dengan ukuran dan tujuan desain, lalu ubah isinya.",
+      [
+        "Pilih ukuran yang tepat",
+        "Ganti teks dan gambar",
+        "Jangan pakai template mentah-mentah",
+      ],
+    ),
+    ch(
+      "Teks dan huruf",
+      "Gunakan paling banyak dua jenis huruf. Buat judul lebih besar agar mudah dibaca.",
+      [
+        "Maksimal dua jenis huruf",
+        "Judul lebih besar dari isi",
+        "Jaga kontras dengan latar",
+      ],
+    ),
+    ch(
+      "Warna",
+      "Pilih dua sampai tiga warna utama dan pakai secara konsisten. Gunakan warna merek perusahaan bila ada.",
+      [
+        "Dua sampai tiga warna utama",
+        "Konsisten di semua halaman",
+        "Ikuti warna merek",
+      ],
+    ),
+    ch(
+      "Gambar dan elemen",
+      "Gunakan gambar yang relevan dan jangan menumpuk terlalu banyak elemen. Ruang kosong membuat desain lebih rapi.",
+      [
+        "Pilih gambar yang relevan",
+        "Sisakan ruang kosong",
+        "Rapikan dengan fitur perataan",
+      ],
+    ),
+    ch(
+      "Kerja bersama tim",
+      "Desain bisa dibagikan untuk dilihat atau diedit bersama, lengkap dengan komentar.",
+      [
+        "Bagikan tautan desain",
+        "Atur hak edit",
+        "Gunakan komentar untuk masukan",
+      ],
+    ),
+    ch(
+      "Mengunduh dan berbagi",
+      "Unduh dalam format yang sesuai: PNG untuk gambar dan PDF untuk cetak atau dokumen.",
+      [
+        "PNG untuk media sosial",
+        "PDF untuk cetak",
+        "Periksa sebelum mengunduh",
+      ],
+    ),
+  ]),
+  course("keamanan-digital", "Keamanan digital di tempat kerja", "technical", [
+    ch(
+      "Kenapa keamanan penting",
+      "Satu klik pada tautan berbahaya bisa membocorkan data perusahaan. Setiap karyawan ikut menjaga keamanan.",
+      [
+        "Setiap karyawan ikut bertanggung jawab",
+        "Data perusahaan bernilai tinggi",
+        "Kebiasaan kecil mencegah masalah besar",
+      ],
+    ),
+    ch(
+      "Kata sandi yang kuat",
+      "Gunakan kata sandi yang panjang dan berbeda untuk setiap akun. Pengelola kata sandi membantu Anda mengingatnya.",
+      [
+        "Panjang dan unik untuk tiap akun",
+        "Gunakan pengelola kata sandi",
+        "Jangan berbagi kata sandi",
+      ],
+    ),
+    ch(
+      "Verifikasi dua langkah",
+      "Verifikasi dua langkah menambah lapisan keamanan meski kata sandi Anda bocor.",
+      [
+        "Aktifkan di akun penting",
+        "Jangan bagikan kode OTP",
+        "Simpan kode cadangan",
+      ],
+    ),
+    ch(
+      "Mengenali phishing",
+      "Email atau pesan phishing meniru pihak resmi untuk mencuri data. Periksa alamat pengirim dan tautan sebelum mengklik.",
+      [
+        "Cek alamat pengirim",
+        "Periksa tautan sebelum mengklik",
+        "Waspadai pesan yang mendesak",
+      ],
+    ),
+    ch(
+      "Perangkat dan Wi-Fi",
+      "Kunci layar saat meninggalkan meja dan perbarui perangkat secara rutin. Hindari membuka data kantor lewat Wi-Fi publik.",
+      [
+        "Kunci layar saat pergi",
+        "Perbarui sistem dan aplikasi",
+        "Hati-hati dengan Wi-Fi publik",
+      ],
+    ),
+    ch(
+      "Melaporkan insiden",
+      "Jika merasa salah klik atau melihat hal mencurigakan, segera lapor ke tim IT. Laporan cepat membatasi kerusakan.",
+      ["Lapor secepatnya", "Jangan coba menutupi", "Ikuti arahan tim IT"],
+    ),
+  ]),
   course("minggu-pertama", "Minggu pertama di kantor baru", "workplace", [
     ch(
       "Persiapan sebelum hari pertama",
@@ -853,6 +1283,115 @@ export const CLASSES: CareerClass[] = [
       ),
     ],
   ),
+  course("kerja-tim", "Komunikasi dan kerja sama tim", "workplace", [
+    ch(
+      "Peran dalam tim",
+      "Pahami tugas Anda dan tugas rekan lain agar tidak ada pekerjaan yang terlewat atau tumpang tindih.",
+      [
+        "Pahami tugas sendiri",
+        "Kenali peran rekan",
+        "Tanyakan jika pembagian tidak jelas",
+      ],
+    ),
+    ch(
+      "Mendengarkan aktif",
+      "Dengarkan sampai selesai sebelum menjawab dan ulangi poin penting untuk memastikan Anda paham.",
+      [
+        "Jangan memotong pembicaraan",
+        "Ulangi poin penting",
+        "Ajukan pertanyaan klarifikasi",
+      ],
+    ),
+    ch(
+      "Menyampaikan pendapat",
+      "Sampaikan pendapat dengan jelas dan sopan, disertai alasan. Fokus pada masalah, bukan pada orang.",
+      ["Sertakan alasan", "Fokus pada masalah", "Gunakan bahasa yang sopan"],
+    ),
+    ch(
+      "Komunikasi lewat chat",
+      "Pesan tertulis mudah disalahpahami. Tulis dengan lengkap dan jelas agar tidak perlu bolak-balik bertanya.",
+      [
+        "Tulis konteks yang lengkap",
+        "Satu pesan untuk satu topik",
+        "Balas dalam waktu wajar",
+      ],
+    ),
+    ch(
+      "Mengelola perbedaan pendapat",
+      "Perbedaan pendapat itu wajar. Cari titik temu dan libatkan atasan bila belum menemukan jalan keluar.",
+      ["Tetap tenang", "Cari titik temu", "Libatkan atasan bila perlu"],
+    ),
+    ch(
+      "Saling membantu",
+      "Tawarkan bantuan saat rekan kewalahan dan jangan ragu meminta bantuan saat Anda membutuhkannya.",
+      [
+        "Tawarkan bantuan",
+        "Minta bantuan lebih awal",
+        "Hargai bantuan orang lain",
+      ],
+    ),
+    ch(
+      "Kerja tim jarak jauh",
+      "Saat bekerja jarak jauh, kabarkan kemajuan secara rutin dan gunakan alat kerja bersama yang sudah disepakati.",
+      [
+        "Kabarkan kemajuan secara rutin",
+        "Gunakan alat yang disepakati",
+        "Hormati jam kerja rekan",
+      ],
+    ),
+  ]),
+  course("feedback-kerja", "Memberi dan menerima feedback", "workplace", [
+    ch(
+      "Kenapa feedback penting",
+      "Feedback membantu Anda tahu apa yang sudah baik dan apa yang perlu diperbaiki. Tanpa feedback, kesalahan yang sama bisa terulang.",
+      [
+        "Feedback adalah bahan belajar",
+        "Berlaku untuk semua level",
+        "Lebih baik cepat daripada terlambat",
+      ],
+    ),
+    ch(
+      "Meminta feedback",
+      "Jangan menunggu penilaian tahunan. Minta feedback yang spesifik setelah menyelesaikan tugas.",
+      [
+        "Minta secara rutin",
+        "Ajukan pertanyaan spesifik",
+        "Pilih waktu yang tepat",
+      ],
+    ),
+    ch(
+      "Menerima feedback",
+      "Dengarkan tanpa membela diri, lalu ucapkan terima kasih. Tanyakan contoh jika feedback kurang jelas.",
+      ["Dengarkan tanpa membela diri", "Minta contoh", "Ucapkan terima kasih"],
+    ),
+    ch(
+      "Menindaklanjuti feedback",
+      "Pilih satu atau dua hal untuk diperbaiki dan tunjukkan perubahannya. Kabari pemberi feedback tentang kemajuan Anda.",
+      [
+        "Pilih hal yang paling penting",
+        "Buat langkah perbaikan",
+        "Kabari kemajuan",
+      ],
+    ),
+    ch(
+      "Memberi feedback",
+      "Sampaikan feedback secara spesifik: situasinya, perilakunya, dan dampaknya. Berikan secara pribadi, bukan di depan umum.",
+      [
+        "Spesifik dan berdasarkan fakta",
+        "Sampaikan secara pribadi",
+        "Tawarkan saran perbaikan",
+      ],
+    ),
+    ch(
+      "Feedback positif",
+      "Pujian yang spesifik membuat rekan tahu apa yang perlu dipertahankan. Jangan hanya memberi feedback saat ada masalah.",
+      [
+        "Sebut hal yang spesifik",
+        "Berikan tepat waktu",
+        "Seimbangkan dengan kritik",
+      ],
+    ),
+  ]),
 ];
 
 export const findClass = (id: string) => CLASSES.find((c) => c.id === id);
@@ -864,6 +1403,7 @@ export function inLang(c: CareerClass, lang: Lang): CareerClass {
   return {
     ...c,
     title: en.title,
+    cover: COVERS[c.id][1],
     chapters: c.chapters.map((ch, i) => {
       const [title, body, points] = en.chapters[i];
       return { ...ch, title, body, points };

@@ -56,19 +56,24 @@ export default function Classes() {
               >
                 <span
                   aria-hidden
-                  className={`flex h-[120px] items-center justify-center ${tone.tile}`}
+                  className={`relative flex h-[120px] items-end overflow-hidden px-5 pb-3.5 ${tone.tile}`}
                 >
+                  <span
+                    className="truncate font-serif text-5xl leading-none tracking-[-0.01em] italic"
+                    style={{ color: tone.icon }}
+                  >
+                    {c.cover}
+                  </span>
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke={tone.icon}
-                    strokeWidth="1.5"
+                    strokeWidth="1.75"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="h-12 w-12"
+                    className="absolute top-[18px] right-5 h-6 w-6"
                   >
-                    <path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z" />
-                    <path d="M8 7h6M8 11h6" />
+                    <path d={tone.glyph} />
                   </svg>
                 </span>
                 <span className="flex grow flex-col gap-2.5 px-5 pt-5 pb-5">
