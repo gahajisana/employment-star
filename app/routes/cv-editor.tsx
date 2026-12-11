@@ -1,8 +1,10 @@
 import { env } from "cloudflare:workers";
-import { Link, Outlet, useParams } from "react-router";
+import { Link, Outlet, useLocation, useParams } from "react-router";
 
+import { loginLink } from "../classes/category";
 import { createDb } from "../db/index.server";
 import { DEFAULT_LANG, isLang, translate, useLang, useT } from "../i18n";
+import { getCurrentUser } from "../lib/auth/session.server";
 import {
   APPLY_THRESHOLD,
   WEIGHTS,
@@ -23,12 +25,21 @@ export function meta({ params }: Route.MetaArgs) {
 }
 
 export async function loader({ request, params, url }: Route.LoaderArgs) {
+  // Guests on the editor's front page see what it offers before logging in;
+  // deeper editor pages still send them straight to login.
+  const { pathname } = url ?? new URL(request.url);
+  if (
+    /\/cv-editor(\.data)?\/?$/.test(pathname) &&
+    !(await getCurrentUser(request, env))
+  )
+    return { guest: true as const };
   const user = await requirePageUser(request, params.lang, url);
   const { content, jobIntention, version } = await getResume(
     createDb(env.DB),
     user.id,
   );
   return {
+    guest: false as const,
     content,
     email: user.email,
     version,
@@ -40,7 +51,71 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+const PERKS = [
+  "fillItInSectionBySectionWithACompletenessScore",
+  "downloadACleanAtsFriendlyPdf",
+  "everySavedVersionIsKept",
+  "applyToJobsWithYourSavedCv",
+] as const;
+
+function GuestGate() {
+  const t = useT();
+  const lang = useLang();
+  const { pathname } = useLocation();
+  return (
+    <main className="page-wrap px-gutter py-12 text-ink">
+      <section
+        className={`${panel} mx-auto flex max-w-[560px] flex-col items-start gap-5 border border-solid border-[#E5E7EB] p-8 sm:p-10`}
+      >
+        <h1 className="m-0 font-[family-name:var(--font-display)] text-[28px] leading-tight font-bold tracking-[-0.02em]">
+          <Accent text={t("buildACvThatSReadyToSend")} />
+        </h1>
+        <p className="m-0 text-[#475569]">
+          {t(
+            "logInToStartYourCvItSFreeAndYourCvIsSavedToYourAccountSoYouCanEditItAnytime",
+          )}
+        </p>
+        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+          {PERKS.map((key) => (
+            <li key={key} className="flex items-start gap-2.5 text-[15px]">
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                className="mt-0.5 h-5 w-5 flex-none"
+                fill="none"
+                stroke="#1E3A8A"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              {t(key)}
+            </li>
+          ))}
+        </ul>
+        <Link
+          to={loginLink(lang, pathname)}
+          className={`${primaryLink} h-11 px-5`}
+        >
+          {t("logIn")}
+          <ArrowIcon />
+        </Link>
+      </section>
+    </main>
+  );
+}
+
 export default function CvEditor({ loaderData }: Route.ComponentProps) {
+  if (loaderData.guest) return <GuestGate />;
+  return <Editor data={loaderData} />;
+}
+
+function Editor({
+  data,
+}: {
+  data: Extract<Route.ComponentProps["loaderData"], { guest: false }>;
+}) {
   const {
     content,
     email,
@@ -49,7 +124,7 @@ export default function CvEditor({ loaderData }: Route.ComponentProps) {
     jobIntentionFilled,
     percent,
     missing,
-  } = loaderData;
+  } = data;
   const t = useT();
   const lang = useLang();
   const { section } = useParams();
