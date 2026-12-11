@@ -179,7 +179,8 @@ export function ResumeDocument({
       data-resume-document
       className="flex flex-col gap-5 rounded-2xl border border-solid border-[#DDE3EA] bg-white px-10 py-10 text-[13.5px] leading-relaxed text-[#1F2937] shadow-sm sm:px-12"
     >
-      <header className="flex flex-col gap-1.5 border-0 border-b-2 border-solid border-[#111827] pb-4">
+      {/* A div, not <header>: print CSS hides every <header> (the site bar). */}
+      <div className="flex flex-col gap-1.5 border-0 border-b-2 border-solid border-[#111827] pb-4">
         <h1 className="m-0 text-[28px] leading-tight font-bold tracking-[-0.01em] text-[#111827]">
           {basic?.fullName || email}
         </h1>
@@ -196,7 +197,7 @@ export function ResumeDocument({
           ))}
         </p>
         {basic?.linkedinUrl && <SafeLink url={basic.linkedinUrl} />}
-      </header>
+      </div>
       {shown.map((id) => (
         <section
           key={id}
