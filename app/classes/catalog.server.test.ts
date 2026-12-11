@@ -14,13 +14,13 @@ describe("isChapterOpen", () => {
 });
 
 describe("CLASSES", () => {
-  it("has 12 classes with unique slug ids, 3 per category", () => {
-    expect(CLASSES).toHaveLength(12);
+  it("has 20 classes with unique slug ids, 5 per category", () => {
+    expect(CLASSES).toHaveLength(20);
     const ids = CLASSES.map((c) => c.id);
-    expect(new Set(ids).size).toBe(12);
+    expect(new Set(ids).size).toBe(20);
     for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
     for (const category of ["resume", "interview", "technical", "workplace"])
-      expect(CLASSES.filter((c) => c.category === category)).toHaveLength(3);
+      expect(CLASSES.filter((c) => c.category === category)).toHaveLength(5);
     expect(CLASSES.slice(0, 3).every((c) => c.category === "resume")).toBe(
       true,
     );
@@ -31,12 +31,16 @@ describe("CLASSES", () => {
       expect(c.chapters.length).toBeGreaterThanOrEqual(6);
       expect(c.chapters.length).toBeLessThanOrEqual(12);
       expect(c.minutes).toBeGreaterThan(0);
+      expect(c.cover.trim()).not.toBe("");
       for (const ch of c.chapters) {
         expect(ch.title.trim()).not.toBe("");
         expect(ch.body.trim()).not.toBe("");
         expect(ch.points).toHaveLength(3);
         for (const p of ch.points) expect(p.trim()).not.toBe("");
-        expect(ch.videoUrl).toBeNull();
+        if (ch.videoUrl !== null)
+          expect(ch.videoUrl).toMatch(
+            /^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//,
+          );
       }
     }
   });
@@ -67,6 +71,7 @@ describe("English text", () => {
       const en = inLang(c, "en");
       expect(en.chapters).toHaveLength(c.chapters.length);
       expect(en.title).not.toBe(c.title);
+      expect(en.cover.trim()).not.toBe("");
       for (const ch of en.chapters) {
         expect(ch.title.trim()).not.toBe("");
         expect(ch.body.trim()).not.toBe("");

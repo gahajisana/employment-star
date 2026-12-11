@@ -15,6 +15,7 @@ export type ClassSummary = {
   id: string;
   title: string;
   category: ClassCategory;
+  cover: string;
   minutes: number;
   chapterCount: number;
   /** Chapters done; null for guests. */
@@ -33,7 +34,10 @@ export type ChapterView =
       videoUrl: string | null;
     };
 
-export type ClassView = Omit<ClassSummary, "chapterCount" | "done"> & {
+export type ClassView = Omit<
+  ClassSummary,
+  "chapterCount" | "done" | "cover"
+> & {
   done: number | null;
   chapters: ChapterView[];
 };
@@ -61,11 +65,12 @@ export async function listClasses(
 ): Promise<ClassSummary[]> {
   const done = userId ? await doneKeys(db, userId) : null;
   return CLASSES.map((c) => {
-    const { id, title, category, minutes, chapters } = inLang(c, lang);
+    const { id, title, category, cover, minutes, chapters } = inLang(c, lang);
     return {
       id,
       title,
       category,
+      cover,
       minutes,
       chapterCount: chapters.length,
       done: done

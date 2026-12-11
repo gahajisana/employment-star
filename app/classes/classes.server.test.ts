@@ -25,9 +25,9 @@ beforeEach(async () => {
 });
 
 describe("listClasses", () => {
-  it("lists 12 classes with null progress for guests", async () => {
+  it("lists 20 classes with null progress for guests", async () => {
     const list = await listClasses(db, null, "id");
-    expect(list).toHaveLength(12);
+    expect(list).toHaveLength(20);
     expect(list[0]).toMatchObject({ id: CV, chapterCount: 8, done: null });
   });
 });

@@ -101,7 +101,8 @@ describe("class list", () => {
   it("shows every class with the free-chapters label to guests", async () => {
     renderAt("/en/classes");
     const cards = await screen.findAllByRole("link", { name: /chapters/ });
-    expect(cards).toHaveLength(12);
+    expect(cards).toHaveLength(20);
+    expect(cards[0]).toHaveTextContent(/^CV/);
     expect(cards[0]).toHaveAttribute("href", `/en/classes/${CV}`);
     expect(within(cards[0]).getByText("8 chapters")).toBeVisible();
     expect(
@@ -173,7 +174,10 @@ describe("chapter page", () => {
   it("shows a free chapter's text to guests, without Mark as done", async () => {
     renderAt(`/en/classes/${CV}/1`);
     expect(await screen.findByText(cv.chapters[0].body)).toBeVisible();
-    expect(screen.getByText("Video coming soon")).toBeVisible();
+    expect(screen.getByTitle(cv.chapters[0].title)).toHaveAttribute(
+      "src",
+      cv.chapters[0].videoUrl!,
+    );
     expect(screen.getByRole("heading", { name: "Key points" })).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Mark as done" }),

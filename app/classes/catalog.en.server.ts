@@ -837,4 +837,476 @@ export const CLASSES_EN: Record<
       ],
     ],
   },
+  "portofolio-pemula": {
+    title: "Your first portfolio, with no work experience",
+    chapters: [
+      [
+        "What a portfolio is",
+        "A portfolio shows proof of your work, not just claims on a CV. Almost any field can have one, from design to administration.",
+        [
+          "Proof beats claims",
+          "Not only for designers",
+          "Backs up your CV and interview",
+        ],
+      ],
+      [
+        "Choosing what to show",
+        "Pick your three to five best pieces that fit the role you want. Quality matters more than quantity.",
+        ["Three to five pieces", "Match them to the role", "Drop weak pieces"],
+      ],
+      [
+        "Making work without clients",
+        "No work experience yet? Start your own project, volunteer, or use relevant coursework and organisation work.",
+        ["Personal projects count", "Volunteer", "Use relevant coursework"],
+      ],
+      [
+        "Telling the story",
+        "For each piece, explain the problem, what you did and the result. Recruiters want to see how you think.",
+        [
+          "Problem, action and result",
+          "Include numbers when you can",
+          "Keep it short",
+        ],
+      ],
+      [
+        "Where to keep it",
+        "A portfolio can be a PDF, a Google Drive folder or a simple website. Make sure it opens easily on a phone.",
+        [
+          "A PDF to send by email",
+          "Make sure links are accessible",
+          "Check how it looks on a phone",
+        ],
+      ],
+      [
+        "Keeping it up to date",
+        "Update your portfolio whenever you have new work, and remove old pieces that no longer show what you can do.",
+        [
+          "Update it regularly",
+          "Link it from your CV",
+          "Ask others for feedback",
+        ],
+      ],
+    ],
+  },
+  "mencari-lowongan": {
+    title: "A job search strategy that works",
+    chapters: [
+      [
+        "Setting a target",
+        "Decide on the role, field and location you want before you start applying. A clear target keeps your search focused.",
+        [
+          "Pick two or three roles",
+          "Choose a location and work type",
+          "Match it to your skills",
+        ],
+      ],
+      [
+        "Where to find jobs",
+        "Jobs are posted on job boards, company websites, social media, job fairs and through people you know.",
+        ["Use several sources", "Watch company websites", "Go to job fairs"],
+      ],
+      [
+        "Reading a job ad",
+        "Separate the must-have requirements from the nice-to-haves. You can still apply without meeting every nice-to-have.",
+        ["Mark the must-haves", "Note the keywords", "Watch the deadline"],
+      ],
+      [
+        "Spotting fake jobs",
+        "Be wary of jobs that ask for a fee, promise unrealistic pay or use a personal email address. Real companies never charge for hiring.",
+        [
+          "Never pay to apply",
+          "Check the company's website and address",
+          "Be wary of free email addresses",
+        ],
+      ],
+      [
+        "Networks and referrals",
+        "Many jobs are filled through referrals. Tell friends, alumni and lecturers that you are looking for work.",
+        [
+          "Tell the people close to you",
+          "Reach out to alumni",
+          "Ask for referrals politely",
+        ],
+      ],
+      [
+        "Tracking your applications",
+        "Note the role, company, date sent and status of every application so you can follow up easily.",
+        [
+          "Use a simple table",
+          "Note the date and status",
+          "Follow up after one to two weeks",
+        ],
+      ],
+      [
+        "Staying motivated",
+        "Rejection is a normal part of looking for work. Set small daily targets and review how you apply from time to time.",
+        [
+          "A small target each day",
+          "Review your approach if no one calls",
+          "Get enough rest",
+        ],
+      ],
+    ],
+  },
+  psikotes: {
+    title: "Preparing for recruitment psychometric tests",
+    chapters: [
+      [
+        "What psychometric tests are",
+        "Psychometric tests measure reasoning, accuracy and personality. There are no shortcuts, but practice helps you stay calm.",
+        [
+          "They measure thinking and attitude",
+          "Practice reduces nerves",
+          "Answer honestly",
+        ],
+      ],
+      [
+        "Logic and number series",
+        "Number series questions ask you to find a pattern. Look at the differences, multiples or alternating patterns.",
+        [
+          "Look at the differences",
+          "Check for alternating patterns",
+          "Skip questions that take too long",
+        ],
+      ],
+      [
+        "Verbal tests",
+        "Verbal tests cover synonyms, antonyms and word analogies. Reading regularly builds your vocabulary.",
+        [
+          "Understand how the words relate",
+          "Read the whole question",
+          "Read more",
+        ],
+      ],
+      [
+        "The Kraepelin and Pauli tests",
+        "These tests ask you to add numbers as fast and as accurately as you can. They score speed, accuracy and consistency.",
+        [
+          "Keep a steady pace",
+          "Don't stop for too long",
+          "Accuracy matters as much as speed",
+        ],
+      ],
+      [
+        "Drawing tests",
+        "You may be asked to draw a person, a tree or to continue a pattern. Draw calmly and completely; it does not need to be pretty.",
+        [
+          "Draw it completely",
+          "Follow the instructions exactly",
+          "Beauty is not scored",
+        ],
+      ],
+      [
+        "Personality tests",
+        "Personality tests have no right or wrong answers. Answer as yourself, and stay consistent.",
+        [
+          "Answer as yourself",
+          "Don't try to look perfect",
+          "Stay consistent from start to finish",
+        ],
+      ],
+      [
+        "On the day",
+        "Sleep well, eat breakfast and arrive early. Bring stationery and listen carefully to the proctor's instructions.",
+        [
+          "Sleep well the night before",
+          "Bring spare stationery",
+          "Listen carefully to instructions",
+        ],
+      ],
+    ],
+  },
+  "wawancara-bahasa-inggris": {
+    title: "Job interviews in English",
+    chapters: [
+      [
+        "Why it needs its own preparation",
+        "Many companies test your English in the interview. They score clarity, not your accent.",
+        [
+          "Clarity matters more than accent",
+          "Prepare the vocabulary of your field",
+          "Regular practice builds confidence",
+        ],
+      ],
+      [
+        "Introducing yourself",
+        "Prepare a short introduction in English: your background, experience and why you are applying.",
+        ["About one minute", "Use simple sentences", "Practise until it flows"],
+      ],
+      [
+        "Common questions",
+        'Questions like "Why do you want this job?" and "What are your strengths?" come up almost every time. Prepare an answer for each.',
+        [
+          "Prepare five key answers",
+          "Use real examples",
+          "Don't memorise word for word",
+        ],
+      ],
+      [
+        "Helpful phrases",
+        'Phrases like "Could you repeat the question?" help when you need time or don\'t understand the question yet.',
+        [
+          "It's fine to ask for a repeat",
+          "Pause calmly",
+          "Have a few phrases ready",
+        ],
+      ],
+      [
+        "Common mistakes",
+        "Small grammar mistakes are normal. What matters more is to keep talking and not stop in the middle of an answer.",
+        [
+          "Don't fixate on grammar",
+          "Speak slowly and clearly",
+          "Avoid translating word for word",
+        ],
+      ],
+      [
+        "How to practise",
+        "Record yourself answering, then listen back. Practising with a friend helps a lot too.",
+        [
+          "Record and listen back",
+          "Practise with a friend",
+          "Watch sample interviews",
+        ],
+      ],
+    ],
+  },
+  "canva-kerja": {
+    title: "Canva for simple work designs",
+    chapters: [
+      [
+        "Getting to know Canva",
+        "Canva is a web-based design tool you can use for free. It suits posters, presentations and social media content.",
+        [
+          "Free to use",
+          "Works in the browser and on phones",
+          "Plenty of ready-made templates",
+        ],
+      ],
+      [
+        "Choosing a template",
+        "Start from a template that fits the size and purpose of your design, then change its content.",
+        [
+          "Pick the right size",
+          "Swap the text and images",
+          "Don't use a template as is",
+        ],
+      ],
+      [
+        "Text and fonts",
+        "Use two fonts at most. Make headings bigger so they are easy to read.",
+        [
+          "Two fonts at most",
+          "Headings bigger than body text",
+          "Keep contrast with the background",
+        ],
+      ],
+      [
+        "Colour",
+        "Pick two or three main colours and use them consistently. Use the company's brand colours if it has them.",
+        [
+          "Two or three main colours",
+          "Consistent on every page",
+          "Follow the brand colours",
+        ],
+      ],
+      [
+        "Images and elements",
+        "Use relevant images and don't pile on too many elements. White space makes a design look tidier.",
+        [
+          "Choose relevant images",
+          "Leave white space",
+          "Tidy up with the align tools",
+        ],
+      ],
+      [
+        "Working with a team",
+        "Designs can be shared for others to view or edit together, with comments.",
+        [
+          "Share the design link",
+          "Set edit rights",
+          "Use comments for feedback",
+        ],
+      ],
+      [
+        "Downloading and sharing",
+        "Download in the right format: PNG for images and PDF for print or documents.",
+        ["PNG for social media", "PDF for print", "Check before you download"],
+      ],
+    ],
+  },
+  "keamanan-digital": {
+    title: "Digital security at work",
+    chapters: [
+      [
+        "Why security matters",
+        "One click on a harmful link can leak company data. Every employee helps keep things secure.",
+        [
+          "Every employee shares the responsibility",
+          "Company data is valuable",
+          "Small habits prevent big problems",
+        ],
+      ],
+      [
+        "Strong passwords",
+        "Use a long, different password for every account. A password manager helps you remember them.",
+        [
+          "Long and unique for each account",
+          "Use a password manager",
+          "Never share passwords",
+        ],
+      ],
+      [
+        "Two-step verification",
+        "Two-step verification adds a layer of protection even if your password leaks.",
+        [
+          "Turn it on for important accounts",
+          "Never share OTP codes",
+          "Keep your backup codes",
+        ],
+      ],
+      [
+        "Spotting phishing",
+        "Phishing emails and messages pretend to be official to steal data. Check the sender and the link before you click.",
+        [
+          "Check the sender's address",
+          "Check links before you click",
+          "Be wary of urgent messages",
+        ],
+      ],
+      [
+        "Devices and Wi-Fi",
+        "Lock your screen when you leave your desk and update your devices regularly. Avoid opening work data on public Wi-Fi.",
+        [
+          "Lock your screen when you leave",
+          "Update your system and apps",
+          "Be careful on public Wi-Fi",
+        ],
+      ],
+      [
+        "Reporting incidents",
+        "If you think you clicked something wrong or see something suspicious, tell the IT team right away. Reporting quickly limits the damage.",
+        [
+          "Report as soon as you can",
+          "Don't try to hide it",
+          "Follow the IT team's advice",
+        ],
+      ],
+    ],
+  },
+  "kerja-tim": {
+    title: "Communication and teamwork",
+    chapters: [
+      [
+        "Your role in the team",
+        "Understand your tasks and your teammates' tasks so that no work is missed or done twice.",
+        [
+          "Know your own tasks",
+          "Know your teammates' roles",
+          "Ask if the split is unclear",
+        ],
+      ],
+      [
+        "Active listening",
+        "Listen until the other person finishes before you reply, and repeat the key points to check you understood.",
+        [
+          "Don't interrupt",
+          "Repeat the key points",
+          "Ask clarifying questions",
+        ],
+      ],
+      [
+        "Sharing your opinion",
+        "Give your opinion clearly and politely, with your reasons. Focus on the problem, not the person.",
+        ["Give your reasons", "Focus on the problem", "Use polite language"],
+      ],
+      [
+        "Communicating by chat",
+        "Written messages are easy to misread. Write fully and clearly so no one has to keep asking.",
+        [
+          "Give the full context",
+          "One message, one topic",
+          "Reply within a reasonable time",
+        ],
+      ],
+      [
+        "Handling disagreement",
+        "Disagreement is normal. Look for common ground and involve your manager if you can't find a way forward.",
+        [
+          "Stay calm",
+          "Look for common ground",
+          "Involve your manager if needed",
+        ],
+      ],
+      [
+        "Helping each other",
+        "Offer help when a teammate is overloaded, and don't hesitate to ask for help when you need it.",
+        ["Offer help", "Ask for help early", "Appreciate others' help"],
+      ],
+      [
+        "Remote teamwork",
+        "When working remotely, share your progress regularly and use the tools the team agreed on.",
+        [
+          "Share progress regularly",
+          "Use the agreed tools",
+          "Respect teammates' working hours",
+        ],
+      ],
+    ],
+  },
+  "feedback-kerja": {
+    title: "Giving and receiving feedback",
+    chapters: [
+      [
+        "Why feedback matters",
+        "Feedback tells you what is going well and what needs to improve. Without it, the same mistakes can repeat.",
+        [
+          "Feedback is something to learn from",
+          "It applies at every level",
+          "Sooner is better than later",
+        ],
+      ],
+      [
+        "Asking for feedback",
+        "Don't wait for the annual review. Ask for specific feedback after you finish a task.",
+        ["Ask regularly", "Ask specific questions", "Pick the right moment"],
+      ],
+      [
+        "Receiving feedback",
+        "Listen without getting defensive, then say thank you. Ask for an example if the feedback is unclear.",
+        [
+          "Listen without getting defensive",
+          "Ask for examples",
+          "Say thank you",
+        ],
+      ],
+      [
+        "Acting on feedback",
+        "Pick one or two things to improve and show the change. Let the person who gave the feedback know how you are doing.",
+        [
+          "Pick what matters most",
+          "Plan the steps to improve",
+          "Share your progress",
+        ],
+      ],
+      [
+        "Giving feedback",
+        "Be specific: the situation, the behaviour and its impact. Give it in private, not in front of others.",
+        [
+          "Specific and based on facts",
+          "Give it in private",
+          "Offer a suggestion",
+        ],
+      ],
+      [
+        "Positive feedback",
+        "Specific praise tells a teammate what to keep doing. Don't give feedback only when something goes wrong.",
+        [
+          "Name the specific thing",
+          "Give it on time",
+          "Balance it with criticism",
+        ],
+      ],
+    ],
+  },
 };
