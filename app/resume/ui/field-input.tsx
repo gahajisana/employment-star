@@ -1,5 +1,6 @@
 // One labelled CV form field, driven by a FieldSpec. Same look as profile.tsx.
 import {
+  AutoComplete,
   Cascader,
   Checkbox,
   DatePicker,
@@ -71,7 +72,24 @@ export function FieldInput({
   );
 
   const control = {
-    text: (
+    text: spec.suggestions ? (
+      <AutoComplete
+        id={id}
+        {...a11y}
+        value={str(name)}
+        options={spec.suggestions.map((value) => ({ value }))}
+        showSearch={{
+          filterOption: (input, option) =>
+            String(option?.value)
+              .toLowerCase()
+              .includes(input.trim().toLowerCase()),
+        }}
+        onChange={(v) => patch({ [name]: v })}
+        onBlur={touch}
+      >
+        <Input maxLength={spec.max} />
+      </AutoComplete>
+    ) : (
       <Input
         id={id}
         maxLength={spec.max}
