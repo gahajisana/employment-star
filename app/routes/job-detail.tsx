@@ -520,6 +520,57 @@ export default function JobDetail() {
                   </section>
                 </div>
               </div>
+              <section
+                aria-label={t("aboutTheCompany")}
+                className={`${panel} p-6`}
+              >
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                    <CompanyLogo company={job.company} />
+                    <div className="min-w-0">
+                      <h2 className="m-0 text-base font-semibold">
+                        <CompanyName
+                          company={job.company}
+                          verified={demo?.companyVerified}
+                        />
+                      </h2>
+                      <p className="m-0 mt-0.5 text-sm text-[#64748B]">
+                        {[
+                          job.company.industry,
+                          job.company.size &&
+                            `${t("companySize")}: ${job.company.size}`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                  </div>
+                  {demo ? (
+                    <button
+                      type="button"
+                      disabled
+                      className={`${unavailableButton} px-4`}
+                    >
+                      {t("viewCompany")} <ArrowRightOutlined aria-hidden />
+                    </button>
+                  ) : (
+                    <Link
+                      to={`/${lang}/companies/${encodeURIComponent(job.company.id)}`}
+                      className="flex h-10 items-center gap-2 rounded-[10px] border border-solid border-[#D6DEEA] bg-white px-4 text-sm font-semibold text-ink no-underline hover:border-brand hover:text-brand"
+                    >
+                      {t("viewCompany")} <ArrowRightOutlined aria-hidden />
+                    </Link>
+                  )}
+                </div>
+                {companyDescription && (
+                  <p
+                    lang="id"
+                    className="m-0 mt-4 text-sm leading-relaxed whitespace-pre-wrap text-[#475569]"
+                  >
+                    {companyDescription}
+                  </p>
+                )}
+              </section>
             </div>
 
             <aside className="grid min-w-0 gap-6 lg:sticky lg:top-[88px]">
@@ -550,56 +601,6 @@ export default function JobDetail() {
                 </p>
               </div>
               {match && <MatchBox match={match} className={panel} />}
-              <section
-                aria-label={t("aboutTheCompany")}
-                className={`${panel} p-6`}
-              >
-                <div className="flex items-center gap-3.5">
-                  <CompanyLogo company={job.company} />
-                  <div className="min-w-0">
-                    <h2 className="m-0 text-base font-semibold">
-                      <CompanyName
-                        company={job.company}
-                        verified={demo?.companyVerified}
-                      />
-                    </h2>
-                    {job.company.industry && (
-                      <p className="m-0 mt-0.5 text-sm text-[#64748B]">
-                        {job.company.industry}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                {job.company.size && (
-                  <p className="m-0 mt-4 text-sm text-[#475569]">
-                    {t("companySize")}: {job.company.size}
-                  </p>
-                )}
-                {companyDescription && (
-                  <p
-                    lang="id"
-                    className="m-0 mt-3 text-sm leading-relaxed whitespace-pre-wrap text-[#475569]"
-                  >
-                    {companyDescription}
-                  </p>
-                )}
-                {demo ? (
-                  <button
-                    type="button"
-                    disabled
-                    className={`${unavailableButton} mt-5 w-full px-4`}
-                  >
-                    {t("viewCompany")} <ArrowRightOutlined aria-hidden />
-                  </button>
-                ) : (
-                  <Link
-                    to={`/${lang}/companies/${encodeURIComponent(job.company.id)}`}
-                    className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-solid border-[#D6DEEA] bg-white text-sm font-semibold text-ink no-underline hover:border-brand hover:text-brand"
-                  >
-                    {t("viewCompany")} <ArrowRightOutlined aria-hidden />
-                  </Link>
-                )}
-              </section>
             </aside>
           </div>
         </div>
