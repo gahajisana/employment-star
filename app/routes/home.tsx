@@ -1,17 +1,24 @@
 import { env } from "cloudflare:workers";
 import { ArrowRightOutlined } from "@ant-design/icons";
 import { useState, type CSSProperties } from "react";
-import { Link, useLoaderData, useLocation } from "react-router";
+import { Link, useLoaderData } from "react-router";
 
+import { inboxLink } from "../applications/inbox-links";
+import {
+  listApplications,
+  type ApplicationListItem,
+} from "../applications/applications.server";
+import {
+  APPLICATION_STATUS_LABEL,
+  type ApplicationStatus,
+} from "../applications/types";
+import { CATEGORY } from "../classes/category";
 import { listClasses, type ClassSummary } from "../classes/classes.server";
-import { ClassCard } from "../classes/ui";
-import { toneFor } from "../components/tones";
-import { DEMO_JOBS, type DemoJob } from "../data/home-demo";
+import { ProgressBar } from "../classes/ui";
 import { HomePage } from "../home/home-page";
 import {
   DEFAULT_LANG,
   isLang,
-  LOCALES,
   type MessageKey,
   translate,
   useLang,
@@ -20,8 +27,10 @@ import {
 import { createDb } from "../db/index.server";
 import { loadHomeCatalog } from "../home/catalog.server";
 import { getCurrentUser } from "../lib/auth/session.server";
+import { JobCard } from "../jobs/job-card";
 import { HOME_JOBS_ID, jobDetailLink } from "../jobs/links";
 import { useSessionEmail } from "../lib/auth/use-session-email";
+import { Star } from "../components/site-header";
 import {
   APPLY_THRESHOLD,
   canApply,
@@ -29,7 +38,6 @@ import {
   type CompletenessPart,
   WEIGHTS,
 } from "../resume/completeness";
-import { MatchList } from "../matching/match-list";
 import { getRecommendations } from "../matching/recommendations.server";
 import { getResume } from "../resume/resume.server";
 import type { Route } from "./+types/home";
@@ -53,18 +61,32 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     loadHomeCatalog(db, url),
   ]);
   if (!user)
-    return { resume: null, recommendations: null, courses: null, catalog };
-  const [{ content, jobIntention }, recommendations, classes] =
+    return {
+      name: null,
+      resume: null,
+      recommendations: null,
+      application: null,
+      course: null,
+      catalog,
+    };
+  const [{ content, jobIntention }, recommendations, classes, applications] =
     await Promise.all([
       getResume(db, user.id),
       getRecommendations(db, user.id),
       listClasses(db, user.id, lang),
+      listApplications(db, user.id, { limit: 1 }),
     ]);
   const { percent, missing } = completeness(content, jobIntention);
   return {
-    resume: { percent, missing, province: jobIntention?.province ?? null },
+    name: content.basicInformation?.fullName.split(" ")[0] || null,
+    resume: { percent, missing },
     recommendations,
-    courses: classes.slice(0, 3),
+    application: applications.items[0] ?? null,
+    // A class in progress first, else the first one not started.
+    course:
+      classes.find((c) => c.done && c.done < c.chapterCount) ??
+      classes.find((c) => !c.done) ??
+      null,
     catalog,
   };
 }
@@ -72,135 +94,25 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
 // Home filters only change the URL; HomePage fetches the matching catalog itself.
 export { shouldRevalidate } from "./lang-layout";
 
-const LANGUAGES = { en: "english", id: "indonesian" } as const;
-
 const container = "page-wrap px-gutter";
-const card = "rounded-2xl border border-solid border-[#E8ECF2] bg-white";
-const darkButton =
-  "rounded-full bg-brand px-5 py-2.5 text-center text-sm font-semibold text-white no-underline hover:bg-brand-dark";
-
-const monogram = (name: string) => name.replace(/^PT\s+/, "")[0];
-
-function Lock({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 20 20"
-      fill="currentColor"
-      className={className}
-    >
-      <path d="M10 2a4 4 0 00-4 4v2H5a1 1 0 00-1 1v8a1 1 0 001 1h10a1 1 0 001-1V9a1 1 0 00-1-1h-1V6a4 4 0 00-4-4zm2 6V6a2 2 0 10-4 0v2h4z" />
-    </svg>
-  );
-}
-
-function SectionHeading({ title, to }: { title: string; to?: string }) {
-  const t = useT();
-  return (
-    <div className="mb-6 flex items-end justify-between gap-4">
-      <h2 className="m-0 text-2xl leading-tight font-bold tracking-[-0.02em] md:text-[30px]">
-        {title}
-      </h2>
-      {to && (
-        <Link
-          to={to}
-          className="flex-none rounded-full border border-solid border-[#D6DEEA] bg-white px-5 py-2 text-sm font-bold text-ink no-underline hover:border-brand hover:text-brand"
-        >
-          {t("viewAll")}
-        </Link>
-      )}
-    </div>
-  );
-}
-
-function useFormat() {
-  const t = useT();
-  const lang = useLang();
-  const money = new Intl.NumberFormat(LOCALES[lang], {
-    style: "currency",
-    currency: "IDR",
-    notation: "compact",
-    maximumFractionDigits: 1,
-  });
-  return {
-    salary: (job: DemoJob) =>
-      job.salaryMin === null || job.salaryMax === null
-        ? t("negotiable")
-        : `${money.format(job.salaryMin)} – ${money.format(job.salaryMax)}`,
-    posted: (days: number) =>
-      days === 0
-        ? t("today")
-        : days === 1
-          ? t("yesterday")
-          : `${days} ${t("daysAgo")}`,
-  };
-}
-
-function JobList({ jobs }: { jobs: DemoJob[] }) {
-  const t = useT();
-  const lang = useLang();
-  const { search } = useLocation();
-  const { salary, posted } = useFormat();
-  return (
-    <ul className={`m-0 list-none overflow-hidden p-0 ${card}`}>
-      {jobs.map((job) => (
-        <li
-          key={job.id}
-          className="border-0 border-b border-solid border-[#F1F2F4] last:border-b-0"
-        >
-          <Link
-            to={jobDetailLink(lang, job.id, search)}
-            className="group grid grid-cols-[48px_1fr] items-center gap-x-4 gap-y-3 px-5 py-5 text-ink no-underline transition-colors hover:bg-page md:grid-cols-[48px_1fr_auto] md:px-7"
-          >
-            <span
-              aria-hidden
-              className={`flex h-12 w-12 items-center justify-center rounded-lg text-lg font-bold transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 ${toneFor(job.company)}`}
-            >
-              {monogram(job.company)}
-            </span>
-            <span className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-[17px] font-semibold group-hover:text-brand">
-                {job.title}
-              </span>
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#6B7280]">
-                <span className="font-semibold text-[#374151]">
-                  {job.company}
-                </span>
-                <span>{job.city}</span>
-                <span>{t(job.remote ? "remote" : "onSite")}</span>
-                <span>{t(job.jobType)}</span>
-                <span>{t(LANGUAGES[job.language])}</span>
-              </span>
-            </span>
-            <span className="col-start-2 flex flex-col md:col-start-auto md:items-end">
-              <span
-                className={`text-lg font-semibold tracking-tight tabular-nums ${
-                  job.salaryMin === null ? "text-[#6B7280]" : ""
-                }`}
-              >
-                {salary(job)}
-              </span>
-              <span className="text-xs text-[#6B7280]">
-                {job.salaryMin !== null && `${t("perMonth")}, `}
-                {posted(job.postedDaysAgo).toLowerCase()}
-              </span>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
+const card = "rounded-2xl border border-solid border-[#E5E7EB] bg-white";
 
 export default function Home() {
   const t = useT();
   const email = useSessionEmail();
-  const { catalog } = useLoaderData<typeof loader>();
+  const { catalog, name, recommendations } = useLoaderData<typeof loader>();
+  const picked = recommendations?.items.length ?? 0;
   return email ? (
     <HomePage
       catalog={catalog}
-      title={t("letSLandYourNextRole")}
-      subtitle={t("jobsPickedFromYourResumeAndJobIntention")}
+      eyebrow={
+        picked > 0 &&
+        (picked === 1
+          ? t("1JobPickedForYou")
+          : t("countJobsPickedForYou", { count: picked }))
+      }
+      title={name ? t("hiName", { name }) : `${t("welcomeBack")},`}
+      titleAccent={t("readyForYourNextStep")}
       dashboard={<MemberDashboard />}
     />
   ) : (
@@ -337,190 +249,56 @@ function GuestLoginCall() {
 }
 
 /**
- * Signed-in Home, built around the product loop: résumé to 70%, apply,
- * track (report §2), then matched jobs and classes that close skill gaps.
+ * Signed-in Home: latest application, jobs picked from the CV, then one
+ * class and the CV nudge. Calm on purpose: no stats, no side column.
  */
 function MemberDashboard() {
   const t = useT();
   const lang = useLang();
   const base = `/${lang}`;
+  const { resume, recommendations, application, course, catalog } =
+    useLoaderData<typeof loader>();
 
-  const { resume, recommendations, courses } = useLoaderData<typeof loader>();
-  const percent = resume?.percent ?? 0;
-  const ready = canApply(percent);
-  // The fewest missing sections that lift the résumé over the 70% rule.
-  const toFill: { key: CompletenessPart; weight: number }[] = [];
-  let reached = percent;
-  for (const key of resume?.missing ?? []) {
-    if (reached >= APPLY_THRESHOLD) break;
-    toFill.push({ key, weight: WEIGHTS[key] });
-    reached += WEIGHTS[key];
-  }
-
-  const inPreferredProvince = (job: DemoJob) =>
-    !!resume?.province && job.province === resume.province;
-  const jobs = [...DEMO_JOBS]
-    .sort((a, b) => +inPreferredProvince(b) - +inPreferredProvince(a))
-    .slice(0, 5);
-
-  const stepLabel = (current: number) => (
-    <span className="text-xs font-bold text-[#6B7280]">
-      {t("stepCurrentOfTotal", { current, total: 3 })}
-    </span>
-  );
+  const picks = recommendations?.cvReady
+    ? recommendations.items.slice(0, 3)
+    : null;
 
   return (
-    <div className="pb-16">
-      {/* The product loop. Step 1 is the eye-catcher: it says exactly what
-          unlocks applying instead of only blocking it (report §2, F18). */}
-      <section className={`${container} pt-8`}>
-        <ol className="m-0 grid list-none gap-4 p-0 lg:grid-cols-[1.5fr_1fr_1fr]">
-          <li
-            className={`flex flex-col gap-4 p-6 shadow-[0_20px_48px_-24px_rgba(31,41,55,0.45)] md:p-7 ${card} ${
-              ready ? "" : "ring-2 ring-[#D97706]"
-            }`}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex flex-col gap-1">
-                {stepLabel(1)}
-                <h2 className="m-0 text-xl font-semibold tracking-tight">
-                  {t("completeYourResume")}
-                </h2>
-              </div>
-              <span className="text-4xl font-semibold tracking-tight tabular-nums">
-                {percent}%
-              </span>
-            </div>
-            <div
-              role="progressbar"
-              aria-label={t("resumeCompleteness")}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent}
-              className="relative h-2.5 rounded-full bg-[#F1F2F4]"
-            >
-              <div
-                className={`absolute inset-y-0 left-0 rounded-full ${ready ? "bg-[#15803D]" : "bg-[#D97706]"}`}
-                style={{ width: `${percent}%` }}
-              />
-              <div
-                aria-hidden
-                className="absolute -top-1 -bottom-1 w-0.5 rounded bg-navy"
-                style={{ left: `${APPLY_THRESHOLD}%` }}
-              />
-            </div>
-            {!ready && (
-              <>
-                <p className="m-0 text-sm font-semibold text-[#92400E]">
-                  {toFill.length === 1
-                    ? t("fillIn1MoreSectionToStartApplying")
-                    : t("fillInNMoreSectionsToStartApplying", {
-                        n: toFill.length,
-                      })}
-                </p>
-                <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                  {toFill.map(({ key, weight }) => (
-                    <li key={key}>
-                      <Link
-                        // Job intention is edited on My Profile; CV parts open their own section.
-                        to={
-                          key === "jobIntention"
-                            ? `${base}/profile`
-                            : `${base}/cv-editor/${key}`
-                        }
-                        className="flex items-center gap-2 rounded-md border border-solid border-[#F3D9B1] bg-[#FFF7E6] px-3.5 py-1.5 text-sm font-semibold text-ink no-underline hover:border-[#D97706]"
-                      >
-                        {t(key)}
-                        <span className="font-bold text-[#15803D]">
-                          +{weight}%
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </li>
-
-          <li
-            className={`flex flex-col gap-4 border border-solid border-[#E5E7EB] p-6 ${card}`}
-          >
-            <div className="flex flex-col gap-1">
-              {stepLabel(2)}
-              <h2 className="m-0 text-xl font-semibold tracking-tight">
-                {t("applyToJobs")}
-              </h2>
-            </div>
-            {ready ? (
-              <Link to={`${base}/jobs`} className={darkButton}>
-                {t("applyNow")}
-              </Link>
-            ) : (
-              <span className="flex items-center gap-2 rounded-xl bg-page px-3.5 py-3 text-sm font-semibold text-[#4B5563]">
-                <Lock className="h-4 w-4 flex-none" />
-                {t("unlocksAtPercent", { percent: APPLY_THRESHOLD })}
-              </span>
-            )}
-          </li>
-
-          <li
-            className={`flex flex-col gap-4 border border-solid border-[#E5E7EB] p-6 ${card}`}
-          >
-            <div className="flex flex-col gap-1">
-              {stepLabel(3)}
-              <h2 className="m-0 text-xl font-semibold tracking-tight">
-                {t("trackYourProgress")}
-              </h2>
-            </div>
-            <ul className="m-0 mt-auto flex list-none flex-col gap-3 p-0 text-sm">
-              {(
-                [
-                  [
-                    "messages",
-                    "trackYourApplicationsAndInterviews",
-                    "/messages",
-                  ],
-                  [
-                    "growthRecord",
-                    "trackEveryStepOfYourCareer",
-                    "/profile#growthRecord",
-                  ],
-                ] as const
-              ).map(([title, text, path]) => (
-                <li key={title}>
-                  <Link
-                    to={base + path}
-                    className="flex flex-col gap-0.5 no-underline"
-                  >
-                    <span className="font-bold text-ink">{t(title)}</span>
-                    <span className="text-[#6B7280]">{t(text)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </li>
-        </ol>
-      </section>
+    <div className="page-wrap flex flex-col gap-10 px-gutter pt-2 pb-16">
+      {application && <LatestApplication application={application} />}
 
       <section
         id={HOME_JOBS_ID}
-        className={`${container} scroll-mt-28 pt-16 lg:scroll-mt-20`}
+        aria-labelledby="home-picks-title"
+        className="scroll-mt-28 lg:scroll-mt-20"
       >
-        <SectionHeading title={t("recommendedJobs")} to={`${base}/jobs`} />
-        {recommendations?.cvReady ? (
-          recommendations.items.length ? (
-            <MatchList items={recommendations.items} className={card} />
-          ) : (
-            <p className={`m-0 p-6 text-[#475569] ${card}`}>
-              {t("noJobsMatchYourCvYet")}{" "}
-              <Link to={`${base}/jobs`} className="font-semibold text-brand">
-                {t("viewAll")}
-              </Link>
+        <div className="mb-4 flex items-end justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <h2
+              id="home-picks-title"
+              className="m-0 text-xl font-semibold tracking-[-0.01em]"
+            >
+              {t("recommendedJobs")}
+            </h2>
+            <p className="m-0 text-sm text-[#64748B]">
+              {t("jobsPickedFromYourResumeAndJobIntention")}
             </p>
-          )
+          </div>
+          <Link
+            to={`${base}/jobs`}
+            className="flex flex-none items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline"
+          >
+            {t("viewAll")}
+            <ArrowRightOutlined aria-hidden className="text-xs" />
+          </Link>
+        </div>
+        {picks?.length === 0 ? (
+          <p className={`m-0 p-6 text-[#475569] ${card}`}>
+            {t("noJobsMatchYourCvYet")}
+          </p>
         ) : (
           <>
-            {recommendations && (
+            {!picks && recommendations && (
               <Link
                 to={`${base}/cv-editor`}
                 className="mb-4 inline-block font-semibold text-brand"
@@ -528,40 +306,333 @@ function MemberDashboard() {
                 {t("completeYourCvToSeeJobsThatMatchYou")}
               </Link>
             )}
-            <JobList jobs={jobs} />
+            <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2 lg:grid-cols-3">
+              {picks
+                ? picks.map(({ job, match }) => (
+                    <li key={job.id}>
+                      <JobCard
+                        job={job}
+                        to={jobDetailLink(lang, job.id, "")}
+                        footer={
+                          <MatchMeter
+                            score={match.score}
+                            reasons={match.reasons}
+                          />
+                        }
+                      />
+                    </li>
+                  ))
+                : catalog.jobs.items.slice(0, 3).map((job) => (
+                    <li key={job.id}>
+                      <JobCard job={job} to={jobDetailLink(lang, job.id, "")} />
+                    </li>
+                  ))}
+            </ul>
           </>
         )}
       </section>
 
-      <ClassList title={t("suggestedCourses")} courses={courses} />
+      <div className="grid gap-4 md:grid-cols-2">
+        {course && <ClassNudge course={course} />}
+        {resume && <ResumeNudge {...resume} />}
+      </div>
     </div>
   );
 }
 
-/** Career classes on Home; chapters 1 and 2 are open to everyone, the rest after login. */
-function ClassList({
-  title,
-  courses,
+/** Score bar and the top reasons under a recommended job. Static: no motion. */
+function MatchMeter({
+  score,
+  reasons,
 }: {
-  title: string;
-  courses: ClassSummary[] | null;
+  score: number;
+  reasons: readonly MessageKey[];
 }) {
-  const base = `/${useLang()}`;
-  if (!courses?.length) return null;
+  const t = useT();
   return (
-    <section className={`${container} pt-16`}>
-      <SectionHeading title={title} to={`${base}/classes`} />
-      <ul className="m-0 grid list-none gap-5 p-0 md:grid-cols-3">
-        {courses.map((c, i) => (
-          <li
-            key={c.id}
-            data-reveal
-            style={{ "--d": `${i * 90}ms` } as CSSProperties}
+    <span className="flex flex-col gap-2">
+      <span className="flex items-center gap-3 text-xs text-[#475569]">
+        <span
+          aria-hidden
+          className="h-1.5 flex-1 overflow-hidden rounded-full bg-brand-soft"
+        >
+          <span
+            className="block h-full rounded-full bg-brand"
+            style={{ width: `${score}%` }}
+          />
+        </span>
+        <span className="font-semibold text-brand">
+          {t("scoreMatch", { score })}
+        </span>
+      </span>
+      {reasons.map((key) => (
+        <span
+          key={key}
+          className="flex items-center gap-1.5 text-xs font-semibold text-[#15803D]"
+        >
+          <Star className="h-3.5 w-3.5" />
+          {t(key)}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+const STEPS = ["delivered", "pending", "interview_invited"] as const;
+
+/** The newest application and where it stands: sent, pending, interview. */
+function LatestApplication({
+  application,
+}: {
+  application: ApplicationListItem;
+}) {
+  const t = useT();
+  const lang = useLang();
+  const { status, job } = application;
+  const reached = STEPS.indexOf(status as (typeof STEPS)[number]);
+  return (
+    <section
+      aria-labelledby="home-application-title"
+      className={`flex flex-col gap-4 px-5 py-5 md:px-6 ${card}`}
+    >
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h2
+            id="home-application-title"
+            className="m-0 text-xs font-semibold tracking-[0.08em] text-[#64748B] uppercase"
           >
-            <ClassCard c={c} />
-          </li>
-        ))}
-      </ul>
+            {t("latestApplication")}
+          </h2>
+          <span className="text-[15px] font-semibold">
+            {(lang === "en" && job.titleEn) || job.title} · {job.company}
+          </span>
+          <span
+            className={`text-sm font-semibold ${status === "not_suitable" ? "text-[#B91C1C]" : "text-[#0F766E]"}`}
+          >
+            {t(APPLICATION_STATUS_LABEL[status])}
+          </span>
+        </div>
+        <Link
+          to={inboxLink(lang, { application: application.id })}
+          className="press flex-none rounded-[10px] bg-brand px-4 py-2.5 text-sm font-semibold text-white no-underline hover:bg-brand-dark"
+        >
+          {t("viewApplication")}
+        </Link>
+      </div>
+      {reached >= 0 && (
+        <ol className="m-0 grid list-none grid-cols-3 gap-2 border-0 border-t border-solid border-[#F1F3F5] p-0 pt-4 text-[13px]">
+          {STEPS.map((step, i) => (
+            <li
+              key={step}
+              aria-current={i === reached ? "step" : undefined}
+              className={`flex items-center gap-2 ${i <= reached ? "text-ink" : "text-[#94A3B8]"} ${i === reached ? "font-semibold" : ""}`}
+            >
+              <StepDot
+                state={i < reached ? "done" : i === reached ? "now" : "todo"}
+              />
+              <span className="truncate">
+                {t(APPLICATION_STATUS_LABEL[step as ApplicationStatus])}
+              </span>
+              {i < STEPS.length - 1 && (
+                <span
+                  aria-hidden
+                  className={`hidden h-0.5 flex-1 sm:block ${i < reached ? "bg-brand" : "bg-[#E2E8F0]"}`}
+                />
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function StepDot({ state }: { state: "done" | "now" | "todo" }) {
+  if (state === "done")
+    return (
+      <span
+        aria-hidden
+        className="grid size-[18px] flex-none place-items-center rounded-full bg-brand"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="size-2.5"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M5 12l5 5L19 7" />
+        </svg>
+      </span>
+    );
+  return (
+    <span
+      aria-hidden
+      className={`size-[18px] flex-none rounded-full border-solid bg-white ${state === "now" ? "border-[5px] border-brand" : "border-2 border-[#CBD5E1]"}`}
+    />
+  );
+}
+
+/** One class: the one in progress, else the next to start. */
+function ClassNudge({ course }: { course: ClassSummary }) {
+  const t = useT();
+  const lang = useLang();
+  const tone = CATEGORY[course.category];
+  const started = !!course.done;
+  return (
+    <Link
+      to={`/${lang}/classes/${course.id}`}
+      className={`group flex items-center gap-4 p-[18px] text-ink no-underline hover:border-[#BFD3FE] ${card}`}
+    >
+      <span
+        aria-hidden
+        className={`grid size-[72px] flex-none place-items-center rounded-[14px] ${tone.tile}`}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={tone.icon}
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-7"
+        >
+          <path d={tone.glyph} />
+        </svg>
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-xs font-semibold" style={{ color: tone.icon }}>
+          {t(started ? "continueLearning" : "careerClasses")}
+        </span>
+        <span className="text-[15px] font-semibold group-hover:text-brand">
+          {course.title}
+        </span>
+        {started ? (
+          <span className="mt-1 flex flex-col gap-1.5 text-xs text-[#64748B]">
+            <ProgressBar
+              done={course.done ?? 0}
+              total={course.chapterCount}
+              label={course.title}
+            />
+            {t("doneOfTotalChaptersDone", {
+              done: course.done ?? 0,
+              total: course.chapterCount,
+            })}
+          </span>
+        ) : (
+          <span className="text-[13px] text-[#64748B]">
+            {t("countChapters", { count: course.chapterCount })}
+          </span>
+        )}
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * CV completeness as a ring. Under the 70% rule it names the fewest
+ * sections that unlock applying (report §2, F18); above it, the next one.
+ */
+function ResumeNudge({
+  percent,
+  missing,
+}: {
+  percent: number;
+  missing: CompletenessPart[];
+}) {
+  const t = useT();
+  const base = `/${useLang()}`;
+  const ready = canApply(percent);
+  const toFill: CompletenessPart[] = [];
+  let reached = percent;
+  for (const key of missing) {
+    if (ready ? toFill.length : reached >= APPLY_THRESHOLD) break;
+    toFill.push(key);
+    reached += WEIGHTS[key];
+  }
+  // Job intention is edited on My Profile; CV parts open their own section.
+  const partLink = (key: CompletenessPart) =>
+    key === "jobIntention" ? `${base}/profile` : `${base}/cv-editor/${key}`;
+  const tone = ready ? "#15803D" : "#B45309";
+  return (
+    <section
+      aria-labelledby="home-cv-title"
+      className={`flex items-center gap-4 p-[18px] ${card}`}
+    >
+      <span
+        role="progressbar"
+        aria-label={t("resumeCompleteness")}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        className="relative grid size-[72px] flex-none place-items-center"
+      >
+        <svg
+          viewBox="0 0 72 72"
+          aria-hidden
+          className="absolute inset-0 -rotate-90"
+        >
+          <circle
+            cx="36"
+            cy="36"
+            r="30"
+            fill="none"
+            stroke="#F1F3F5"
+            strokeWidth="7"
+          />
+          <circle
+            cx="36"
+            cy="36"
+            r="30"
+            fill="none"
+            stroke={tone}
+            strokeWidth="7"
+            strokeLinecap="round"
+            pathLength={100}
+            strokeDasharray={`${percent} 100`}
+          />
+        </svg>
+        <span className="text-[15px] font-bold tabular-nums">{percent}%</span>
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <h2
+          id="home-cv-title"
+          className="m-0 text-xs font-semibold"
+          style={{ color: tone }}
+        >
+          {t("resumeCompleteness")}
+        </h2>
+        {!ready && (
+          <span className="text-[15px] font-semibold">
+            {toFill.length === 1
+              ? t("fillIn1MoreSectionToStartApplying")
+              : t("fillInNMoreSectionsToStartApplying", { n: toFill.length })}
+          </span>
+        )}
+        {toFill.length ? (
+          <span className="flex flex-wrap gap-2">
+            {toFill.map((key) => (
+              <Link
+                key={key}
+                to={partLink(key)}
+                className="flex items-center gap-1.5 rounded-[10px] border border-solid border-[#E2E8F0] px-3 py-1 text-sm font-semibold text-ink no-underline hover:border-brand"
+              >
+                {t(key)}
+                <span className="text-[#15803D]">+{WEIGHTS[key]}%</span>
+              </Link>
+            ))}
+          </span>
+        ) : (
+          <Link
+            to={`${base}/cv-editor`}
+            className="text-sm font-semibold text-brand"
+          >
+            {t("yourResumeIsPercentComplete", { percent })}
+          </Link>
+        )}
+      </span>
     </section>
   );
 }

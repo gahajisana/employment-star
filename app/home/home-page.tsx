@@ -15,7 +15,13 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { Link, useFetcher, useLocation, useSearchParams } from "react-router";
+import {
+  Link,
+  useFetcher,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router";
 
 import type { HiringCompany } from "../companies/catalog.server";
 import { formatListingCount } from "../companies/format";
@@ -26,7 +32,7 @@ import { JobCard } from "../jobs/job-card";
 import { HOME_JOBS_ID, jobDetailLink } from "../jobs/links";
 import type { HomeCatalog } from "./catalog.server";
 import { readFilters, writeFilters, type HomeFilters } from "./search";
-import { SearchForm } from "./search-form";
+import { KeywordSearch, SearchForm } from "./search-form";
 import { HOME_THEME } from "./theme";
 import "./home.css";
 
@@ -220,9 +226,11 @@ function CompanyStrip({
 interface HomePageProps {
   catalog: HomeCatalog;
   title: string;
-  /** Second line of the guest headline, set in the italic serif. */
+  /** Second line of the headline, set in the italic serif. */
   titleAccent?: string;
-  subtitle: string;
+  /** Small note above the headline. */
+  eyebrow?: ReactNode;
+  subtitle?: string;
   intro?: ReactNode;
   dashboard?: ReactNode;
   outro?: ReactNode;
@@ -232,6 +240,7 @@ export function HomePage({
   catalog,
   title,
   titleAccent,
+  eyebrow,
   subtitle,
   intro,
   dashboard,
@@ -243,6 +252,7 @@ export function HomePage({
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params);
   const [resetKey, setResetKey] = useState(0);
+  const navigate = useNavigate();
 
   // Filters skip the page loader so the URL updates at once; fetch the
   // matching catalog from this route instead.
@@ -289,14 +299,28 @@ export function HomePage({
             aria-labelledby="home-title"
           >
             <div
+              // Members get a shorter hero: the dashboard is the point.
               className={`mx-auto flex max-w-[980px] flex-col items-center px-gutter text-center ${
-                searching ? "py-10" : "pt-16 pb-16 md:pt-20"
+                dashboard
+                  ? "pt-8 pb-10"
+                  : searching
+                    ? "py-10"
+                    : "pt-16 pb-16 md:pt-20"
               }`}
             >
+              {eyebrow && !searching && (
+                <p className="intro m-0 mb-5 inline-flex items-center gap-2 rounded-full border border-solid border-[#E2E8F0] bg-white px-3 py-1 text-[13px] text-[#475569]">
+                  <span
+                    aria-hidden
+                    className="size-[7px] rounded-full bg-[#15803D]"
+                  />
+                  {eyebrow}
+                </p>
+              )}
               <h1
                 id="home-title"
                 className={`intro m-0 font-[family-name:var(--font-display)] font-bold tracking-[-0.035em] text-balance [--d:80ms] ${
-                  searching
+                  searching || dashboard
                     ? "text-[clamp(28px,3.4vw,40px)] leading-[1.15]"
                     : "text-[clamp(36px,4.6vw,60px)] leading-[1.05]"
                 }`}
@@ -311,16 +335,35 @@ export function HomePage({
                   </>
                 )}
               </h1>
-              <p className="intro m-0 mt-5 max-w-[56ch] text-base leading-relaxed text-[#475569] [--d:160ms] md:text-[17px]">
-                {subtitle}
-              </p>
-              <div className="intro mt-8 flex w-full justify-center [--d:240ms]">
-                <SearchForm
-                  filters={filters}
-                  resetKey={resetKey}
-                  onChange={update}
-                  onClear={clear}
-                />
+              {subtitle && (
+                <p className="intro m-0 mt-5 max-w-[56ch] text-base leading-relaxed text-[#475569] [--d:160ms] md:text-[17px]">
+                  {subtitle}
+                </p>
+              )}
+              <div
+                className={`intro flex w-full justify-center [--d:240ms] ${dashboard ? "mt-6" : "mt-8"}`}
+              >
+                {dashboard ? (
+                  // Members search the full listing; Home stays a dashboard.
+                  <div className="home-search">
+                    <KeywordSearch
+                      keyword=""
+                      onSearch={(keyword) => {
+                        if (keyword)
+                          void navigate(
+                            `/${lang}/jobs?${new URLSearchParams({ q: keyword })}`,
+                          );
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <SearchForm
+                    filters={filters}
+                    resetKey={resetKey}
+                    onChange={update}
+                    onClear={clear}
+                  />
+                )}
               </div>
             </div>
           </section>

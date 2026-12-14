@@ -1,5 +1,5 @@
 import { ArrowRightOutlined } from "@ant-design/icons";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Link, type To } from "react-router";
 
 import { useLang, useT } from "../i18n";
@@ -18,7 +18,16 @@ const TYPE_TONES: Record<JobType, { line: string; label: string }> = {
   contract: { line: "bg-amber", label: "bg-amber-soft text-[#B45309]" },
 };
 
-export function JobCard({ job, to }: { job: JobSummary; to: To }) {
+export function JobCard({
+  job,
+  to,
+  footer,
+}: {
+  job: JobSummary;
+  to: To;
+  /** Extra line under the pay row, e.g. the match score. */
+  footer?: ReactNode;
+}) {
   const t = useT();
   const lang = useLang();
   const today = useToday();
@@ -99,6 +108,7 @@ export function JobCard({ job, to }: { job: JobSummary; to: To }) {
           <ArrowRightOutlined />
         </span>
       </span>
+      {footer}
     </Link>
   );
 }

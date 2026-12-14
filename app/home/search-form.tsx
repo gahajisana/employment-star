@@ -36,7 +36,7 @@ interface SearchFormProps {
   onClear: () => void;
 }
 
-function KeywordSearch({
+export function KeywordSearch({
   keyword,
   onSearch,
 }: {

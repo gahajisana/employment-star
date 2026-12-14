@@ -10,6 +10,8 @@ import {
 } from "react-router";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import type { ApplicationListItem } from "../applications/applications.server";
+import type { ClassSummary } from "../classes/classes.server";
 import { LanguageSwitcher } from "../i18n/language-switcher";
 import type { JobSummary } from "../jobs/jobs.contracts";
 import type { Recommendation } from "../matching/recommendations.server";
@@ -73,6 +75,11 @@ function renderHome(
     province: string | null;
   } | null = email ? { percent: 0, missing: [], province: null } : null,
   recommendations: { cvReady: boolean; items: Recommendation[] } | null = null,
+  member: {
+    name?: string;
+    application?: ApplicationListItem;
+    course?: ClassSummary;
+  } = {},
 ) {
   const Stub = createRoutesStub([
     {
@@ -91,9 +98,11 @@ function renderHome(
         {
           index: true,
           loader: async ({ request }) => ({
+            name: member.name ?? null,
             resume,
             recommendations,
-            courses: null,
+            application: member.application ?? null,
+            course: member.course ?? null,
             catalog: await loadHomeCatalog(
               createDb(state.db),
               new URL(request.url),
@@ -547,7 +556,7 @@ describe("Home session views", () => {
     expect(main.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
-  it("uses the same working search from the member dashboard", async () => {
+  it("sends the member search to the full job listing", async () => {
     renderHome("/en", "member@example.com");
     expect(await screen.findByRole("progressbar")).toBeInTheDocument();
     expect(
@@ -556,40 +565,30 @@ describe("Home session views", () => {
     expect(
       screen.queryByRole("heading", { name: "Four steps to your interview" }),
     ).toBeNull();
+    // Filters live on the Jobs page; Home keeps only the keyword bar.
+    expect(screen.queryByRole("group", { name: "Location" })).toBeNull();
 
-    const input = screen.getByRole("textbox", {
-      name: "Search jobs or companies",
-    });
-    await userEvent.type(input, "Awan{Enter}");
-    expect(await screen.findByText(statusText("1 job found"))).toBeVisible();
-    expect(location()).toBe("/en?q=Awan");
-    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Clear all" }));
-    expect(await screen.findByRole("progressbar")).toBeInTheDocument();
-    expect(location()).toBe("/en");
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Search jobs or companies" }),
+      "Awan{Enter}",
+    );
+    await waitFor(() => expect(location()).toBe("/en/jobs?q=Awan"));
   });
 
-  it("opens a signed-in recommendation using the matching demo record", async () => {
+  it("opens a job from the member picks before the CV is ready", async () => {
     renderHome("/en", "member@example.com");
-    await userEvent.click(
-      await screen.findByRole("link", { name: /Frontend Developer/ }),
+    const section = within(
+      (
+        await screen.findByRole("heading", { name: "Recommended jobs" })
+      ).closest("section")!,
     );
-    expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Frontend Developer",
-      }),
-    ).toBeVisible();
-    expect(location()).toBe("/en/jobs/2");
-    expect(
-      screen.getByRole("heading", { name: "PT Awan Kode Nusantara" }),
-    ).toBeVisible();
-    expect(
-      screen.getByText(
-        "This sample listing does not have a job description yet.",
-      ),
-    ).toBeVisible();
+    const links = section
+      .getAllByRole("link")
+      .filter((a) => a.getAttribute("href")?.startsWith("/en/jobs/"));
+    expect(links).toHaveLength(3);
+    const href = links[0].getAttribute("href")!;
+    await userEvent.click(links[0]);
+    await waitFor(() => expect(location()).toBe(href));
   });
 });
 
@@ -632,6 +631,79 @@ describe("Home member dashboard on real résumé data", () => {
       "href",
       "/en/profile",
     );
+  });
+});
+
+describe("Home member greeting, application and class", () => {
+  const resume = { percent: 80, missing: [], province: null };
+  const application: ApplicationListItem = {
+    id: "APP-1",
+    status: "pending",
+    createdAt: new Date("2026-01-01"),
+    updatedAt: new Date("2026-01-02"),
+    unread: false,
+    job: {
+      id: "JOB-002",
+      title: "Pengembang Aplikasi",
+      titleEn: "App Developer",
+      city: "Bandung",
+      company: "PT Awan Kode",
+    },
+  };
+  const course: ClassSummary = {
+    id: "wawancara-pertama",
+    title: "Your first job interview",
+    category: "interview",
+    cover: "Wawancara",
+    minutes: 30,
+    chapterCount: 5,
+    done: 2,
+  };
+
+  it("greets by first name and shows the latest application step", async () => {
+    renderHome("/en", "member@example.com", resume, null, {
+      name: "Najma",
+      application,
+      course,
+    });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /Hi Najma,/ }),
+    ).toBeVisible();
+    const card = within(
+      screen
+        .getByRole("heading", { name: "Latest application" })
+        .closest("section")!,
+    );
+    expect(card.getByText("App Developer · PT Awan Kode")).toBeVisible();
+    expect(
+      card.getByRole("link", { name: "View application" }),
+    ).toHaveAttribute("href", "/en/messages?application=APP-1");
+    const steps = card.getAllByRole("listitem");
+    expect(steps.map((li) => li.textContent)).toEqual([
+      "Delivered",
+      "Pending confirmation",
+      "Interview invited",
+    ]);
+    expect(steps[1]).toHaveAttribute("aria-current", "step");
+  });
+
+  it("offers the class in progress and the CV status", async () => {
+    renderHome("/en", "member@example.com", resume, null, { course });
+    const link = await screen.findByRole("link", {
+      name: /Your first job interview/,
+    });
+    expect(link).toHaveAttribute("href", "/en/classes/wawancara-pertama");
+    expect(within(link).getByText("2 of 5 chapters done")).toBeVisible();
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "80",
+    );
+    expect(
+      screen.queryByRole("heading", { name: "Latest application" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("heading", { level: 1, name: /Welcome back,/ }),
+    ).toBeVisible();
   });
 });
 
@@ -706,7 +778,11 @@ describe("Home recommended jobs from smart matching", () => {
         name: "Complete your CV to see jobs that match you",
       }),
     ).toHaveAttribute("href", "/en/cv-editor");
-    expect(section.getByText("Frontend Developer")).toBeVisible();
+    expect(
+      section
+        .getAllByRole("link")
+        .filter((a) => a.getAttribute("href")?.startsWith("/en/jobs/")),
+    ).toHaveLength(3);
     expect(section.queryByText(/% match$/)).toBeNull();
     expect(section.queryByText("Matches your skills")).toBeNull();
   });
