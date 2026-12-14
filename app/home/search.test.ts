@@ -2,15 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isCityOf } from "../data/regions";
 import { DEMO_EMPLOYERS, DEMO_JOBS } from "./demo";
-import {
-  filterEmployers,
-  filterJobs,
-  formatPosted,
-  formatSalary,
-  readFilters,
-  salaryError,
-  writeFilters,
-} from "./search";
+import { formatSalary, readFilters, salaryError, writeFilters } from "./search";
 
 const filters = (query = "") => readFilters(new URLSearchParams(query));
 
@@ -116,59 +108,7 @@ describe("home query filters", () => {
   });
 });
 
-describe("local job and employer search", () => {
-  it("searches titles, skills and company names case-insensitively", () => {
-    expect(filterJobs(DEMO_JOBS, filters("q=FRONTEND"))).toHaveLength(2);
-    expect(filterJobs(DEMO_JOBS, filters("q=react"))).toHaveLength(2);
-    expect(filterJobs(DEMO_JOBS, filters("q=Telkom"))).toHaveLength(3);
-    expect(filterEmployers(DEMO_EMPLOYERS, "  TELKOM ")).toHaveLength(1);
-  });
-
-  it("combines dimensions with AND and multiple job types with OR", () => {
-    const selected = filters(
-      "province=DKI+Jakarta&city=Jakarta+Selatan&education=S1&jobType=fullTime&jobType=contract&workType=remote",
-    );
-    const results = filterJobs(DEMO_JOBS, selected);
-    expect(results).toHaveLength(0);
-    const withNoDegree = filterJobs(DEMO_JOBS, { ...selected, education: "" });
-    expect(withNoDegree.map((job) => job.id)).toEqual(["tokopedia-copywriter"]);
-    expect(
-      filterJobs(DEMO_JOBS, filters("jobType=internship&jobType=partTime")),
-    ).toHaveLength(8);
-  });
-
-  it("matches overlapping salary ranges and excludes undisclosed pay", () => {
-    const results = filterJobs(
-      DEMO_JOBS,
-      filters("salaryMin=9500000&salaryMax=10000000"),
-    );
-    expect(results.map((job) => job.id)).toContain("telkom-frontend");
-    expect(results.map((job) => job.id)).not.toContain("bca-data");
-    expect(
-      results.every((job) => job.salaryMin !== null && job.salaryMax !== null),
-    ).toBe(true);
-  });
-
-  it("filters job language independently from the UI language", () => {
-    const results = filterJobs(
-      DEMO_JOBS,
-      filters("language=en&workType=remote"),
-    );
-    expect(results.map((job) => job.id)).toEqual([
-      "ruangguru-tutor",
-      "traveloka-frontend",
-    ]);
-  });
-
-  it("sorts salary highest-first, puts negotiable jobs last, and leaves fixtures untouched", () => {
-    const original = DEMO_JOBS.map((job) => job.id);
-    const results = filterJobs(DEMO_JOBS, filters("sort=highestSalary"));
-    expect(results[0].id).toBe("dana-security");
-    expect(results.at(-1)?.salaryMin).toBeNull();
-    expect(DEMO_JOBS.map((job) => job.id)).toEqual(original);
-    expect(filterJobs(DEMO_JOBS, filters())[0].postedDaysAgo).toBe(0);
-  });
-
+describe("sample jobs", () => {
   it("includes at least twenty coherent sample jobs with valid cascade locations", () => {
     expect(DEMO_JOBS.length).toBeGreaterThanOrEqual(20);
     expect(new Set(DEMO_JOBS.map((job) => job.id)).size).toBe(DEMO_JOBS.length);
@@ -221,11 +161,5 @@ describe("home salary and posted-date copy", () => {
     expect(
       salaryError({ salaryMin: 9_000_000, salaryMax: null }),
     ).toBeUndefined();
-  });
-
-  it("localizes today, yesterday and older sample posting dates", () => {
-    expect(formatPosted(0, "en")).toBe("Posted: Today");
-    expect(formatPosted(1, "id")).toBe("Diposting: Kemarin");
-    expect(formatPosted(3, "id")).toBe("Diposting 3 hari lalu");
   });
 });

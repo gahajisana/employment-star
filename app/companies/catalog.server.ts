@@ -68,6 +68,30 @@ export async function browseCompanies(db: AppDb, filters: CompanyFilters) {
   };
 }
 
+/** Companies with the most listable jobs first, for the Home strip. */
+export async function listHiringCompanies(
+  db: AppDb,
+  keyword: string,
+  limit: number,
+) {
+  const rows = await db
+    .select({ ...companyFields, jobCount: count(jobs.id) })
+    .from(companies)
+    .innerJoin(jobs, and(eq(jobs.companyId, companies.id), listableJob))
+    .where(
+      keyword
+        ? sql`instr(lower(${companies.name}), lower(${keyword})) > 0`
+        : undefined,
+    )
+    .groupBy(companies.id)
+    .orderBy(desc(count(jobs.id)), asc(companies.name))
+    .limit(limit);
+  return rows.map((row) => withPublicLogo(row));
+}
+export type HiringCompany = Awaited<
+  ReturnType<typeof listHiringCompanies>
+>[number];
+
 function publicWebsiteUrl(value: string | null) {
   if (!value) return null;
   try {

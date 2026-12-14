@@ -3,8 +3,8 @@ import { ArrowRightOutlined } from "@ant-design/icons";
 import { useState, type CSSProperties } from "react";
 import { Link, useLoaderData, useLocation } from "react-router";
 
-import { listClasses } from "../classes/classes.server";
-import { CATEGORY } from "../classes/category";
+import { listClasses, type ClassSummary } from "../classes/classes.server";
+import { ClassCard } from "../classes/ui";
 import { toneFor } from "../components/tones";
 import { DEMO_JOBS, type DemoJob } from "../data/home-demo";
 import { HomePage } from "../home/home-page";
@@ -18,6 +18,7 @@ import {
   useT,
 } from "../i18n";
 import { createDb } from "../db/index.server";
+import { loadHomeCatalog } from "../home/catalog.server";
 import { getCurrentUser } from "../lib/auth/session.server";
 import { HOME_JOBS_ID, jobDetailLink } from "../jobs/links";
 import { useSessionEmail } from "../lib/auth/use-session-email";
@@ -44,29 +45,31 @@ export function meta({ params }: Route.MetaArgs) {
   ];
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await getCurrentUser(request, env);
-  if (!user) return { resume: null, recommendations: null, courses: null };
+export async function loader({ request, params, url }: Route.LoaderArgs) {
   const db = createDb(env.DB);
+  const lang = isLang(params.lang) ? params.lang : DEFAULT_LANG;
+  const [user, catalog] = await Promise.all([
+    getCurrentUser(request, env),
+    loadHomeCatalog(db, url),
+  ]);
+  if (!user)
+    return { resume: null, recommendations: null, courses: null, catalog };
   const [{ content, jobIntention }, recommendations, classes] =
     await Promise.all([
       getResume(db, user.id),
       getRecommendations(db, user.id),
-      listClasses(
-        db,
-        user.id,
-        isLang(params.lang) ? params.lang : DEFAULT_LANG,
-      ),
+      listClasses(db, user.id, lang),
     ]);
   const { percent, missing } = completeness(content, jobIntention);
   return {
     resume: { percent, missing, province: jobIntention?.province ?? null },
     recommendations,
     courses: classes.slice(0, 3),
+    catalog,
   };
 }
 
-// Home filters are client-side: skip the loader on filter-only URL changes.
+// Home filters only change the URL; HomePage fetches the matching catalog itself.
 export { shouldRevalidate } from "./lang-layout";
 
 const LANGUAGES = { en: "english", id: "indonesian" } as const;
@@ -192,14 +195,17 @@ function JobList({ jobs }: { jobs: DemoJob[] }) {
 export default function Home() {
   const t = useT();
   const email = useSessionEmail();
+  const { catalog } = useLoaderData<typeof loader>();
   return email ? (
     <HomePage
+      catalog={catalog}
       title={t("letSLandYourNextRole")}
       subtitle={t("jobsPickedFromYourResumeAndJobIntention")}
       dashboard={<MemberDashboard />}
     />
   ) : (
     <HomePage
+      catalog={catalog}
       title={t("yourNextCareerStep")}
       titleAccent={t("startsHere")}
       subtitle={t(
@@ -214,7 +220,6 @@ export default function Home() {
 /** Four steps on one line; hovering or clicking a step fills the line to it. */
 function HowItWorks() {
   const t = useT();
-  const lang = useLang();
   const [active, setActive] = useState(0);
   const steps: { title: MessageKey; text: string }[] = [
     {
@@ -236,22 +241,13 @@ function HowItWorks() {
 
   return (
     <section className={`${container} py-20`}>
-      <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
-        <div className="flex flex-col gap-3">
-          <span className="text-xs font-bold tracking-[0.14em] text-brand uppercase">
-            {t("howItWorks")}
-          </span>
-          <h2 className="m-0 font-[family-name:var(--font-display)] text-[clamp(28px,3vw,44px)] leading-[1.08] font-bold tracking-[-0.03em]">
-            {t("fourStepsToYourInterview")}
-          </h2>
-        </div>
-        <Link
-          to={`/${lang}/login`}
-          className="press inline-flex items-center gap-2 rounded-full bg-navy px-6 py-3 text-sm font-semibold text-white no-underline hover:bg-brand"
-        >
-          {t("getStarted")}
-          <ArrowRightOutlined aria-hidden className="text-xs" />
-        </Link>
+      <div data-reveal className="mb-14 flex flex-col gap-3">
+        <span className="text-xs font-bold tracking-[0.14em] text-brand uppercase">
+          {t("howItWorks")}
+        </span>
+        <h2 className="m-0 font-[family-name:var(--font-display)] text-[clamp(28px,3vw,44px)] leading-[1.08] font-bold tracking-[-0.03em]">
+          {t("fourStepsToYourInterview")}
+        </h2>
       </div>
       <div className="relative">
         {/* Track, then the filled part up to the chosen step (desktop only). */}
@@ -268,7 +264,11 @@ function HowItWorks() {
         />
         <ol className="relative m-0 grid list-none gap-8 p-0 sm:grid-cols-2 md:grid-cols-4">
           {steps.map(({ title, text }, i) => (
-            <li key={title}>
+            <li
+              key={title}
+              data-reveal
+              style={{ "--d": `${i * 90}ms` } as CSSProperties}
+            >
               <button
                 type="button"
                 aria-pressed={i === active}
@@ -309,19 +309,24 @@ function GuestLoginCall() {
   const lang = useLang();
   return (
     <section className={`${container} pb-24`}>
-      <div className="flex flex-col items-center gap-4 rounded-3xl bg-navy px-8 py-16 text-center text-white">
-        <img src="/logo.png" alt="" className="h-12 w-12" />
-        <h2 className="m-0 max-w-[24ch] font-[family-name:var(--font-display)] text-[clamp(28px,3vw,40px)] leading-[1.1] font-bold tracking-[-0.03em] text-balance">
-          {t("readyToTakeTheNextStep")}
-        </h2>
-        <p className="m-0 max-w-[48ch] text-[#C7D0E3]">
-          {t(
-            "signInWithYourEmailToSaveOpeningsCompleteYourCvAndTrackApplicationsYourAccountIsCreatedAutomatically",
-          )}
-        </p>
+      <div
+        data-reveal
+        className="mx-auto flex max-w-[860px] flex-col items-center gap-6 rounded-2xl bg-navy px-8 py-10 text-center text-white md:flex-row md:px-10 md:text-left"
+      >
+        <img src="/logo.png" alt="" className="h-12 w-12 flex-none" />
+        <div className="flex flex-1 flex-col gap-2">
+          <h2 className="m-0 font-[family-name:var(--font-display)] text-[clamp(22px,2.2vw,28px)] leading-[1.15] font-bold tracking-[-0.02em] text-balance">
+            {t("readyToTakeTheNextStep")}
+          </h2>
+          <p className="m-0 max-w-[52ch] text-sm leading-relaxed text-[#C7D0E3]">
+            {t(
+              "signInWithYourEmailToSaveOpeningsCompleteYourCvAndTrackApplicationsYourAccountIsCreatedAutomatically",
+            )}
+          </p>
+        </div>
         <Link
           to={`/${lang}/login`}
-          className="press mt-2 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-[15px] font-bold text-navy no-underline hover:bg-brand-soft"
+          className="press inline-flex flex-none items-center gap-2 rounded-[10px] bg-white px-6 py-3 text-[15px] font-bold text-navy no-underline hover:bg-brand-soft"
         >
           {t("logIn")}
           <ArrowRightOutlined aria-hidden />
@@ -528,40 +533,35 @@ function MemberDashboard() {
         )}
       </section>
 
-      <section className={`${container} pt-16`}>
-        <SectionHeading title={t("suggestedCourses")} to={`${base}/classes`} />
-        <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
-          {courses?.map((c, i) => (
-            <li
-              key={c.id}
-              data-reveal
-              style={{ "--d": `${i * 90}ms` } as CSSProperties}
-            >
-              <Link
-                to={`${base}/classes/${c.id}`}
-                className={`lift group flex h-full flex-col items-start gap-3 p-6 no-underline ${card}`}
-              >
-                <span
-                  className={`rounded px-2 py-0.5 text-xs font-semibold ${CATEGORY[c.category].tag}`}
-                >
-                  {t(CATEGORY[c.category].label)}
-                </span>
-                <span className="text-lg leading-snug font-semibold tracking-tight text-ink group-hover:text-brand">
-                  {c.title}
-                </span>
-                <span className="mt-auto flex flex-wrap items-center gap-2 pt-2 text-sm">
-                  <span className="rounded-md bg-[#ECFDF3] px-3 py-1 font-bold text-[#15803D]">
-                    {t("chapters1And2AreFree")}
-                  </span>
-                  <span className="text-[#6B7280]">
-                    {t("countChapters", { count: c.chapterCount })}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ClassList title={t("suggestedCourses")} courses={courses} />
     </div>
+  );
+}
+
+/** Career classes on Home; chapters 1 and 2 are open to everyone, the rest after login. */
+function ClassList({
+  title,
+  courses,
+}: {
+  title: string;
+  courses: ClassSummary[] | null;
+}) {
+  const base = `/${useLang()}`;
+  if (!courses?.length) return null;
+  return (
+    <section className={`${container} pt-16`}>
+      <SectionHeading title={title} to={`${base}/classes`} />
+      <ul className="m-0 grid list-none gap-5 p-0 md:grid-cols-3">
+        {courses.map((c, i) => (
+          <li
+            key={c.id}
+            data-reveal
+            style={{ "--d": `${i * 90}ms` } as CSSProperties}
+          >
+            <ClassCard c={c} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -4,14 +4,15 @@ import {
   EDUCATION_LEVELS,
   JOB_TYPES,
   WORK_TYPES,
-  type DemoEmployer,
-  type DemoJob,
   type EducationLevel,
   type JobType,
   type WorkType,
 } from "./demo";
 
 export const KEYWORD_MAX = 50;
+// Home shows a short real list: 6 fills two rows of the 3-column card grid.
+export const HOME_JOB_COUNT = 6;
+export const HOME_COMPANY_COUNT = 12;
 export const JOB_PAGE_SIZE = 10;
 export const EMPLOYER_PAGE_SIZE = 4;
 
@@ -138,60 +139,6 @@ export function writeFilters(
   return params;
 }
 
-export function filterJobs(
-  jobs: readonly DemoJob[],
-  filters: HomeFilters,
-): DemoJob[] {
-  const keyword = filters.keyword.toLowerCase();
-  const hasSalary = filters.salaryMin !== null || filters.salaryMax !== null;
-
-  return jobs
-    .filter((job) => {
-      const searchable = [job.title, job.companyName, ...job.skills]
-        .join(" ")
-        .toLowerCase();
-      if (keyword && !searchable.includes(keyword)) return false;
-      if (filters.province && job.province !== filters.province) return false;
-      if (filters.city && job.city !== filters.city) return false;
-      if (filters.education && job.education !== filters.education)
-        return false;
-      if (filters.jobTypes.length && !filters.jobTypes.includes(job.jobType))
-        return false;
-      if (filters.workType && job.workType !== filters.workType) return false;
-      if (filters.language && !job.languages.includes(filters.language))
-        return false;
-
-      if (hasSalary) {
-        const min = job.salaryMin ?? job.salaryMax;
-        const max = job.salaryMax ?? job.salaryMin;
-        // Undisclosed salaries cannot be assumed to match a numeric range.
-        if (min === null || max === null) return false;
-        if (filters.salaryMin !== null && max < filters.salaryMin) return false;
-        if (filters.salaryMax !== null && min > filters.salaryMax) return false;
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      if (filters.sort === "highestSalary") {
-        const difference =
-          (b.salaryMax ?? b.salaryMin ?? -1) -
-          (a.salaryMax ?? a.salaryMin ?? -1);
-        if (difference) return difference;
-      }
-      return a.postedDaysAgo - b.postedDaysAgo || a.id.localeCompare(b.id);
-    });
-}
-
-export function filterEmployers(
-  employers: readonly DemoEmployer[],
-  keyword: string,
-): DemoEmployer[] {
-  const search = keyword.trim().toLowerCase();
-  return employers.filter((employer) =>
-    employer.name.toLowerCase().includes(search),
-  );
-}
-
 export function formatSalary(range: SalaryRange, lang: Lang): string {
   const { salaryMin: min, salaryMax: max } = range;
   if (min === null && max === null) return translate(lang, "negotiable");
@@ -207,12 +154,4 @@ export function formatSalary(range: SalaryRange, lang: Lang): string {
     text = translate(lang, "upToAmount", { amount: currency(max!) });
   }
   return `${text} / ${translate(lang, "perMonth").toLowerCase()}`;
-}
-
-export function formatPosted(days: number, lang: Lang): string {
-  if (days === 0)
-    return `${translate(lang, "posted")}: ${translate(lang, "today")}`;
-  if (days === 1)
-    return `${translate(lang, "posted")}: ${translate(lang, "yesterday")}`;
-  return translate(lang, "postedCountDaysAgo", { count: days });
 }
