@@ -534,14 +534,18 @@ export default function JobDetail() {
                           verified={demo?.companyVerified}
                         />
                       </h2>
-                      <p className="m-0 mt-0.5 text-sm text-[#64748B]">
-                        {[
-                          job.company.industry,
-                          job.company.size &&
-                            `${t("companySize")}: ${job.company.size}`,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+                      <p className="m-0 mt-0.5 flex flex-wrap gap-x-1.5 text-sm text-[#64748B]">
+                        {job.company.industry && (
+                          <span>{job.company.industry}</span>
+                        )}
+                        {job.company.industry && job.company.size && (
+                          <span aria-hidden>·</span>
+                        )}
+                        {job.company.size && (
+                          <span>
+                            {t("companySize")}: {job.company.size}
+                          </span>
+                        )}
                       </p>
                     </div>
                   </div>
