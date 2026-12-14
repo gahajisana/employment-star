@@ -62,7 +62,8 @@ describe("getRecommendations", () => {
   it("keeps only scores >= 50, sorted by score", async () => {
     await profile("Analis Data", "Jakarta Pusat");
     const { items } = await getRecommendations(db, "A");
-    expect(items.map((i) => i.match.score)).toEqual([67, 67, 58]);
+    // Only JOB-001 asks for SQL (read from its requirements); the rest ask "Teliti".
+    expect(items.map((i) => i.match.score)).toEqual([96]);
     expect(items.at(-1)?.job.id).toBe("JOB-001");
   });
 
@@ -70,13 +71,13 @@ describe("getRecommendations", () => {
     await profile("Analis Data", "Jakarta Pusat");
     await db
       .update(jobs)
-      .set({ skills: ["SQL"] })
+      .set({ skills: ["Python"] })
       .where(eq(jobs.id, "JOB-001"));
 
     const { items } = await getRecommendations(db, "A");
     expect(items[0]).toMatchObject({
       job: { id: "JOB-001" },
-      match: { score: 75 },
+      match: { score: 59 }, // stored skills win over the requirements text
     });
     expect(items[0]?.job).not.toHaveProperty("skills");
   });

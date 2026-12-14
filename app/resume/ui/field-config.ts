@@ -1,5 +1,6 @@
 // Per-section field lists for the CV editor, mirroring the entry validators.
 import type { MessageKey } from "../../i18n";
+import { SKILLS } from "../../matching/skills";
 import {
   DEGREES,
   LANGUAGE_LEVELS,
@@ -18,6 +19,8 @@ export type FieldSpec = {
   max?: number;
   /** Month fields only: label of the checkbox that stores `null` ("Present"). */
   presentKey?: MessageKey;
+  /** Text fields only: suggested values; free text stays allowed. */
+  suggestions?: readonly string[];
 };
 
 const start: FieldSpec = {
@@ -153,7 +156,15 @@ export const fieldConfig: Record<SectionId, FieldSpec[]> = {
     },
   ],
   professionalSkills: [
-    { name: "name", labelKey: "skill", kind: "text", required: true, max: 40 },
+    {
+      name: "name",
+      labelKey: "skill",
+      kind: "text",
+      required: true,
+      max: 40,
+      // Same names the matcher reads from job requirements.
+      suggestions: SKILLS.map((s) => s.name),
+    },
     {
       name: "level",
       labelKey: "level",

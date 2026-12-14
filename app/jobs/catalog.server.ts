@@ -16,6 +16,7 @@ import {
 
 import type { AppDb } from "../db/index.server";
 import { companies, jobs, savedJobs } from "../db/schema";
+import { extractSkills } from "../matching/skills";
 import { SALARY_RANGES, type JobsFilters } from "./browse";
 import type { JobDetail, JobListing, JobSummary } from "./jobs.contracts";
 import { companyLogoUrl } from "./logos";
@@ -205,6 +206,10 @@ export async function browseCatalog(
 }
 
 /** Every open job, with the extra fields matching needs. */
+/** Stored skills, or the dictionary skills read from the requirements while the seed leaves them empty. */
+const jobSkills = (stored: string[], requirements: string) =>
+  stored.length ? stored : extractSkills(requirements);
+
 export async function listOpenJobs(
   db: AppDb,
 ): Promise<
@@ -215,16 +220,20 @@ export async function listOpenJobs(
       ...summaryFields,
       experienceMinYears: jobs.experienceMinYears,
       skills: jobs.skills,
+      requirements: jobs.requirementsId,
+      requirementsEn: jobs.requirementsEn,
     })
     .from(jobs)
     .innerJoin(companies, eq(jobs.companyId, companies.id))
     .where(or(isNull(jobs.status), ne(jobs.status, "closed")))
     .orderBy(...orderJobs("newest"));
-  return rows.map(({ experienceMinYears, skills, ...row }) => ({
-    job: summarize(row),
-    experienceMinYears,
-    skills,
-  }));
+  return rows.map(
+    ({ experienceMinYears, skills, requirements, requirementsEn, ...row }) => ({
+      job: summarize(row),
+      experienceMinYears,
+      skills: jobSkills(skills, requirementsEn ?? requirements),
+    }),
+  );
 }
 
 export async function getJobDetail(
@@ -312,7 +321,7 @@ export async function getJobDetailWithSkills(
     companyDescriptionEn,
     similarJobs: related.map(summarize),
   };
-  return { detail, skills };
+  return { detail, skills: jobSkills(skills, requirementsEn ?? requirements) };
 }
 
 export async function listSavedJobs(
