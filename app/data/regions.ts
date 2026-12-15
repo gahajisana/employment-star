@@ -27,6 +27,7 @@ export const REGIONS: Record<string, readonly string[]> = {
     "Kota Magelang",
     "Kota Salatiga",
     "Kota Tegal",
+    "Kabupaten Kudus",
   ],
   "DI Yogyakarta": ["Kota Yogyakarta", "Kabupaten Sleman", "Kabupaten Bantul"],
   "Jawa Timur": [
