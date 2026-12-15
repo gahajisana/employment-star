@@ -1,48 +1,44 @@
 import {
   ArrowRightOutlined,
+  CaretRightOutlined,
+  PauseOutlined,
   FileTextOutlined,
   LineChartOutlined,
-  PauseOutlined,
-  CaretRightOutlined,
   ReadOutlined,
   ThunderboltOutlined,
 } from "@ant-design/icons";
 import { Button, ConfigProvider, Empty, Layout, Select } from "antd";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import {
   Link,
+  useFetcher,
   useLocation,
   useNavigate,
   useSearchParams,
-  useViewTransitionState,
 } from "react-router";
 
-import { type Lang, LOCALES, useLang, useT } from "../i18n";
+import type { HiringCompany } from "../companies/catalog.server";
+import { formatListingCount } from "../companies/format";
+import { CountHeading, ListingGrid } from "../components/listing";
+import { useLang, useT } from "../i18n";
+import { CompanyLogo } from "../jobs/company-logo";
+import { JobCard } from "../jobs/job-card";
 import { HOME_JOBS_ID, jobDetailLink } from "../jobs/links";
-import {
-  DEMO_EMPLOYERS,
-  DEMO_JOBS,
-  type DemoEmployer,
-  type DemoJob,
-} from "./demo";
-import { PreviewDrawer, type HomePreview } from "./preview-drawer";
-import {
-  filterEmployers,
-  filterJobs,
-  formatPosted,
-  readFilters,
-  writeFilters,
-  type HomeFilters,
-} from "./search";
-import { SearchForm } from "./search-form";
+import type { HomeCatalog } from "./catalog.server";
+import { readFilters, writeFilters, type HomeFilters } from "./search";
+import { KeywordSearch, SearchForm } from "./search-form";
 import { HOME_THEME } from "./theme";
 import "./home.css";
 
-const HOME_JOB_COUNT = 6;
-
 /**
- * Soft card themes (paper, ink, dot texture, accent, button). Each company
- * keeps the same theme everywhere, so its cards are recognisable.
+ * Soft card themes (paper, ink, dot texture, accent, button) for the
+ * feature cards.
  */
 const THEMES = [
   {
@@ -102,9 +98,6 @@ const THEMES = [
 ] as const;
 type Theme = (typeof THEMES)[number];
 
-const themeFor = (key: string): Theme =>
-  THEMES[[...key].reduce((sum, c) => sum + c.charCodeAt(0), 0) % THEMES.length];
-
 /** Colours of a theme, as inline style. */
 const paper = (theme: Theme): CSSProperties => ({
   backgroundColor: theme.bg,
@@ -116,12 +109,6 @@ const dots = (theme: Theme): CSSProperties => ({
   backgroundColor: theme.dot,
   opacity: 0.35,
 });
-
-const initials = (name: string) =>
-  name
-    .replace(/^PT\.?\s+/, "")
-    .slice(0, 2)
-    .toUpperCase();
 
 const FEATURES = [
   {
@@ -146,179 +133,46 @@ const FEATURES = [
   },
 ] as const;
 
-/** Card-sized salary: "Rp 7 jt – 10 jt" instead of the full figures. */
-function shortSalary(job: DemoJob, lang: Lang, negotiable: string) {
-  const { salaryMin: min, salaryMax: max } = job;
-  if (min === null && max === null) return negotiable;
-  const c = new Intl.NumberFormat(LOCALES[lang], {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  }).format;
-  if (min !== null && max !== null && min !== max)
-    return `Rp ${c(min)} – ${c(max)}`;
-  return `Rp ${c((min ?? max)!)}`;
-}
-
-/** One job in the list: opens the job; hovering or focusing previews it. */
-function JobRow({
-  job,
-  search,
-  active,
-  onPreview,
-}: {
-  job: DemoJob;
-  search: string;
-  active: boolean;
-  onPreview: () => void;
-}) {
-  const lang = useLang();
-  const t = useT();
-  const to = jobDetailLink(lang, job.id, search);
-  // Only the clicked row carries the name, so it alone morphs into the page.
-  const morphing = useViewTransitionState(to);
-  const theme = themeFor(job.companyName);
-
-  return (
-    <Link
-      to={to}
-      viewTransition
-      data-job-row
-      aria-label={job.title}
-      onMouseEnter={onPreview}
-      onFocus={onPreview}
-      style={{ viewTransitionName: morphing ? "job-card" : undefined }}
-      className={`grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-4 border-0 border-b border-l-[3px] border-solid border-b-[#EEF0F5] px-5 py-4 text-ink no-underline transition-colors last:border-b-0 hover:bg-[#F6F8FC] active:scale-[0.99] ${
-        active ? "border-l-brand bg-[#F6F8FC]" : "border-l-transparent bg-white"
-      }`}
-    >
-      <span
-        aria-hidden
-        className="grid h-11 w-11 place-items-center rounded-full text-[13px] font-bold"
-        style={{ backgroundColor: theme.bg, color: theme.ink }}
-      >
-        {initials(job.companyName)}
-      </span>
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-base font-semibold">{job.title}</span>
-        <span className="truncate text-[13px] text-[#64748B]">
-          {job.companyName} · {job.city}
-        </span>
-      </span>
-      <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
-        {shortSalary(job, lang, t("negotiable"))}
-      </span>
-    </Link>
-  );
-}
-
-/** Themed preview of the job under the pointer. */
-function JobPreview({ job, search }: { job: DemoJob; search: string }) {
-  const lang = useLang();
-  const t = useT();
-  const theme = themeFor(job.companyName);
-  const chips = [
-    job.city,
-    t(job.workType),
-    t(job.jobType),
-    job.languages.map((l) => l.toUpperCase()).join(" / "),
-  ];
-
-  return (
-    <aside
-      aria-label={job.title}
-      className="sticky top-24 overflow-hidden rounded-[22px] border border-solid"
-      style={paper(theme)}
-    >
-      <div className="h-24" style={dots(theme)} />
-      <div className="flex flex-col gap-4 px-7 pb-7">
-        <span
-          aria-hidden
-          className="-mt-8 grid h-16 w-16 place-items-center rounded-full bg-white text-base font-extrabold shadow-[0_6px_14px_-8px_rgba(15,23,42,0.4)]"
-          style={{ color: theme.ink }}
-        >
-          {initials(job.companyName)}
-        </span>
-        <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-bold tracking-[0.1em] uppercase opacity-70">
-            {job.companyName} · {formatPosted(job.postedDaysAgo, lang)}
-          </span>
-          <span className="font-[family-name:var(--font-display)] text-[26px] leading-tight font-bold tracking-[-0.01em]">
-            {job.title}
-          </span>
-        </div>
-        <span className="home-serif text-[38px] leading-none">
-          {shortSalary(job, lang, t("negotiable"))}
-          {job.salaryMin !== null && (
-            <span className="font-sans text-sm not-italic opacity-70">
-              {" "}
-              / {t("perMonth").toLowerCase()}
-            </span>
-          )}
-        </span>
-        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-          {chips.map((chip) => (
-            <li
-              key={chip}
-              className="rounded-full bg-white/75 px-3 py-1.5 text-xs font-semibold text-ink"
-            >
-              {chip}
-            </li>
-          ))}
-        </ul>
-        <Link
-          to={jobDetailLink(lang, job.id, search)}
-          className="press rounded-full py-3.5 text-center text-[15px] font-semibold no-underline"
-          style={{ backgroundColor: theme.btn, color: theme.btnFg }}
-        >
-          {t("viewDetails")}
-        </Link>
-      </div>
-    </aside>
-  );
-}
-
 /**
  * Companies hiring, as a slowly sliding strip (pausable; still for reduced
- * motion). Each name opens the company preview. While searching, the
+ * motion). Each card opens the company profile. While searching, the
  * matches sit still instead.
  */
 function CompanyStrip({
-  employers,
+  companies,
   moving,
-  onOpen,
 }: {
-  employers: readonly DemoEmployer[];
+  companies: readonly HiringCompany[];
   moving: boolean;
-  onOpen: (id: string) => void;
 }) {
   const t = useT();
   const lang = useLang();
   const [paused, setPaused] = useState(false);
-  const item = (employer: DemoEmployer) => (
-    <button
-      key={employer.id}
-      type="button"
+  const item = (company: HiringCompany) => (
+    <Link
+      key={company.id}
+      to={`/${lang}/companies/${company.id}`}
       data-employer
-      aria-label={employer.name}
-      onClick={() => onOpen(employer.id)}
-      className="flex h-[88px] flex-none cursor-pointer items-center gap-3 border-0 border-r border-solid border-[#DFE3EA] bg-transparent px-10 whitespace-nowrap text-[#8A94A6] transition-colors hover:text-ink"
+      aria-label={company.name}
+      className="group flex h-[88px] flex-none items-center gap-3 border-0 border-r border-solid border-[#DFE3EA] px-8 whitespace-nowrap text-ink no-underline"
     >
-      <span
-        aria-hidden
-        className="grid h-8 w-8 place-items-center rounded-lg border-2 border-solid border-current text-xs font-extrabold"
-      >
-        {employer.initials.slice(0, 1)}
+      <CompanyLogo company={company} />
+      <span className="flex flex-col gap-0.5">
+        <span className="text-[15px] font-semibold group-hover:text-brand">
+          {company.name}
+        </span>
+        <span className="text-[13px] text-[#64748B]">
+          {formatListingCount(company.jobCount, lang)}
+        </span>
       </span>
-      <span className="font-[family-name:var(--font-display)] text-xl font-bold tracking-[-0.02em]">
-        {employer.name.replace(/^PT\.?\s+/, "")}
-      </span>
-    </button>
+    </Link>
   );
 
   return (
     <section
       role="region"
       aria-labelledby="home-employers-title"
+      data-reveal
       className="flex items-stretch border-0 border-y border-solid border-[#E6E8EE] bg-[#F6F8FC]"
     >
       <div className="z-10 flex flex-none flex-col justify-center gap-1 border-0 border-r border-solid border-[#DFE3EA] bg-[#F6F8FC] px-gutter py-3">
@@ -335,7 +189,7 @@ function CompanyStrip({
           {t("viewAll")}
         </Link>
       </div>
-      {employers.length === 0 ? (
+      {companies.length === 0 ? (
         <p className="m-0 flex items-center px-8 text-sm text-[#64748B]">
           {t("noCompaniesMatchYourSearch")}
         </p>
@@ -345,10 +199,10 @@ function CompanyStrip({
             className="home-belt flex w-max"
             style={{ animationPlayState: paused ? "paused" : "running" }}
           >
-            <div className="flex">{employers.map(item)}</div>
+            <div className="flex">{companies.map(item)}</div>
             {/* Second copy only closes the loop. */}
             <div className="flex" aria-hidden inert>
-              {employers.map(item)}
+              {companies.map(item)}
             </div>
           </div>
           <button
@@ -362,7 +216,7 @@ function CompanyStrip({
         </div>
       ) : (
         <div className="flex min-w-0 flex-1 flex-wrap">
-          {employers.map(item)}
+          {companies.map(item)}
         </div>
       )}
     </section>
@@ -370,18 +224,23 @@ function CompanyStrip({
 }
 
 interface HomePageProps {
+  catalog: HomeCatalog;
   title: string;
-  /** Second line of the guest headline, set in the italic serif. */
+  /** Second line of the headline, set in the italic serif. */
   titleAccent?: string;
-  subtitle: string;
+  /** Small note above the headline. */
+  eyebrow?: ReactNode;
+  subtitle?: string;
   intro?: ReactNode;
   dashboard?: ReactNode;
   outro?: ReactNode;
 }
 
 export function HomePage({
+  catalog,
   title,
   titleAccent,
+  eyebrow,
   subtitle,
   intro,
   dashboard,
@@ -389,16 +248,25 @@ export function HomePage({
 }: HomePageProps) {
   const t = useT();
   const lang = useLang();
-  const navigate = useNavigate();
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params);
   const [resetKey, setResetKey] = useState(0);
-  const [preview, setPreview] = useState<HomePreview | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const navigate = useNavigate();
 
-  const jobs = filterJobs(DEMO_JOBS, filters);
-  const employers = filterEmployers(DEMO_EMPLOYERS, filters.keyword);
+  // Filters skip the page loader so the URL updates at once; fetch the
+  // matching catalog from this route instead.
+  const fetcher = useFetcher<{ catalog: HomeCatalog }>();
+  const { load } = fetcher;
+  const firstSearch = useRef<string | null>(search);
+  useEffect(() => {
+    if (search === firstSearch.current) return;
+    firstSearch.current = null;
+    const query = new URLSearchParams(search);
+    query.set("index", "");
+    void load(`${pathname}?${query}`);
+  }, [pathname, search, load]);
+  const { jobs, companies } = fetcher.data?.catalog ?? catalog;
   const searching = !!(
     filters.keyword ||
     filters.province ||
@@ -420,14 +288,6 @@ export function HomePage({
     setResetKey((value) => value + 1);
     commit(readFilters(new URLSearchParams()));
   };
-  const openEmployer = (id: string) => {
-    const employer = DEMO_EMPLOYERS.find((item) => item.id === id);
-    if (employer) setPreview({ kind: "employer", item: employer });
-  };
-  // Home shows a short list; "View all" opens the full listing.
-  const shownJobs = searching ? jobs : jobs.slice(0, HOME_JOB_COUNT);
-  const activeJob =
-    shownJobs.find((job) => job.id === activeId) ?? shownJobs[0];
   const mid = (FEATURES.length - 1) / 2;
 
   return (
@@ -439,14 +299,28 @@ export function HomePage({
             aria-labelledby="home-title"
           >
             <div
+              // Members get a shorter hero: the dashboard is the point.
               className={`mx-auto flex max-w-[980px] flex-col items-center px-gutter text-center ${
-                searching ? "py-10" : "pt-16 pb-16 md:pt-20"
+                dashboard
+                  ? "pt-8 pb-10"
+                  : searching
+                    ? "py-10"
+                    : "pt-16 pb-16 md:pt-20"
               }`}
             >
+              {eyebrow && !searching && (
+                <p className="intro m-0 mb-5 inline-flex items-center gap-2 rounded-full border border-solid border-[#E2E8F0] bg-white px-3 py-1 text-[13px] text-[#475569]">
+                  <span
+                    aria-hidden
+                    className="size-[7px] rounded-full bg-[#15803D]"
+                  />
+                  {eyebrow}
+                </p>
+              )}
               <h1
                 id="home-title"
                 className={`intro m-0 font-[family-name:var(--font-display)] font-bold tracking-[-0.035em] text-balance [--d:80ms] ${
-                  searching
+                  searching || dashboard
                     ? "text-[clamp(28px,3.4vw,40px)] leading-[1.15]"
                     : "text-[clamp(36px,4.6vw,60px)] leading-[1.05]"
                 }`}
@@ -461,16 +335,35 @@ export function HomePage({
                   </>
                 )}
               </h1>
-              <p className="intro m-0 mt-5 max-w-[56ch] text-base leading-relaxed text-[#475569] [--d:160ms] md:text-[17px]">
-                {subtitle}
-              </p>
-              <div className="intro mt-8 flex w-full justify-center [--d:240ms]">
-                <SearchForm
-                  filters={filters}
-                  resetKey={resetKey}
-                  onChange={update}
-                  onClear={clear}
-                />
+              {subtitle && (
+                <p className="intro m-0 mt-5 max-w-[56ch] text-base leading-relaxed text-[#475569] [--d:160ms] md:text-[17px]">
+                  {subtitle}
+                </p>
+              )}
+              <div
+                className={`intro flex w-full justify-center [--d:240ms] ${dashboard ? "mt-6" : "mt-8"}`}
+              >
+                {dashboard ? (
+                  // Members search the full listing; Home stays a dashboard.
+                  <div className="home-search">
+                    <KeywordSearch
+                      keyword=""
+                      onSearch={(keyword) => {
+                        if (keyword)
+                          void navigate(
+                            `/${lang}/jobs?${new URLSearchParams({ q: keyword })}`,
+                          );
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <SearchForm
+                    filters={filters}
+                    resetKey={resetKey}
+                    onChange={update}
+                    onClear={clear}
+                  />
+                )}
               </div>
             </div>
           </section>
@@ -479,11 +372,7 @@ export function HomePage({
             dashboard
           ) : (
             <>
-              <CompanyStrip
-                employers={employers}
-                moving={!searching}
-                onOpen={openEmployer}
-              />
+              <CompanyStrip companies={companies} moving={!searching} />
 
               <section
                 id={HOME_JOBS_ID}
@@ -491,7 +380,10 @@ export function HomePage({
                 aria-labelledby="home-jobs-title"
                 className="page-wrap scroll-mt-24 px-gutter py-16 md:py-20"
               >
-                <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <div
+                  data-reveal
+                  className="mb-6 flex flex-wrap items-end justify-between gap-4"
+                >
                   <div className="flex flex-col gap-1.5">
                     <h2
                       id="home-jobs-title"
@@ -504,14 +396,11 @@ export function HomePage({
                       aria-live="polite"
                       className="text-sm text-[#64748B]"
                     >
-                      {t(
-                        jobs.length === 1 ? "countJobFound" : "countJobsFound",
-                        {
-                          count: new Intl.NumberFormat(LOCALES[lang]).format(
-                            jobs.length,
-                          ),
-                        },
-                      )}
+                      <CountHeading
+                        total={jobs.total}
+                        one="countJobFound"
+                        many="countJobsFound"
+                      />
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
@@ -525,35 +414,33 @@ export function HomePage({
                       ]}
                       onChange={(sort) => update({ sort })}
                     />
-                    {!searching && (
-                      <Link
-                        to={`/${lang}/jobs${search}`}
-                        className="flex items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline"
-                      >
-                        {t("viewAll")}
-                        <ArrowRightOutlined aria-hidden className="text-xs" />
-                      </Link>
-                    )}
+                    {/* Home shows a short list; the full listing keeps the search. */}
+                    <Link
+                      to={`/${lang}/jobs${search}`}
+                      className="flex items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline"
+                    >
+                      {t("viewAll")}
+                      <ArrowRightOutlined aria-hidden className="text-xs" />
+                    </Link>
                   </div>
                 </div>
 
-                {activeJob ? (
-                  <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-                    <div className="flex flex-col overflow-hidden rounded-2xl border border-solid border-[#E6E8EE]">
-                      {shownJobs.map((job) => (
-                        <JobRow
-                          key={job.id}
+                {jobs.items.length ? (
+                  <ListingGrid dim={fetcher.state === "loading"}>
+                    {jobs.items.map((job, i) => (
+                      <li
+                        key={job.id}
+                        data-job-row
+                        data-reveal
+                        style={{ "--d": `${i * 80}ms` } as CSSProperties}
+                      >
+                        <JobCard
                           job={job}
-                          search={search}
-                          active={job.id === activeJob.id}
-                          onPreview={() => setActiveId(job.id)}
+                          to={jobDetailLink(lang, job.id, search)}
                         />
-                      ))}
-                    </div>
-                    <div className="hidden lg:block">
-                      <JobPreview job={activeJob} search={search} />
-                    </div>
-                  </div>
+                      </li>
+                    ))}
+                  </ListingGrid>
                 ) : (
                   <Empty
                     description={t("noJobsMatchYourFiltersTryRemovingSome")}
@@ -571,7 +458,10 @@ export function HomePage({
               className="overflow-hidden border-0 border-t border-solid border-[#EEF0F5] bg-[#F6F8FC]"
             >
               <div className="page-wrap px-gutter py-20">
-                <div className="flex flex-col items-center gap-3 text-center">
+                <div
+                  data-reveal
+                  className="flex flex-col items-center gap-3 text-center"
+                >
                   <span className="text-xs font-bold tracking-[0.14em] text-brand uppercase">
                     {t("whyEmploymentStar")}
                   </span>
@@ -583,27 +473,17 @@ export function HomePage({
                   </h2>
                 </div>
                 {/* A fan of themed cards; hovering one straightens it. */}
-                <div className="flex flex-wrap justify-center gap-5 pt-14 lg:flex-nowrap lg:gap-0">
+                <div
+                  data-reveal
+                  className="flex flex-wrap justify-center gap-5 pt-14 [--d:120ms] lg:flex-nowrap lg:gap-0"
+                >
                   {FEATURES.map((feature, i) => {
                     const theme = THEMES[[0, 3, 2, 5][i]];
                     const off = i - mid;
                     return (
-                      <button
+                      <article
                         key={feature.title}
-                        type="button"
-                        aria-label={t(feature.title)}
-                        onClick={() => {
-                          if (feature.title === "cvEditing") {
-                            navigate(`/${lang}/profile`);
-                          } else {
-                            setPreview({
-                              kind: "feature",
-                              title: feature.title,
-                              description: feature.description,
-                            });
-                          }
-                        }}
-                        className="home-fan relative flex h-[300px] w-[240px] flex-none cursor-pointer flex-col overflow-hidden rounded-[22px] border border-solid p-0 text-center font-[inherit] lg:-mx-2"
+                        className="home-fan relative flex h-[270px] w-[240px] flex-none flex-col overflow-hidden rounded-[22px] border border-solid text-center lg:-mx-2"
                         style={
                           {
                             ...paper(theme),
@@ -622,18 +502,14 @@ export function HomePage({
                           {feature.icon}
                         </span>
                         <span className="flex flex-1 flex-col items-center gap-2 px-5 pt-4 pb-5">
-                          <span className="text-lg leading-tight font-bold">
+                          <h3 className="m-0 text-lg leading-tight font-bold">
                             {t(feature.title)}
-                          </span>
+                          </h3>
                           <span className="text-[13px] leading-relaxed opacity-75">
                             {t(feature.description)}
                           </span>
-                          <span className="mt-auto flex items-center gap-1.5 text-[13px] font-semibold">
-                            {t("learnMore")}
-                            <ArrowRightOutlined aria-hidden />
-                          </span>
                         </span>
-                      </button>
+                      </article>
                     );
                   })}
                 </div>
@@ -643,7 +519,6 @@ export function HomePage({
           {!searching && intro}
           {outro}
         </Layout.Content>
-        <PreviewDrawer preview={preview} onClose={() => setPreview(null)} />
       </Layout>
     </ConfigProvider>
   );

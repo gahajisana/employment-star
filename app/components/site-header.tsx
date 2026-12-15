@@ -45,9 +45,12 @@ export function Logo({ inverted = false }: { inverted?: boolean }) {
         className="h-7 w-7 sm:h-[34px] sm:w-[34px]"
       />
       <span>
-        Employment
-        <span className={inverted ? "text-[#8FB3FF]" : "text-brand"}>
-          {" "}
+        Employment {/* Same italic serif as the Home headline accent. */}
+        <span
+          className={`font-serif text-[1.2em] font-normal tracking-normal italic ${
+            inverted ? "text-[#8FB3FF]" : "text-brand"
+          }`}
+        >
           Star
         </span>
       </span>

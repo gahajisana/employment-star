@@ -49,6 +49,7 @@ import {
   formatExperience,
   formatLanguages,
   formatSalary,
+  JOB_LANGUAGE_LABELS,
 } from "../jobs/format";
 import { JobCard } from "../jobs/job-card";
 import { JobText } from "../jobs/job-text";
@@ -169,6 +170,8 @@ export function ErrorBoundary() {
 
 const container = "page-wrap px-gutter pt-7 sm:pt-9";
 const panel = "rounded-2xl border border-solid border-[#E5E7EB] bg-white";
+const chip =
+  "flex h-8 items-center gap-2 rounded-full border border-solid border-[#E2E8F0] bg-white px-3 whitespace-nowrap text-[#334155]";
 const unavailableButton =
   "inline-flex h-11 cursor-not-allowed items-center justify-center gap-2 rounded-[10px] border border-solid border-[#E5E7EB] bg-[#F8F9FA] text-sm font-medium text-[#6B7280]";
 const saveButton =
@@ -340,8 +343,11 @@ export default function JobDetail() {
     .join(" / ");
   const languages = formatLanguages(job.languageRequirements, lang);
 
+  const languageNames = job.languageRequirements
+    .map(({ language }) => translate(lang, JOB_LANGUAGE_LABELS[language]))
+    .join(", ");
   const fact = (icon: ReactNode, text: ReactNode) => (
-    <li className="flex items-center gap-2 rounded-full border border-solid border-[#E2E8F0] bg-white px-3.5 py-1.5 text-[#334155]">
+    <li className={chip}>
       <span aria-hidden className="text-brand">
         {icon}
       </span>
@@ -356,74 +362,225 @@ export default function JobDetail() {
         // Pairs with the clicked home card so it morphs into this page.
         style={{ viewTransitionName: "job-card" }}
       >
-        <div className="hero-wash">
-          <div className="page-wrap px-gutter pt-6 pb-9">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              {backLink}
-              <p className="m-0 text-sm text-[#64748B]">
-                <PostedDate postedAt={job.postedAt} />
-              </p>
-            </div>
+        <div className="page-wrap px-gutter pt-6 pb-16">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            {backLink}
+            <p className="m-0 text-sm text-[#64748B]">
+              <PostedDate postedAt={job.postedAt} />
+            </p>
+          </div>
+          {/* Left: the job; right: apply and the company, one column wide. */}
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="grid min-w-0 gap-6">
+              <header>
+                <div className="flex min-w-0 items-start gap-4 sm:gap-5">
+                  <CompanyLogo company={job.company} large />
+                  <div className="min-w-0 flex-1">
+                    <h1
+                      id="job-title"
+                      lang={demo ? undefined : "id"}
+                      title={job.title}
+                      className="m-0 line-clamp-2 text-[clamp(1.5rem,2.6vw,2.125rem)] leading-tight font-semibold tracking-[-0.02em] wrap-break-word"
+                    >
+                      {job.title}
+                    </h1>
+                    <p className="m-0 mt-2 text-base text-[#475569]">
+                      <CompanyName
+                        company={job.company}
+                        verified={demo?.companyVerified}
+                      />
+                      {job.company.industry && ` · ${job.company.industry}`}
+                    </p>
+                    <ul className="m-0 mt-4 flex list-none flex-wrap gap-2 p-0 text-[13px]">
+                      {fact(<SolutionOutlined />, t(job.jobType))}
+                      {fact(
+                        <EnvironmentOutlined />,
+                        <>
+                          {job.workType === "remote"
+                            ? location
+                            : `${t(job.workType)} · ${job.city}`}
+                        </>,
+                      )}
+                      {(!demo || responsibilities) &&
+                        fact(
+                          <ClockCircleOutlined />,
+                          <>
+                            {t("experience")}:{" "}
+                            {formatExperience(experience, lang)}
+                          </>,
+                        )}
+                      {fact(<BookOutlined />, education || t("notRequired"))}
+                      {languages && (
+                        // Names only keep the chip short; levels show on hover.
+                        <li
+                          title={`${t("requiredLanguages")}: ${languages}`}
+                          className={chip}
+                        >
+                          <TranslationOutlined
+                            aria-hidden
+                            className="text-brand"
+                          />
+                          <span className="sr-only">
+                            {t("requiredLanguages")}: {languages}
+                          </span>
+                          <span aria-hidden>{languageNames}</span>
+                        </li>
+                      )}
+                      {headcount !== null &&
+                        fact(
+                          <TeamOutlined />,
+                          <>
+                            {t("numberOfOpenings")}:{" "}
+                            {new Intl.NumberFormat(LOCALES[lang]).format(
+                              headcount,
+                            )}
+                          </>,
+                        )}
+                    </ul>
+                  </div>
+                </div>
+              </header>
 
-            <header className="flex flex-wrap items-start gap-x-8 gap-y-6">
-              <div className="flex min-w-0 flex-[1_1_560px] items-start gap-4 sm:gap-5">
-                <CompanyLogo company={job.company} large />
-                <div className="min-w-0 flex-1">
-                  <h1
-                    id="job-title"
-                    lang={demo ? undefined : "id"}
-                    title={job.title}
-                    className="m-0 line-clamp-2 text-[clamp(1.5rem,2.6vw,2.125rem)] leading-tight font-semibold tracking-[-0.02em] wrap-break-word"
-                  >
-                    {job.title}
-                  </h1>
-                  <p className="m-0 mt-2 text-base text-[#475569]">
-                    <CompanyName
-                      company={job.company}
-                      verified={demo?.companyVerified}
-                    />
-                    {job.company.industry && ` · ${job.company.industry}`}
-                  </p>
-                  <ul className="m-0 mt-5 flex list-none flex-wrap gap-2 p-0 text-sm">
-                    {fact(<SolutionOutlined />, t(job.jobType))}
-                    {fact(
-                      <EnvironmentOutlined />,
-                      <>
-                        {job.workType !== "remote" && `${t(job.workType)} · `}
-                        {location}
-                      </>,
-                    )}
-                    {(!demo || responsibilities) &&
-                      fact(
-                        <ClockCircleOutlined />,
-                        <>
-                          {t("experience")}:{" "}
-                          {formatExperience(experience, lang)}
-                        </>,
-                      )}
-                    {fact(<BookOutlined />, education || t("notRequired"))}
-                    {languages &&
-                      fact(
-                        <TranslationOutlined />,
-                        <>
-                          {t("requiredLanguages")}: {languages}
-                        </>,
-                      )}
-                    {headcount !== null &&
-                      fact(
-                        <TeamOutlined />,
-                        <>
-                          {t("numberOfOpenings")}:{" "}
-                          {new Intl.NumberFormat(LOCALES[lang]).format(
-                            headcount,
+              <div className={`${panel} min-w-0 overflow-hidden`}>
+                <p className="m-0 flex items-center gap-2.5 border-0 border-b border-solid border-[#D4E7FA] bg-[#ECF5FF] px-6 py-3 text-sm font-medium text-[#263A53]">
+                  <InfoCircleFilled
+                    aria-hidden
+                    className="text-base text-[#1D5DD8]"
+                  />
+                  {t("companiesShouldNeverChargeYouAFeeToApplyForAJob")}
+                </p>
+
+                <div className="space-y-7 p-6">
+                  <section aria-labelledby="job-description">
+                    <h2
+                      id="job-description"
+                      className="m-0 text-xl font-semibold tracking-tight"
+                    >
+                      {t("jobDescription")}
+                    </h2>
+                    {responsibilities || requirements ? (
+                      <div className="mt-4 space-y-6 text-[15px] leading-relaxed text-[#334155]">
+                        <div>
+                          <h3 className="m-0 mb-2 text-base font-semibold text-ink">
+                            {t("responsibilities")}
+                          </h3>
+                          <JobText key={job.id} text={responsibilities} />
+                        </div>
+                        <div>
+                          <h3 className="m-0 mb-2 text-base font-semibold text-ink">
+                            {t("requirements")}
+                          </h3>
+                          <JobText key={job.id} text={requirements} />
+                          {demo && demo.skills.length > 0 && (
+                            <ul
+                              aria-label={t("skillsRequired")}
+                              className="mt-4 mb-0 flex list-none flex-wrap gap-2 p-0"
+                            >
+                              {demo.skills.map((skill) => (
+                                <li
+                                  key={skill}
+                                  className="rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand-dark"
+                                >
+                                  {skill}
+                                </li>
+                              ))}
+                            </ul>
                           )}
-                        </>,
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="mt-2 mb-0 text-sm text-[#4B5563]">
+                        {t("thisSampleListingDoesNotHaveAJobDescriptionYet")}
+                      </p>
+                    )}
+                  </section>
+
+                  <section
+                    aria-labelledby="job-location"
+                    className="flex items-start gap-3 rounded-xl bg-page px-4 py-4"
+                  >
+                    <EnvironmentOutlined
+                      aria-hidden
+                      className="mt-1 text-brand"
+                    />
+                    <div>
+                      <h2
+                        id="job-location"
+                        className="m-0 text-xs font-semibold tracking-wide text-[#64748B] uppercase"
+                      >
+                        {t("workLocation")}
+                      </h2>
+                      <p className="m-0 mt-1 text-sm font-medium">{location}</p>
+                      {workAddress && (
+                        <p className="m-0 mt-1 text-sm text-[#475569]">
+                          {workAddress}
+                        </p>
                       )}
-                  </ul>
+                    </div>
+                  </section>
                 </div>
               </div>
+              <section
+                aria-label={t("aboutTheCompany")}
+                className={`${panel} p-6`}
+              >
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                    <CompanyLogo company={job.company} />
+                    <div className="min-w-0">
+                      <h2 className="m-0 text-base font-semibold">
+                        <CompanyName
+                          company={job.company}
+                          verified={demo?.companyVerified}
+                        />
+                      </h2>
+                      <p className="m-0 mt-0.5 flex flex-wrap gap-x-1.5 text-sm text-[#64748B]">
+                        {job.company.industry && (
+                          <span>{job.company.industry}</span>
+                        )}
+                        {job.company.industry && job.company.size && (
+                          <span aria-hidden>·</span>
+                        )}
+                        {job.company.size && (
+                          <span>
+                            {t("companySize")}: {job.company.size}
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  {demo ? (
+                    <button
+                      type="button"
+                      disabled
+                      className={`${unavailableButton} px-4`}
+                    >
+                      {t("viewCompany")} <ArrowRightOutlined aria-hidden />
+                    </button>
+                  ) : (
+                    <Link
+                      to={`/${lang}/companies/${encodeURIComponent(job.company.id)}`}
+                      className="flex h-10 items-center gap-2 rounded-[10px] border border-solid border-[#D6DEEA] bg-white px-4 text-sm font-semibold text-ink no-underline hover:border-brand hover:text-brand"
+                    >
+                      {t("viewCompany")} <ArrowRightOutlined aria-hidden />
+                    </Link>
+                  )}
+                </div>
+                {companyDescription && (
+                  <p
+                    lang="id"
+                    className="m-0 mt-4 text-sm leading-relaxed whitespace-pre-wrap text-[#475569]"
+                  >
+                    {companyDescription}
+                  </p>
+                )}
+              </section>
+            </div>
 
-              <div className="flex w-full flex-col gap-4 rounded-2xl border border-solid border-[#E5E7EB] bg-white p-5 text-ink shadow-[0_12px_32px_-22px_rgba(15,27,61,0.35)] sm:w-auto sm:min-w-[340px]">
+            <aside className="grid min-w-0 gap-6 lg:sticky lg:top-[88px]">
+              <div
+                className={`flex flex-col gap-4 p-6 shadow-[0_12px_32px_-22px_rgba(15,27,61,0.35)] ${panel}`}
+              >
                 <div>
                   <p className="m-0 text-xs text-[#64748B]">{t("salary")}</p>
                   <p className="m-0 mt-1 text-xl font-semibold tabular-nums">
@@ -447,132 +604,9 @@ export default function JobDetail() {
                       : null}
                 </p>
               </div>
-            </header>
+              {match && <MatchBox match={match} className={panel} />}
+            </aside>
           </div>
-        </div>
-
-        <div className="page-wrap grid items-start gap-6 px-gutter pt-8 pb-16 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <div className={`${panel} min-w-0 overflow-hidden`}>
-            <p className="m-0 flex items-center gap-2.5 border-0 border-b border-solid border-[#D4E7FA] bg-[#ECF5FF] px-5 py-3 text-sm font-medium text-[#263A53] sm:px-8">
-              <InfoCircleFilled
-                aria-hidden
-                className="text-base text-[#1D5DD8]"
-              />
-              {t("companiesShouldNeverChargeYouAFeeToApplyForAJob")}
-            </p>
-
-            <div className="space-y-8 p-5 sm:p-8">
-              <section aria-labelledby="job-description">
-                <h2
-                  id="job-description"
-                  className="m-0 text-xl font-semibold tracking-tight"
-                >
-                  {t("jobDescription")}
-                </h2>
-                {responsibilities || requirements ? (
-                  <div className="mt-5 space-y-7 text-[15px] leading-relaxed text-[#334155]">
-                    <div>
-                      <h3 className="m-0 mb-2 text-base font-semibold text-ink">
-                        {t("responsibilities")}
-                      </h3>
-                      <JobText key={job.id} text={responsibilities} />
-                    </div>
-                    <div>
-                      <h3 className="m-0 mb-2 text-base font-semibold text-ink">
-                        {t("requirements")}
-                      </h3>
-                      <JobText key={job.id} text={requirements} />
-                      {demo && demo.skills.length > 0 && (
-                        <ul
-                          aria-label={t("skillsRequired")}
-                          className="mt-4 mb-0 flex list-none flex-wrap gap-2 p-0"
-                        >
-                          {demo.skills.map((skill) => (
-                            <li
-                              key={skill}
-                              className="rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand-dark"
-                            >
-                              {skill}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <p className="mt-2 mb-0 text-sm text-[#4B5563]">
-                    {t("thisSampleListingDoesNotHaveAJobDescriptionYet")}
-                  </p>
-                )}
-              </section>
-
-              <section
-                aria-labelledby="job-location"
-                className="flex items-start gap-3 rounded-xl bg-page px-4 py-4"
-              >
-                <EnvironmentOutlined aria-hidden className="mt-1 text-brand" />
-                <div>
-                  <h2
-                    id="job-location"
-                    className="m-0 text-xs font-semibold tracking-wide text-[#64748B] uppercase"
-                  >
-                    {t("workLocation")}
-                  </h2>
-                  <p className="m-0 mt-1 text-sm font-medium">{location}</p>
-                  {workAddress && (
-                    <p className="m-0 mt-1 text-sm text-[#475569]">
-                      {workAddress}
-                    </p>
-                  )}
-                </div>
-              </section>
-            </div>
-          </div>
-
-          <aside className="grid min-w-0 gap-6 lg:sticky lg:top-[88px]">
-            {match && <MatchBox match={match} className={panel} />}
-            <section
-              aria-label={t("aboutTheCompany")}
-              className={`${panel} p-6`}
-            >
-              <div className="flex items-center gap-3.5">
-                <CompanyLogo company={job.company} />
-                <div className="min-w-0">
-                  <h2 className="m-0 text-base font-semibold">
-                    <CompanyName
-                      company={job.company}
-                      verified={demo?.companyVerified}
-                    />
-                  </h2>
-                  {job.company.industry && (
-                    <p className="m-0 mt-0.5 text-sm text-[#64748B]">
-                      {job.company.industry}
-                    </p>
-                  )}
-                </div>
-              </div>
-              {job.company.size && (
-                <p className="m-0 mt-4 text-sm text-[#475569]">
-                  {t("companySize")}: {job.company.size}
-                </p>
-              )}
-              {companyDescription && (
-                <p
-                  lang="id"
-                  className="m-0 mt-3 text-sm leading-relaxed whitespace-pre-wrap text-[#475569]"
-                >
-                  {companyDescription}
-                </p>
-              )}
-              <button
-                type="button"
-                disabled
-                className={`${unavailableButton} mt-5 w-full px-4`}
-              >
-                {t("viewCompany")} <ArrowRightOutlined aria-hidden />
-              </button>
-            </section>
-          </aside>
         </div>
       </article>
 
@@ -587,7 +621,7 @@ export default function JobDetail() {
           >
             {t("similarJobs")}
           </h2>
-          <ul className="m-0 grid list-none gap-5 p-0 sm:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
+          <ul className="m-0 grid list-none gap-5 p-0 md:grid-cols-2 lg:grid-cols-3">
             {similarJobs.map((otherJob) => (
               <li key={otherJob.id}>
                 <JobCard

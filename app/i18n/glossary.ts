@@ -787,6 +787,11 @@ export const en = {
   downloadACleanAtsFriendlyPdf: "Download a clean, ATS-friendly PDF",
   everySavedVersionIsKept: "Every saved version is kept",
   applyToJobsWithYourSavedCv: "Apply to jobs with your saved CV",
+  hiName: "Hi {name},",
+  readyForYourNextStep: "ready for your next step?",
+  countJobsPickedForYou: "{count} jobs picked for you",
+  "1JobPickedForYou": "1 job picked for you",
+  latestApplication: "Latest application",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1585,4 +1590,9 @@ export const id: Record<MessageKey, string> = {
   downloadACleanAtsFriendlyPdf: "Unduh PDF yang rapi dan ramah ATS",
   everySavedVersionIsKept: "Setiap versi yang disimpan tetap tersimpan",
   applyToJobsWithYourSavedCv: "Melamar kerja dengan CV yang tersimpan",
+  hiName: "Hai {name},",
+  readyForYourNextStep: "siap untuk langkah berikutnya?",
+  countJobsPickedForYou: "{count} lowongan dipilih untuk Anda",
+  "1JobPickedForYou": "1 lowongan dipilih untuk Anda",
+  latestApplication: "Lamaran terbaru",
 };

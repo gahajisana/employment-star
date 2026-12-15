@@ -113,16 +113,10 @@
     box-shadow 0.35s;
 }
 
-.home-fan:hover,
-.home-fan:focus-visible {
+.home-fan:hover {
   z-index: 20 !important;
   box-shadow: 0 30px 50px -28px rgba(15, 23, 42, 0.55);
   transform: translateY(-14px) rotate(0);
-}
-
-.home-fan:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 3px;
 }
 
 /* Below desktop the cards wrap, so the fan's tilt would look accidental. */
