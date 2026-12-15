@@ -306,7 +306,7 @@ function MemberDashboard() {
                 {t("completeYourCvToSeeJobsThatMatchYou")}
               </Link>
             )}
-            <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2 lg:grid-cols-3">
+            <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 lg:grid-cols-3">
               {picks
                 ? picks.map(({ job, match }) => (
                     <li key={job.id}>

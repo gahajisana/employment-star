@@ -171,7 +171,7 @@ export function ErrorBoundary() {
 const container = "page-wrap px-gutter pt-7 sm:pt-9";
 const panel = "rounded-2xl border border-solid border-[#E5E7EB] bg-white";
 const chip =
-  "flex h-8 items-center gap-2 rounded-full border border-solid border-[#E2E8F0] bg-white px-3 whitespace-nowrap text-[#334155]";
+  "flex min-h-8 items-center gap-2 rounded-full border border-solid border-[#E2E8F0] bg-white px-3 py-1 text-[#334155]";
 const unavailableButton =
   "inline-flex h-11 cursor-not-allowed items-center justify-center gap-2 rounded-[10px] border border-solid border-[#E5E7EB] bg-[#F8F9FA] text-sm font-medium text-[#6B7280]";
 const saveButton =
@@ -621,7 +621,7 @@ export default function JobDetail() {
           >
             {t("similarJobs")}
           </h2>
-          <ul className="m-0 grid list-none gap-5 p-0 md:grid-cols-2 lg:grid-cols-3">
+          <ul className="m-0 grid list-none grid-cols-1 gap-5 p-0 md:grid-cols-2 lg:grid-cols-3">
             {similarJobs.map((otherJob) => (
               <li key={otherJob.id}>
                 <JobCard
