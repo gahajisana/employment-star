@@ -67,11 +67,12 @@ export function MessageText({
 
 function InterviewDetails({ message }: { message: MessageRecord }) {
   const t = useT();
-  const { time, format, state, details, link } = payloadFields(message);
+  // TODO(F25): Show the interview state from the invitation payload.
+  const { time, format, details, link } = payloadFields(message);
   const url = typeof link === "string" ? URL.parse(link) : null;
   const meetingUrl =
     url && ["https:", "http:"].includes(url.protocol) ? url.href : null;
-  if (!time && !format && !state && !details && !meetingUrl) return null;
+  if (!time && !format && !details && !meetingUrl) return null;
 
   return (
     <dl className="m-0 grid gap-2 rounded-lg border border-gray-200 bg-white p-3.5 text-sm">
@@ -85,12 +86,6 @@ function InterviewDetails({ message }: { message: MessageRecord }) {
         <div className="flex flex-wrap justify-between gap-x-3">
           <dt className="text-gray-600">{t("interviewFormat")}</dt>
           <dd className="m-0 font-semibold">{format}</dd>
-        </div>
-      )}
-      {state && (
-        <div className="flex flex-wrap justify-between gap-x-3">
-          <dt className="text-gray-600">{t("status")}</dt>
-          <dd className="m-0 font-semibold">{state}</dd>
         </div>
       )}
       {details && (

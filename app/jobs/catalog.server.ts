@@ -14,7 +14,6 @@ import {
   sql,
 } from "drizzle-orm";
 
-import { bareCity } from "../data/regions";
 import type { AppDb } from "../db/index.server";
 import { companies, jobs, savedJobs } from "../db/schema";
 import { extractSkills } from "../matching/skills";
@@ -123,7 +122,7 @@ function filtersForQuery(filters: JobsFilters) {
       : undefined,
     industry ? eq(companies.industry, industry) : undefined,
     province ? eq(jobs.province, province) : undefined,
-    city ? inArray(jobs.city, [city, bareCity(city)]) : undefined,
+    city ? eq(jobs.city, city) : undefined,
     education
       ? sql`exists (select 1 from json_each(${jobs.educationLevels}) as level where level.value = ${education})`
       : undefined,

@@ -14,7 +14,7 @@ import {
   TeamOutlined,
   TranslationOutlined,
 } from "@ant-design/icons";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   data,
   Link,
@@ -198,37 +198,6 @@ function CompanyName({
   );
 }
 
-/** Copies the plain job link; filters in the URL stay private to this visitor. */
-function ShareButton() {
-  const t = useT();
-  const { pathname } = useLocation();
-  const [result, setResult] = useState<"copied" | "somethingWentWrong">();
-  const share = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.origin + pathname);
-      setResult("copied");
-    } catch {
-      setResult("somethingWentWrong");
-    }
-  };
-  return (
-    <>
-      <button
-        type="button"
-        onClick={share}
-        aria-label={t("shareJob")}
-        title={t("shareJob")}
-        className={`${saveButton} border-[#E5E7EB] bg-white`}
-      >
-        <ShareAltOutlined aria-hidden className="text-base" />
-      </button>
-      <span role="status" className="self-center text-xs text-[#475569]">
-        {result && t(result)}
-      </span>
-    </>
-  );
-}
-
 function JobActions({
   job,
   demo,
@@ -309,7 +278,14 @@ function JobActions({
             </button>
           </fetcher.Form>
         )}
-        <ShareButton />
+        <button
+          type="button"
+          disabled
+          aria-label={t("shareJob")}
+          className={`${unavailableButton} w-11`}
+        >
+          <ShareAltOutlined aria-hidden className="text-base" />
+        </button>
       </div>
       {!pending && result?.ok === false && (
         <p role="alert" className="m-0 text-xs text-[#B42318]">
