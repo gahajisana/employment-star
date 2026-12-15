@@ -12,6 +12,7 @@ export const REGIONS: Record<string, readonly string[]> = {
   ],
   "Jawa Barat": [
     "Kota Bandung",
+    "Kabupaten Bandung Barat",
     "Kota Bekasi",
     "Kota Bogor",
     "Kota Cimahi",
@@ -28,7 +29,13 @@ export const REGIONS: Record<string, readonly string[]> = {
     "Kota Tegal",
   ],
   "DI Yogyakarta": ["Kota Yogyakarta", "Kabupaten Sleman", "Kabupaten Bantul"],
-  "Jawa Timur": ["Kota Surabaya", "Kota Malang", "Kota Batu", "Kota Kediri"],
+  "Jawa Timur": [
+    "Kota Surabaya",
+    "Kota Malang",
+    "Kota Batu",
+    "Kota Kediri",
+    "Kabupaten Sidoarjo",
+  ],
   Banten: [
     "Kota Tangerang",
     "Kota Tangerang Selatan",
@@ -37,7 +44,14 @@ export const REGIONS: Record<string, readonly string[]> = {
   ],
   Bali: ["Kota Denpasar"],
   "Sumatera Utara": ["Kota Medan"],
+  "Sumatera Selatan": ["Kota Palembang", "Kabupaten Muara Enim"],
+  "Sulawesi Selatan": ["Kota Makassar", "Kabupaten Luwu Timur"],
+  "Papua Tengah": ["Kabupaten Mimika"],
 };
+
+/** Job postings say "Bandung" where this list says "Kota Bandung". */
+export const bareCity = (city: string) =>
+  city.trim().replace(/^(kota|kabupaten)\s+/i, "");
 
 export function isCityOf(province: string, city: string): boolean {
   return REGIONS[province]?.includes(city) ?? false;

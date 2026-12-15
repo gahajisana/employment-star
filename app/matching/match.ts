@@ -1,3 +1,4 @@
+import { bareCity } from "../data/regions";
 import type { EducationLevel, WorkType } from "../jobs/types";
 import type { JobIntention } from "../profile/job-intention";
 import { currentYearMonth } from "../resume/sections";
@@ -158,7 +159,8 @@ export function matchJob(profile: MatchProfile, job: MatchJob): Match {
   const minYears = job.experienceMinYears ?? 0;
 
   const roleMet = roleMatches(profile.role, [job.title, job.titleEn]);
-  const cityMet = remote || norm(profile.city) === norm(job.city);
+  const cityMet =
+    remote || norm(bareCity(profile.city)) === norm(bareCity(job.city));
   const eduMet =
     minLevel === null ||
     (profile.degreeRank !== null && profile.degreeRank >= RANK[minLevel]);

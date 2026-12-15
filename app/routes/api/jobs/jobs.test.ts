@@ -71,6 +71,12 @@ describe("public jobs API", () => {
       hasMonthlySalary: true,
     });
 
+    // Home offers "Kota Yogyakarta"; the posting says "Yogyakarta".
+    const query = "?province=DI+Yogyakarta&city=";
+    const bare = await results(`${query}Yogyakarta`);
+    expect(bare.total).toBeGreaterThan(0);
+    expect((await results(`${query}Kota+Yogyakarta`)).total).toBe(bare.total);
+
     const last = await results("?page=100");
     expect(last).toMatchObject({ total: 12, page: 2, hasMore: false });
     expect(last.items.map(({ id }) => id)).toEqual([

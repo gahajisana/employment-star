@@ -107,6 +107,7 @@ beforeEach(async () => {
         payload: {
           time: "Friday, 10:00 WIB",
           format: "Online",
+          state: "Scheduled",
           link: "https://example.com/interview",
         },
         createdAt: date(5),
@@ -187,6 +188,7 @@ describe("the merged inbox", () => {
     expect(
       screen.getByRole("link", { name: "https://example.com/interview" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Scheduled")).toBeInTheDocument();
     expect(await unreadCounts(db(), owner)).toEqual({
       application_progress: 1,
       interview: 1,

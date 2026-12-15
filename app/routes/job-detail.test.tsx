@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { eq } from "drizzle-orm";
 import { createRoutesStub, type LoaderFunction } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -69,6 +69,23 @@ function renderDetail(jobId: string) {
   ]);
   render(<Stub initialEntries={[`/en/jobs/${jobId}`]} />);
 }
+
+describe("job detail share button", () => {
+  it("copies the job link and says so", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    try {
+      renderDetail("JOB-001");
+      fireEvent.click(await screen.findByRole("button", { name: "Share job" }));
+      expect(await screen.findByText("Copied")).toBeVisible();
+      expect(writeText).toHaveBeenCalledWith(
+        `${window.location.origin}/en/jobs/JOB-001`,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe("job detail match box", () => {
   it("is absent when signed out", async () => {
