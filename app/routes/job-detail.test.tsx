@@ -7,7 +7,7 @@ import { createDb } from "../db/index.server";
 import { jobs } from "../db/schema";
 import { saveJobIntention, saveSection } from "../resume/resume.server";
 import { createTestJobCatalog } from "../test/jobs";
-import JobDetail, { loader } from "./job-detail";
+import JobDetail, { loader, meta } from "./job-detail";
 
 const state = vi.hoisted(() => ({
   db: null as unknown as D1Database,
@@ -123,5 +123,19 @@ describe("job detail match box", () => {
     renderDetail("1");
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("heading", { name: "Match score" })).toBeNull();
+  });
+
+  it("uses titleEn in document metadata on English routes", () => {
+    const args = {
+      params: { lang: "en", jobId: "JOB-001" },
+      loaderData: {
+        detail: {
+          job: { title: "Analis Data Junior", titleEn: "Junior Data Analyst" },
+        },
+      },
+    } as Parameters<typeof meta>[0];
+    expect(meta(args)[0]).toEqual({
+      title: "Junior Data Analyst | Employment Star",
+    });
   });
 });

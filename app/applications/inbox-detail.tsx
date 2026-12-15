@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 
 import type { MessageRecord } from "../db/schema";
-import { type MessageKey, useLang, useT } from "../i18n";
+import { localizedCatalogText, type MessageKey, useLang, useT } from "../i18n";
 import { jobDetailLink } from "../jobs/links";
 import type { ApplicationSummary } from "./applications.server";
 import {
@@ -180,7 +180,9 @@ export function InboxDetail({
   const lang = useLang();
   const t = useT();
   const job = application?.job;
-  const jobTitle = lang === "en" ? (job?.titleEn ?? job?.title) : job?.title;
+  const jobTitle = job
+    ? localizedCatalogText(lang, job.title, job.titleEn)
+    : undefined;
   const invitation =
     message?.type === "interview"
       ? message
@@ -213,9 +215,10 @@ export function InboxDetail({
           <p className="m-0 text-base font-bold">{job.company}</p>
           <Link
             to={jobDetailLink(lang, job.id, "")}
+            lang={jobTitle?.language}
             className="text-sm font-semibold text-brand hover:underline"
           >
-            {jobTitle}
+            {jobTitle?.text ?? job.title}
             <span className="sr-only"> – {t("viewJob")}</span>
           </Link>
           <p className="m-0 text-xs text-gray-600">{job.city}</p>
@@ -229,7 +232,10 @@ export function InboxDetail({
             </h3>
           )}
           <p className="m-0 wrap-break-word whitespace-pre-line">
-            <MessageText message={notification} jobTitle={jobTitle} />
+            <MessageText
+              message={notification}
+              jobTitle={jobTitle?.text ?? job?.title}
+            />
           </p>
           {message && (
             <time

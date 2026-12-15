@@ -2,7 +2,7 @@ import { ArrowRightOutlined } from "@ant-design/icons";
 import { useId, type ReactNode } from "react";
 import { Link, type To } from "react-router";
 
-import { useLang, useT } from "../i18n";
+import { localizedCatalogText, useLang, useT } from "../i18n";
 import { CompanyLogo } from "./company-logo";
 import { formatSalary } from "./format";
 import type { JobSummary } from "./jobs.contracts";
@@ -37,6 +37,7 @@ export function JobCard({
     !!job.postedAt &&
     Date.parse(today) - Date.parse(job.postedAt) <= 86_400_000;
   const place = job.workType === "remote" ? t("remote") : job.city;
+  const title = localizedCatalogText(lang, job.title, job.titleEn);
   const id = useId();
 
   return (
@@ -75,10 +76,10 @@ export function JobCard({
       <span className="flex flex-col gap-2">
         <span
           id={`${id}-title`}
-          lang="id"
+          lang={title.language}
           className="text-lg leading-snug font-semibold tracking-[-0.01em] wrap-break-word transition-colors duration-300 group-hover:text-brand-dark"
         >
-          {job.title}
+          {title.text ?? job.title}
         </span>
         <span id={`${id}-meta`} className="text-sm text-[#475569]">
           {place}
