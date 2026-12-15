@@ -99,25 +99,25 @@ describe("job detail match box", () => {
     renderDetail("JOB-001");
     const heading = await screen.findByRole("heading", { name: "Match score" });
     const box = within(heading.closest("section")!);
-    // Analis Data, Jakarta Pusat: role 20 + city 15 of 60 → 58.
-    expect(box.getByText("58% match")).toBeTruthy();
-    expect(box.getByRole("meter").getAttribute("aria-valuenow")).toBe("58");
+    // SQL read from the requirements; only education (GAP −2) and experience (GAP −1) fall short → 96.
+    expect(box.getByText("96% match")).toBeTruthy();
+    expect(box.getByRole("meter").getAttribute("aria-valuenow")).toBe("96");
+    expect(box.getByText("Matches your skills")).toBeTruthy();
     expect(box.getByText("Matches your desired role")).toBeTruthy();
-    expect(box.getByText("Matches your preferred city")).toBeTruthy();
     // No finished degree: the lowest accepted level is the gap.
     expect(box.getByText(/^Requires .+ or higher$/)).toBeTruthy();
   });
 
-  it("includes stored skill requirements in the match score", async () => {
+  it("stored skill requirements win over the requirements text", async () => {
     await signInWithProfile();
     await createDb(state.db)
       .update(jobs)
-      .set({ skills: ["SQL"] })
+      .set({ skills: ["Python"] })
       .where(eq(jobs.id, "JOB-001"));
 
     renderDetail("JOB-001");
-    expect(await screen.findByText("75% match")).toBeTruthy();
-    expect(screen.getByText("Matches your skills")).toBeTruthy();
+    expect(await screen.findByText("59% match")).toBeTruthy();
+    expect(screen.queryByText("Matches your skills")).toBeNull();
   });
 
   it("shows the match score alongside the disabled Applied button after applying", async () => {

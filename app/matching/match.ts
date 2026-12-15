@@ -3,6 +3,7 @@ import type { EducationLevel, WorkType } from "../jobs/types";
 import type { JobIntention } from "../profile/job-intention";
 import { currentYearMonth } from "../resume/sections";
 import type { ResumeContent, YearMonth } from "../resume/types";
+import { canonicalSkill, containsWords, norm, words } from "./skills";
 
 export type MatchProfile = {
   skills: string[]; // normalised CV skill names
@@ -46,17 +47,36 @@ export type Match = {
 
 export const MATCH_THRESHOLD = 50;
 
-// Order breaks ties between reasons with equal points.
-const WEIGHTS = {
-  skills: 40,
-  role: 20,
-  city: 15,
-  education: 15,
-  experience: 10,
-};
+/** Criteria in priority order; ROC weights follow this order, and it breaks ties between reasons. */
+export const CRITERIA = [
+  "skills",
+  "role",
+  "city",
+  "education",
+  "experience",
+] as const;
+export type Criterion = (typeof CRITERIA)[number];
+export type Weights = Record<Criterion, number>;
+
+/** Rank Order Centroid: w_k = (1/n) Σ_{i=k..n} 1/i for the criterion at rank k. */
+export function rocWeights(order: readonly Criterion[] = CRITERIA): Weights {
+  const n = order.length;
+  const w = {} as Weights;
+  order.forEach((c, k) => {
+    let sum = 0;
+    for (let i = k + 1; i <= n; i++) sum += 1 / i;
+    w[c] = sum / n;
+  });
+  return w;
+}
+
+export const ROC_WEIGHTS = rocWeights();
+
+/** Profile Matching GAP table (0→5, −1→4 … −4→1). Over-qualified (GAP > 0) counts as GAP 0, so it never lowers the score. */
+const gapValue = (gap: number) => 5 + Math.max(-4, Math.min(0, gap));
 
 // CV DEGREES use the same names, so one map ranks both lists.
-const RANK: Record<EducationLevel, number> = {
+export const RANK: Record<EducationLevel, number> = {
   highSchool: 1,
   vocationalHighSchool: 1,
   generalDiploma: 2,
@@ -67,19 +87,7 @@ const RANK: Record<EducationLevel, number> = {
   doctorate: 5,
 };
 
-const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
-const words = (s: string) =>
-  norm(s)
-    .split(/[^\p{L}\p{N}+#]+/u)
-    .filter(Boolean);
-
-/** True when `part`'s words appear as a contiguous whole-word run in `whole`. */
-function containsWords(whole: string[], part: string[]) {
-  if (!part.length || part.length > whole.length) return false;
-  return whole.some((_, i) => part.every((w, j) => whole[i + j] === w));
-}
-
-const skillCovered = (cv: string[], wanted: string) => {
+export const skillCovered = (cv: string[], wanted: string) => {
   const w = words(wanted);
   return cv.some((s) => {
     const c = words(s);
@@ -91,7 +99,7 @@ const roleMatches = (role: string, titles: (string | null)[]) => {
   const want = words(role).filter((w) => w.length >= 3);
   if (!want.length) return false;
   const have = new Set(titles.flatMap((t) => (t ? words(t) : [])));
-  return want.filter((w) => have.has(w)).length * 2 >= want.length;
+  return want.every((w) => have.has(w));
 };
 
 const toMonths = (ym: YearMonth) => {
@@ -123,7 +131,9 @@ export function toMatchProfile(
   intention: JobIntention | null,
   today: YearMonth = currentYearMonth(),
 ): MatchProfile | null {
-  const skills = content.professionalSkills.entries.map((s) => norm(s.name));
+  const skills = content.professionalSkills.entries.map((s) =>
+    canonicalSkill(s.name),
+  );
   if (!intention || !skills.length) return null;
   const ranks = content.education.entries
     .filter((e) => e.end !== null)
@@ -138,15 +148,20 @@ export function toMatchProfile(
 }
 
 type Factor = {
-  name: keyof typeof WEIGHTS;
+  name: Criterion;
   asked: boolean;
-  earned: number;
-  met: boolean;
+  actual: number;
+  target: number;
   reason: MatchReason;
   gap: MatchGap | null;
 };
 
-export function matchJob(profile: MatchProfile, job: MatchJob): Match {
+/** ROC-weighted Profile Matching score of one job for one CV, 0–100. */
+export function matchJob(
+  profile: MatchProfile,
+  job: MatchJob,
+  weights: Weights = ROC_WEIGHTS,
+): Match {
   const covered = job.skills.filter((s) =>
     skillCovered(profile.skills, s),
   ).length;
@@ -157,48 +172,46 @@ export function matchJob(profile: MatchProfile, job: MatchJob): Match {
   );
   const remote = job.workType === "remote";
   const minYears = job.experienceMinYears ?? 0;
-
   const roleMet = roleMatches(profile.role, [job.title, job.titleEn]);
   const cityMet =
     remote || norm(bareCity(profile.city)) === norm(bareCity(job.city));
-  const eduMet =
-    minLevel === null ||
-    (profile.degreeRank !== null && profile.degreeRank >= RANK[minLevel]);
-  const expMet = profile.workMonths >= minYears * 12;
 
+  // Actual vs target on a 1–5 scale; education and experience use their own units.
   const factors: Factor[] = [
     {
       name: "skills",
-      asked: job.skills.length > 0,
-      earned: WEIGHTS.skills * share,
-      met: share >= 0.5,
+      asked: true, // no skill data rates lowest, so such jobs never outrank real matches
+      actual: Math.round(1 + 4 * share),
+      target: 5,
       reason: "matchesYourSkills",
-      gap: {
-        key: "youHaveCoveredOfTotalRequiredSkills",
-        vars: { covered, total: job.skills.length },
-      },
+      gap: job.skills.length
+        ? {
+            key: "youHaveCoveredOfTotalRequiredSkills",
+            vars: { covered, total: job.skills.length },
+          }
+        : null,
     },
     {
       name: "role",
       asked: true,
-      earned: roleMet ? WEIGHTS.role : 0,
-      met: roleMet,
+      actual: roleMet ? 5 : 1,
+      target: 5,
       reason: "matchesYourDesiredRole",
       gap: null, // "different role" is nothing the user can improve
     },
     {
       name: "city",
       asked: !remote,
-      earned: cityMet ? WEIGHTS.city : 0,
-      met: cityMet,
+      actual: cityMet ? 5 : 1,
+      target: 5,
       reason: "matchesYourPreferredCity",
       gap: { key: "locatedInCity", vars: { city: job.city } },
     },
     {
       name: "education",
       asked: minLevel !== null,
-      earned: eduMet ? WEIGHTS.education : 0,
-      met: eduMet,
+      actual: profile.degreeRank ?? 0,
+      target: minLevel ? RANK[minLevel] : 0,
       reason: "yourEducationMeetsTheRequirement",
       gap: minLevel && {
         key: "requiresLevelOrHigher",
@@ -208,8 +221,8 @@ export function matchJob(profile: MatchProfile, job: MatchJob): Match {
     {
       name: "experience",
       asked: minYears > 0,
-      earned: expMet ? WEIGHTS.experience : 0,
-      met: expMet,
+      actual: Math.floor(profile.workMonths / 12),
+      target: minYears,
       reason: "yourExperienceMeetsTheRequirement",
       gap: {
         key: "requiresAtLeastYearsYearsOfExperience",
@@ -218,17 +231,19 @@ export function matchJob(profile: MatchProfile, job: MatchJob): Match {
     },
   ];
 
-  // Empty job skills mean "not filled in yet": score over the other 60 points.
-  const scored = job.skills.length ? factors : factors.slice(1);
-  const available = scored.reduce((n, f) => n + WEIGHTS[f.name], 0);
-  const earned = scored.reduce((n, f) => n + f.earned, 0);
-  const asked = factors.filter((f) => f.asked);
+  const rated = factors.map((f) => {
+    const gap = f.asked ? f.actual - f.target : 0;
+    return { ...f, met: gap >= 0, points: weights[f.name] * gapValue(gap) };
+  });
+  const max = rated.reduce((n, f) => n + weights[f.name] * 5, 0);
+  const earned = rated.reduce((n, f) => n + f.points, 0);
+  const asked = rated.filter((f) => f.asked);
 
   return {
-    score: Math.round((earned / available) * 100),
+    score: Math.round((earned / max) * 100),
     reasons: asked
       .filter((f) => f.met)
-      .sort((a, b) => b.earned - a.earned)
+      .sort((a, b) => b.points - a.points)
       .slice(0, 2)
       .map((f) => f.reason),
     gap: asked.find((f) => !f.met && f.gap)?.gap ?? null,
