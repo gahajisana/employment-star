@@ -1,4 +1,5 @@
 // Per-section field lists for the CV editor, mirroring the entry validators.
+import { INSTITUTIONS } from "../../data/institutions";
 import type { MessageKey } from "../../i18n";
 import { SKILLS } from "../../matching/skills";
 import {
@@ -108,6 +109,7 @@ export const fieldConfig: Record<SectionId, FieldSpec[]> = {
       kind: "text",
       required: true,
       max: 100,
+      suggestions: INSTITUTIONS,
     },
     {
       name: "degree",
