@@ -116,6 +116,14 @@ describe("public jobs API", () => {
     expect(
       (await results("?province=DI+Yogyakarta&city=Jakarta+Pusat")).total,
     ).toBe(0);
+
+    // Home offers "Kota Yogyakarta"; the posting says "Yogyakarta".
+    const cityQuery = "?province=DI+Yogyakarta&city=";
+    const bare = await results(`${cityQuery}Yogyakarta`);
+    expect(bare.total).toBe(1);
+    expect((await results(`${cityQuery}Kota+Yogyakarta`)).total).toBe(
+      bare.total,
+    );
   });
 
   it("only uses known monthly pay for salary overlap and sorting", async () => {
