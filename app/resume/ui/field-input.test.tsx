@@ -19,6 +19,19 @@ function SkillField() {
   );
 }
 
+function InstitutionField() {
+  const [draft, setDraft] = useState<Draft>({ institution: "" });
+  return (
+    <FieldInput
+      spec={fieldConfig.education[0]}
+      id="institution"
+      draft={draft}
+      patch={(p) => setDraft((d) => ({ ...d, ...p }))}
+      touch={() => {}}
+    />
+  );
+}
+
 describe("FieldInput skill suggestions", () => {
   it("suggests dictionary skills and keeps free text", async () => {
     const Stub = createRoutesStub([
@@ -32,5 +45,22 @@ describe("FieldInput skill suggestions", () => {
     expect(screen.queryByText("SQL")).toBeNull(); // filtered out
     fireEvent.change(input, { target: { value: "Figma" } });
     expect(input).toHaveValue("Figma");
+  });
+});
+
+describe("FieldInput institution suggestions", () => {
+  it("filters institutions and keeps custom text", async () => {
+    const Stub = createRoutesStub([
+      { path: "/:lang/x", Component: InstitutionField },
+    ]);
+    render(<Stub initialEntries={["/en/x"]} />);
+    const input = await screen.findByLabelText("Institution");
+    fireEvent.change(input, { target: { value: "Universitas Indo" } });
+    expect(
+      (await screen.findAllByText("Universitas Indonesia")).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText("Institut Teknologi Bandung")).toBeNull();
+    fireEvent.change(input, { target: { value: "My Custom School" } });
+    expect(input).toHaveValue("My Custom School");
   });
 });
