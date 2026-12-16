@@ -135,8 +135,7 @@ const FEATURES = [
 
 /**
  * Companies hiring, as a slowly sliding strip (pausable; still for reduced
- * motion). Each card opens the company profile. While searching, the
- * matches sit still instead.
+ * motion). Each card opens the company profile.
  */
 function CompanyStrip({
   companies,
@@ -372,7 +371,10 @@ export function HomePage({
             dashboard
           ) : (
             <>
-              <CompanyStrip companies={companies} moving={!searching} />
+              <CompanyStrip
+                companies={companies}
+                moving={!dashboard || !searching}
+              />
 
               <section
                 id={HOME_JOBS_ID}

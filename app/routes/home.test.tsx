@@ -199,6 +199,14 @@ describe("Home (P01)", () => {
     ).toHaveAttribute("href", "/en/jobs?jobType=fullTime");
   });
 
+  it("keeps the guest company strip sliding when filters are applied", async () => {
+    renderHome("/en?workType=hybrid");
+    await screen.findByRole("heading", { level: 1 });
+    expect(
+      within(employersRegion()).getByRole("button", { name: "Pause" }),
+    ).toBeInTheDocument();
+  });
+
   it("searches on Enter, trims the keyword, searches companies too, and resets paging", async () => {
     renderHome("/en?page=2&utm_source=campus");
     const input = await screen.findByLabelText("Search jobs or companies");
@@ -573,6 +581,14 @@ describe("Home session views", () => {
       "Awan{Enter}",
     );
     await waitFor(() => expect(location()).toBe("/en/jobs?q=Awan"));
+  });
+
+  it("keeps filtered companies static while a member is viewing search results", async () => {
+    renderHome("/en?workType=hybrid", "member@example.com");
+    await screen.findByRole("heading", { name: "Search results" });
+    expect(
+      within(employersRegion()).queryByRole("button", { name: "Pause" }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens a job from the member picks before the CV is ready", async () => {
