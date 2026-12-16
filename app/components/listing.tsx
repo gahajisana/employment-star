@@ -120,7 +120,7 @@ export function ListingGrid({
 }) {
   return (
     <ul
-      className={`m-0 grid list-none gap-5 p-0 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,400px),1fr))] ${dim ? "opacity-60" : ""}`}
+      className={`m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,400px),1fr))] ${dim ? "opacity-60" : ""}`}
     >
       {children}
     </ul>

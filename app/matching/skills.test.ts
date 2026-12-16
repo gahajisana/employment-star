@@ -32,6 +32,17 @@ describe("extractSkills", () => {
     ).toEqual(["Leadership"]);
   });
 
+  it("tells building and battery management systems apart", () => {
+    expect(extractSkills("experienced in HVAC and BMS controls")).toEqual([
+      "HVAC",
+      "Building Management System",
+    ]);
+    expect(extractSkills("familiar with CAN bus and BMS testing")).toEqual([
+      "CAN Bus",
+      "Battery Management System",
+    ]);
+  });
+
   it("drops a skill found inside a longer one", () => {
     expect(extractSkills("Kotlin, Swift, or React Native")).toEqual([
       "React Native",

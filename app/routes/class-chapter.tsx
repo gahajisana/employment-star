@@ -88,7 +88,8 @@ export default function ClassChapter() {
       </div>
       <div className="page-wrap flex flex-wrap items-start gap-6 px-gutter py-7 sm:py-9">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
-          {!chapter.locked && chapter.videoUrl ? (
+          {/* A chapter without a video starts straight at its text. */}
+          {!chapter.locked && chapter.videoUrl && (
             <iframe
               src={chapter.videoUrl}
               title={chapter.title}
@@ -96,31 +97,26 @@ export default function ClassChapter() {
               allowFullScreen
               className="aspect-video w-full rounded-2xl border-0 bg-navy"
             />
-          ) : (
+          )}
+          {chapter.locked && (
             <div className="flex aspect-video items-center justify-center rounded-2xl bg-linear-to-br from-navy to-brand p-6 text-center text-white">
-              {chapter.locked ? (
-                <div className="flex max-w-[440px] flex-col items-center gap-3">
-                  <LockIcon className="h-10 w-10" />
-                  <h2 className="m-0 text-2xl font-bold">
-                    {t("logInToUnlockThisChapter")}
-                  </h2>
-                  <p className="m-0 text-[15px] text-[#CBD5E1]">
-                    {t(
-                      "chapters1And2AreFreeForEveryoneLogInWithYourEmailToUnlockEveryChapterAtNoCost",
-                    )}
-                  </p>
-                  <Link
-                    to={loginLink(lang, pathname)}
-                    className="mt-1 rounded-[10px] bg-brand px-6 py-2.5 font-semibold text-white no-underline"
-                  >
-                    {t("logIn")}
-                  </Link>
-                </div>
-              ) : (
-                <p className="m-0 text-lg font-semibold text-[#CBD5E1]">
-                  {t("videoComingSoon")}
+              <div className="flex max-w-[440px] flex-col items-center gap-3">
+                <LockIcon className="h-10 w-10" />
+                <h2 className="m-0 text-2xl font-bold">
+                  {t("logInToUnlockThisChapter")}
+                </h2>
+                <p className="m-0 text-[15px] text-[#CBD5E1]">
+                  {t(
+                    "chapters1And2AreFreeForEveryoneLogInWithYourEmailToUnlockEveryChapterAtNoCost",
+                  )}
                 </p>
-              )}
+                <Link
+                  to={loginLink(lang, pathname)}
+                  className="mt-1 rounded-[10px] bg-brand px-6 py-2.5 font-semibold text-white no-underline"
+                >
+                  {t("logIn")}
+                </Link>
+              </div>
             </div>
           )}
 
@@ -140,7 +136,7 @@ export default function ClassChapter() {
                 <h2 className="m-0 mt-6 text-lg font-semibold">
                   {t("keyPoints")}
                 </h2>
-                <ul className="m-0 mt-2 flex flex-col gap-1.5 pl-5 text-[15px] text-[#334155]">
+                <ul className="m-0 mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[15px] text-[#334155]">
                   {chapter.points.map((p) => (
                     <li key={p}>{p}</li>
                   ))}

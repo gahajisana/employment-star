@@ -80,7 +80,10 @@ export function ObjectSectionEditor({
           okText={t("clearSection")}
           cancelText={t("cancel")}
           disabled={value === null}
-          onConfirm={() =>
+          onConfirm={() => {
+            // Clear stays on this page, so the form must empty itself.
+            setDraft(blankDraft(section));
+            setTouched(new Set());
             submit(
               {
                 intent: "clear",
@@ -88,8 +91,8 @@ export function ObjectSectionEditor({
                 data: "null",
               },
               { method: "post" },
-            )
-          }
+            );
+          }}
         >
           <Button
             type="link"

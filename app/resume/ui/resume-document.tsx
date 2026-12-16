@@ -141,7 +141,10 @@ export function ResumeDocument({
     ),
     certificates: content.certificates.entries.map((e, i) => (
       <div key={i} className={entry}>
-        {head(e.name, month(e.issueDate))}
+        {head(
+          e.name,
+          e.expiryDate ? range(e.issueDate, e.expiryDate) : month(e.issueDate),
+        )}
         <p className={meta}>{e.issuer}</p>
       </div>
     )),

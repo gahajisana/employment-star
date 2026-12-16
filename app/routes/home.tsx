@@ -260,9 +260,7 @@ function MemberDashboard() {
   const { resume, recommendations, application, course, catalog } =
     useLoaderData<typeof loader>();
 
-  const picks = recommendations?.cvReady
-    ? recommendations.items.slice(0, 3)
-    : null;
+  const picks = recommendations?.cvReady ? recommendations.items : null;
 
   return (
     <div className="page-wrap flex flex-col gap-10 px-gutter pt-2 pb-16">
@@ -307,7 +305,7 @@ function MemberDashboard() {
                 {t("completeYourCvToSeeJobsThatMatchYou")}
               </Link>
             )}
-            <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2 lg:grid-cols-3">
+            <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 lg:grid-cols-3">
               {picks
                 ? picks.map(({ job, match }) => (
                     <li key={job.id}>

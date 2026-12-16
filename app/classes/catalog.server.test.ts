@@ -26,7 +26,7 @@ describe("CLASSES", () => {
     );
   });
 
-  it("gives every chapter a title, a body and exactly 3 points, no video yet", () => {
+  it("gives every chapter a title, a body and exactly 3 points", () => {
     for (const c of CLASSES) {
       expect(c.chapters.length).toBeGreaterThanOrEqual(6);
       expect(c.chapters.length).toBeLessThanOrEqual(12);
@@ -37,12 +37,20 @@ describe("CLASSES", () => {
         expect(ch.body.trim()).not.toBe("");
         expect(ch.points).toHaveLength(3);
         for (const p of ch.points) expect(p.trim()).not.toBe("");
-        if (ch.videoUrl !== null)
-          expect(ch.videoUrl).toMatch(
-            /^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//,
-          );
       }
     }
+  });
+
+  it("gives each chapter its own video", () => {
+    const urls = CLASSES.flatMap((c) => c.chapters.map((x) => x.videoUrl));
+    // Only "Saat ada gangguan" has no fitting video.
+    expect(urls.filter((u) => u === null)).toHaveLength(1);
+    expect(new Set(urls).size).toBe(urls.length);
+    for (const u of urls)
+      if (u !== null)
+        expect(u).toMatch(
+          /^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{11}$/,
+        );
   });
 
   it("keeps the canvas chapters for the CV class", () => {

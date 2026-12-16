@@ -1,5 +1,13 @@
 /* Home page styles. This file is unlayered, so it wins over antd's `@layer antd`. */
 .home-page {
+  /* The wash runs down the whole page, so white cards stand out. Fixed glow
+     heights keep it even on long phone pages. */
+  --wash:
+    radial-gradient(45% 420px at 10% 0%, #dce8ff 0%, transparent 100%),
+    radial-gradient(40% 420px at 92% 40px, #ffe4df 0%, transparent 100%),
+    radial-gradient(55% 620px at 100% 55%, #dce8ff 0%, transparent 100%),
+    radial-gradient(50% 520px at 0% 100%, #ffe9e4 0%, transparent 100%),
+    linear-gradient(#f8faff, #edf2fc 520px);
   background: #fff;
   font-family: var(--font-sans);
 }

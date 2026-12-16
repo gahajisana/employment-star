@@ -67,6 +67,8 @@ export function FieldInput({
       {...a11y}
       value={str(name) ? dayjs(str(name), MONTH) : null}
       onChange={(d) => patch({ [name]: d ? d.format(MONTH) : "" })}
+      // Enter picks the typed month; it must not also submit the form.
+      onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
       onBlur={touch}
     />
   );

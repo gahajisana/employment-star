@@ -207,6 +207,12 @@ export const fieldConfig: Record<SectionId, FieldSpec[]> = {
       max: 100,
     },
     { name: "issueDate", labelKey: "issueDate", kind: "month", required: true },
+    {
+      name: "expiryDate",
+      labelKey: "validUntilOptional",
+      kind: "month",
+      required: false,
+    },
   ],
   selfEvaluation: [
     {

@@ -34,32 +34,195 @@ const ch = (
   title: string,
   body: string,
   points: [string, string, string],
-  videoUrl: string | null = null,
-): Chapter => ({ title, body, points, videoUrl });
+): Omit<Chapter, "videoUrl"> => ({ title, body, points });
 
-// One YouTube playlist per class; a chapter's own videoUrl wins over it.
-// portofolio-pemula has none: no general portfolio playlist exists, so each
-// of its chapters carries its own video.
-const PLAYLISTS: Record<string, string> = {
-  "cv-yang-dibaca-recruiter": "PLnHpoGzKoRE534ZC-Ymmswr6lNvuzDu93",
-  "surat-lamaran": "PLCcteVWYyBtuUMV2HGAFWszuz0fjsb_rR",
-  "profil-linkedin": "PLo-kPya_Ww2zqOZVXMNQCJeTNAaan8GcW",
-  "wawancara-pertama": "PLhrBmkjLNq1U9D_PVJpUNzh9qFxsNmEwo",
-  "wawancara-online": "PL6YdkEI-d5pTQiXbOWI0Ts4Yu6xtD0qUx",
-  "negosiasi-gaji": "PLxjGQaV8rAh0ogBNS10RPDv7eHMnJwoNO",
-  "excel-kantor": "PLlKpQrBME6xLDnoK7OovAVVsGNV55MS3K",
-  "google-workspace": "PLU8ezI8GYqs6fihfnSqpyjinSKQnzRIFH",
-  "presentasi-slide": "PLmHVyfmcRKywJTPy2_OBZEaKeGGdFXlX3",
-  "minggu-pertama": "PL6qIzGkkiXFFv2M3ngKi1tkWUhJ6WAIex",
-  "email-profesional": "PLcUBfKE7rhGKbF4akSIX7SuqC1TXsTIeh",
-  "manajemen-waktu": "PLVZegW1K2EQTYN9e03zNHcBxDumbiSxZJ",
-  "mencari-lowongan": "PLpQQipWcxwt_1SQhsc2W_CbevZD2OaZBp",
-  psikotes: "PL8nXAANtnb3HY2NgBmRER2sHE8Ln3zHU9",
-  "wawancara-bahasa-inggris": "PLFpsDakL_p51uWZ_ZOV2LDpUNNi-SpNRE",
-  "canva-kerja": "PLATYfhN6gQz_DV_fLJoK3f3psMwiUFxSd",
-  "keamanan-digital": "PL8aNZrkOMXGNo-GpLDFvq-6ArwLAgTdvr",
-  "kerja-tim": "PLpQQipWcxwt9wHBf7bCw27sS3BMylg7tU",
-  "feedback-kerja": "PLmXJ1AvMbIYaplUo6pDp-sv1ORmFD8Kc1",
+// One YouTube video id per chapter, in chapter order; null means text only.
+const VIDEOS: Record<string, (string | null)[]> = {
+  "cv-yang-dibaca-recruiter": [
+    "IWA88NjNBEs",
+    "ujPEb8f8huQ",
+    "t3KWY6sFhWQ",
+    "3L3yK39m4cQ",
+    "eYlfOmM06pQ",
+    "lYqA8FamZjQ",
+    "Q_rim0W-IEM",
+    "srts1sB7lEE",
+  ],
+  "wawancara-pertama": [
+    "Kdr4SWsjLSQ",
+    "NpR_AmBRvME",
+    "RXCOo71qC7M",
+    "9WsRvH1BSJQ",
+    "wdLqyvoJd2I",
+    "h2R4PMtBXuc",
+    "fkBZIbRKpcQ",
+    "ZqNorUIgIe8",
+    "4Whs8sEeVUU",
+    "9Ok-wpP7Fqc",
+  ],
+  "wawancara-online": [
+    "w_oQ6FqMOqY",
+    "IKtKzVEGEFI",
+    "rGcAM1CNEU0",
+    "n1yILT7-8F0",
+    null,
+    "8-7mOeIM138",
+  ],
+  "wawancara-bahasa-inggris": [
+    "B9UNAiB-wDA",
+    "w-LsGZM6WcM",
+    "4qdidHXNsuY",
+    "2cXmvZRtG0s",
+    "1TM45-wUS_Q",
+    "Ln_3AVoBRLk",
+  ],
+  "surat-lamaran": [
+    "reKUp084xig",
+    "Rd_VPIdWykY",
+    "mN_Tcdxu8XI",
+    "3etzKSdtvxE",
+    "rLJD5F41X0c",
+    "xudcyY06PiI",
+  ],
+  "profil-linkedin": [
+    "VyB3Whq00C4",
+    "nxvSj6sGb88",
+    "KnwbYKyrEk8",
+    "usiXK_s5koM",
+    "5RDnzdt6RTE",
+    "tKZ9h9K47Vw",
+    "avYQj66xNrU",
+  ],
+  "portofolio-pemula": [
+    "FLKqDMZXXIE",
+    "wMyNU7E7208",
+    "k1w-bRtP4xw",
+    "RsMxYg7RIe4",
+    "KMW2VfbU7NY",
+    "vqeUtRJ-a64",
+  ],
+  "mencari-lowongan": [
+    "zhpcgpqWc1Q",
+    "a-nEWQTO8-U",
+    "IfTr8CsTnuo",
+    "CLKSXtSMxjg",
+    "5TjtZWOZLs0",
+    "kwSrfqiyUUc",
+    "O_B1YGIcct0",
+  ],
+  "negosiasi-gaji": [
+    "U9hh-U4ZWNw",
+    "BGRQmiTKKg8",
+    "wgO15NJMDzo",
+    "aYsR6N7O7KQ",
+    "RgpPN3u9fjo",
+    "nHf_9Mo23M4",
+  ],
+  psikotes: [
+    "7q8sciMbjOQ",
+    "NGki6yEhFR8",
+    "6Pn1plU04SA",
+    "lE5zTDED02Q",
+    "7qkqcEJElOE",
+    "dZMSxMh3IDg",
+    "tYyOjNWKHT4",
+  ],
+  "excel-kantor": [
+    "3M_v9KfKc-E",
+    "R98MUWDzr3o",
+    "7VWJ_LgVUos",
+    "-xZCfup4HzY",
+    "xhzQ5_Ao7tc",
+    "56cZbhY7lMw",
+    "CyydVuLzCTY",
+    "bfiye29tBLc",
+    "n-Qndvt_gJY",
+    "TTqoem2cILU",
+    "_SeE2ks3x1Y",
+    "e4fSSbCUI6c",
+  ],
+  "google-workspace": [
+    "URmPlcsh6e0",
+    "sqsXwTfc5xg",
+    "28Aj9q5T-mc",
+    "-EY5e5HzcVM",
+    "UJec0uYLdw8",
+    "uYu8HWlzjxQ",
+    "DqhputXWBVU",
+    "ZG5NMKtgefY",
+  ],
+  "presentasi-slide": [
+    "1sOgYNgq88E",
+    "eKg9KRxcd3M",
+    "oN-2kIOnY2Q",
+    "jizZKNnx9wA",
+    "HfRJg_4Xqkw",
+    "xKQ-KO_z9Cs",
+    "Vaqfi7Hs7jY",
+  ],
+  "canva-kerja": [
+    "z6G1g8z0dM0",
+    "oBYrdtJ2tvM",
+    "gSxOuKgVcbQ",
+    "72StO_c-BIg",
+    "fyyx9Uhk3r4",
+    "xOBwAEY9RjI",
+    "3xVUsSmVX6g",
+  ],
+  "keamanan-digital": [
+    "pTQ2VcdcObU",
+    "RRwJ_4NybXc",
+    "splxouWjrPI",
+    "X8Lbjjo3Aew",
+    "sFhu5HPxucs",
+    "WRIIGRM5HtA",
+  ],
+  "minggu-pertama": [
+    "o8LO1LiosdU",
+    "1GZRQ4PUA7U",
+    "WgR6mUSsEig",
+    "9FPvB2TpIwE",
+    "I9rUsK3DIA4",
+    "rahTOkK84S4",
+    "KcTI98JWLwE",
+  ],
+  "email-profesional": [
+    "PDvDkJ9bT5M",
+    "S9vWpbaU4Ao",
+    "amJZXjxnhTI",
+    "D6wRlLh1daA",
+    "-smPbWzD4VM",
+    "Hwj7atRRzb4",
+    "_B9Hej3Bsj0",
+    "0i6pagmdFMM",
+  ],
+  "manajemen-waktu": [
+    "QjWxd9jzkAY",
+    "ioRzaYbbdsc",
+    "Zrs1EjvwRR4",
+    "MLaDFi-wKgc",
+    "JrX7yT4gNWA",
+    "UQjUupkL3AU",
+    "SuOXwjW6O9o",
+    "3e0IRa6brPg",
+  ],
+  "kerja-tim": [
+    "-efhOLVgEvM",
+    "w8tRHXcbNXo",
+    "g1hWhzhzgxg",
+    "jT6VwYTCTxo",
+    "soDpd8A1tcI",
+    "8goi3AD4RWo",
+    "9_ot7NCGHWE",
+  ],
+  "feedback-kerja": [
+    "82AwRZp1eag",
+    "Jrdv34EKlZU",
+    "1HbL5nXW6Vg",
+    "jRnsF_L9atU",
+    "wtl5UrrgU8c",
+    "XZ7a9hnWMHg",
+  ],
 };
 
 /** The big word on each class card: [Indonesian, English]. */
@@ -90,21 +253,20 @@ const course = (
   id: string,
   title: string,
   category: ClassCategory,
-  chapters: Chapter[],
-): CareerClass => {
-  const list = PLAYLISTS[id];
-  const playlist = list
-    ? `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`
-    : null;
-  return {
-    id,
-    title,
-    category,
-    cover: COVERS[id][0],
-    minutes: chapters.length * 6,
-    chapters: chapters.map((c) => ({ ...c, videoUrl: c.videoUrl ?? playlist })),
-  };
-};
+  chapters: Omit<Chapter, "videoUrl">[],
+): CareerClass => ({
+  id,
+  title,
+  category,
+  cover: COVERS[id][0],
+  minutes: chapters.length * 6,
+  chapters: chapters.map((c, i) => ({
+    ...c,
+    videoUrl:
+      VIDEOS[id][i] &&
+      `https://www.youtube-nocookie.com/embed/${VIDEOS[id][i]}`,
+  })),
+});
 
 export const CLASSES: CareerClass[] = [
   course(
@@ -275,10 +437,10 @@ export const CLASSES: CareerClass[] = [
         ],
       ),
       ch(
-        "Keahlian dan rekomendasi",
-        "Pilih keahlian yang paling relevan dan minta rekomendasi dari atasan atau rekan kerja.",
+        "Memberi dan meminta rekomendasi",
+        "Rekomendasi dari atasan atau rekan kerja membuat keahlian Anda lebih dipercaya. Beri rekomendasi juga untuk mereka.",
         [
-          "Pilih keahlian utama",
+          "Pilih orang yang mengenal kerja Anda",
           "Minta rekomendasi yang spesifik",
           "Balas dengan merekomendasikan juga",
         ],
@@ -325,7 +487,6 @@ export const CLASSES: CareerClass[] = [
           "Tidak hanya untuk desainer",
           "Melengkapi CV dan wawancara",
         ],
-        "https://www.youtube-nocookie.com/embed/FLKqDMZXXIE",
       ),
       ch(
         "Memilih karya yang ditampilkan",
@@ -335,7 +496,6 @@ export const CLASSES: CareerClass[] = [
           "Sesuaikan dengan posisi",
           "Buang karya yang lemah",
         ],
-        "https://www.youtube-nocookie.com/embed/wMyNU7E7208",
       ),
       ch(
         "Membuat karya tanpa klien",
@@ -345,7 +505,6 @@ export const CLASSES: CareerClass[] = [
           "Ikut kegiatan relawan",
           "Gunakan tugas kuliah yang relevan",
         ],
-        "https://www.youtube-nocookie.com/embed/k1w-bRtP4xw",
       ),
       ch(
         "Menceritakan proses",
@@ -355,7 +514,6 @@ export const CLASSES: CareerClass[] = [
           "Sertakan angka bila ada",
           "Tulis dengan singkat",
         ],
-        "https://www.youtube-nocookie.com/embed/RsMxYg7RIe4",
       ),
       ch(
         "Tempat menyimpan portofolio",
@@ -365,7 +523,6 @@ export const CLASSES: CareerClass[] = [
           "Pastikan tautan bisa diakses",
           "Cek tampilan di ponsel",
         ],
-        "https://www.youtube-nocookie.com/embed/KMW2VfbU7NY",
       ),
       ch(
         "Merawat portofolio",
@@ -375,7 +532,6 @@ export const CLASSES: CareerClass[] = [
           "Cantumkan tautan di CV",
           "Minta masukan dari orang lain",
         ],
-        "https://www.youtube-nocookie.com/embed/vqeUtRJ-a64",
       ),
     ],
   ),
@@ -903,11 +1059,11 @@ export const CLASSES: CareerClass[] = [
       ],
     ),
     ch(
-      "Google Sheets untuk tim",
-      "Gunakan Sheets untuk daftar tugas, anggaran, atau data bersama.",
+      "Mengisi Google Sheets bersama",
+      "Satu file Sheets bisa diisi seluruh tim sekaligus, misalnya untuk daftar tugas, anggaran, atau data bersama.",
       [
-        "Bekukan baris judul",
-        "Gunakan validasi data",
+        "Bagikan satu file ke seluruh tim",
+        "Beri akses edit seperlunya",
         "Lindungi rentang penting",
       ],
     ),

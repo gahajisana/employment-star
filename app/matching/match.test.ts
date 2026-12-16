@@ -123,6 +123,8 @@ describe("matchJob", () => {
 
   it("city", () => {
     expect(matchJob(profile({ city: "bandung " }), job()).score).toBe(100);
+    // The profile picker stores "Kota Bandung"; postings say "Bandung".
+    expect(matchJob(profile({ city: "Kota Bandung" }), job()).score).toBe(100);
     const remote = matchJob(
       profile(),
       job({ city: "Jakarta", workType: "remote" }),
