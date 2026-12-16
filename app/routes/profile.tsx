@@ -35,6 +35,7 @@ import {
   DEFAULT_LANG,
   isLang,
   LOCALES,
+  localizedCatalogText,
   type MessageKey,
   translate,
   useLang,
@@ -238,6 +239,7 @@ function useTouched<F extends string>() {
 function SavedJobRow({ job }: { job: JobSummary }) {
   const lang = useLang();
   const t = useT();
+  const title = localizedCatalogText(lang, job.title, job.titleEn);
   const fetcher = useFetcher<typeof action>();
   const pending = fetcher.state !== "idle";
   const failed = !pending && fetcher.data && "errors" in fetcher.data;
@@ -249,8 +251,11 @@ function SavedJobRow({ job }: { job: JobSummary }) {
         className="min-w-0 text-sm text-ink no-underline hover:text-[#1E3A8A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
       >
         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <strong lang="id" className="font-semibold wrap-break-word">
-            {job.title}
+          <strong
+            lang={title.language}
+            className="font-semibold wrap-break-word"
+          >
+            {title.text ?? job.title}
           </strong>
           {job.status === "closed" && (
             <span className="rounded-md bg-[#F1F5F9] px-2 py-0.5 text-xs font-medium text-[#475569]">
@@ -271,7 +276,7 @@ function SavedJobRow({ job }: { job: JobSummary }) {
           type="submit"
           name="intent"
           value="removeSavedJob"
-          aria-label={`${t("removeSavedJob")}: ${job.title}`}
+          aria-label={`${t("removeSavedJob")}: ${title.text ?? job.title}`}
           disabled={pending}
           className="h-10 cursor-pointer rounded-[10px] border border-solid border-[#D9DCE1] bg-white px-3 text-sm font-semibold text-[#1E3A8A] hover:border-[#1E3A8A] hover:bg-[#EEF3FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] disabled:cursor-wait disabled:opacity-60"
         >
@@ -945,19 +950,28 @@ export default function Profile() {
                   <h2 id="recommended-title" className={`${eyebrow} mb-2`}>
                     {t("recommendedJobs")}
                   </h2>
-                  {jobs.map((job) => (
-                    <Link
-                      key={job.id}
-                      to={jobDetailLink(lang, job.id, "")}
-                      className="border-0 border-t border-solid border-[#EEF1F6] py-2.5 text-sm text-ink no-underline hover:text-[#1E3A8A]"
-                    >
-                      <strong className="font-semibold">{job.title}</strong>
-                      <br />
-                      <span className="text-[13px] text-[#64748B]">
-                        {job.company.name} · {formatSalary(job, lang)}
-                      </span>
-                    </Link>
-                  ))}
+                  {jobs.map((job) => {
+                    const title = localizedCatalogText(
+                      lang,
+                      job.title,
+                      job.titleEn,
+                    );
+                    return (
+                      <Link
+                        key={job.id}
+                        to={jobDetailLink(lang, job.id, "")}
+                        className="border-0 border-t border-solid border-[#EEF1F6] py-2.5 text-sm text-ink no-underline hover:text-[#1E3A8A]"
+                      >
+                        <strong lang={title.language} className="font-semibold">
+                          {title.text ?? job.title}
+                        </strong>
+                        <br />
+                        <span className="text-[13px] text-[#64748B]">
+                          {job.company.name} · {formatSalary(job, lang)}
+                        </span>
+                      </Link>
+                    );
+                  })}
                   <Link
                     to={{
                       pathname: `/${lang}/jobs`,

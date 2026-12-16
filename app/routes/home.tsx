@@ -19,6 +19,7 @@ import { HomePage } from "../home/home-page";
 import {
   DEFAULT_LANG,
   isLang,
+  localizedCatalogText,
   type MessageKey,
   translate,
   useLang,
@@ -389,6 +390,7 @@ function LatestApplication({
   const t = useT();
   const lang = useLang();
   const { status, job } = application;
+  const title = localizedCatalogText(lang, job.title, job.titleEn);
   const reached = STEPS.indexOf(status as (typeof STEPS)[number]);
   return (
     <section
@@ -403,8 +405,8 @@ function LatestApplication({
           >
             {t("latestApplication")}
           </h2>
-          <span className="text-[15px] font-semibold">
-            {(lang === "en" && job.titleEn) || job.title} · {job.company}
+          <span lang={title.language} className="text-[15px] font-semibold">
+            {title.text ?? job.title} · {job.company}
           </span>
           <span
             className={`text-sm font-semibold ${status === "not_suitable" ? "text-[#B91C1C]" : "text-[#0F766E]"}`}

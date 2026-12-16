@@ -4,7 +4,13 @@ import { createRoutesStub, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
 import { en, id, type MessageKey } from "./glossary";
-import { pickLang, switchLangPath, translate, useT } from ".";
+import {
+  localizedCatalogText,
+  pickLang,
+  switchLangPath,
+  translate,
+  useT,
+} from ".";
 import { LanguageSwitcher } from "./language-switcher";
 
 describe("translate", () => {
@@ -87,5 +93,26 @@ describe("LanguageSwitcher", () => {
     expect(screen.getByTestId("url")).toHaveTextContent("/id/profile?tab=edu");
     expect(screen.getByLabelText("draft")).toHaveValue("half typed");
     expect(document.cookie).toContain("lang=id");
+  });
+});
+
+describe("localizedCatalogText", () => {
+  it("picks English on en routes and falls back to Indonesian when missing", () => {
+    expect(localizedCatalogText("en", "Analis Data", "Data Analyst")).toEqual({
+      text: "Data Analyst",
+      language: "en",
+    });
+    expect(localizedCatalogText("en", "Analis Data", "   ")).toEqual({
+      text: "Analis Data",
+      language: "id",
+    });
+    expect(localizedCatalogText("id", "Analis Data", "Data Analyst")).toEqual({
+      text: "Analis Data",
+      language: "id",
+    });
+    expect(localizedCatalogText("id", null, "Data Analyst")).toEqual({
+      text: "Data Analyst",
+      language: "en",
+    });
   });
 });

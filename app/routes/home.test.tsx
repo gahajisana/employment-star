@@ -287,7 +287,7 @@ describe("Home (P01)", () => {
     await userEvent.click(screen.getByLabelText("Job language"));
     await userEvent.click(await screen.findByTitle("English"));
     expect(await screen.findByText(statusText("1 job found"))).toBeVisible();
-    expect(jobCards()[0]).toHaveAccessibleName("Analis Data Junior");
+    expect(jobCards()[0]).toHaveAccessibleName("Junior Data Analyst");
     expect(location()).toContain("education=S1");
     expect(location()).toContain("language=en");
     await userEvent.click(screen.getByLabelText("Work type"));
@@ -443,7 +443,7 @@ describe("Home (P01)", () => {
   it("takes guests to a real job without a login wall or fake application", async () => {
     renderHome();
     const link = await screen.findByRole("link", {
-      name: "Analis Data Junior",
+      name: "Junior Data Analyst",
     });
     expect(link).toHaveAttribute("href", "/en/jobs/JOB-001");
     await userEvent.click(link);
@@ -451,7 +451,7 @@ describe("Home (P01)", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: /Analis Data Junior|Junior Data Analyst/,
+        name: "Junior Data Analyst",
       }),
     ).toBeVisible();
     expect(screen.queryByText("Please log in")).toBeNull();
@@ -460,7 +460,7 @@ describe("Home (P01)", () => {
   it("preserves the home search into the job and back to the listing", async () => {
     renderHome("/en?q=Telkom");
     await userEvent.click(
-      await screen.findByRole("link", { name: "Analis Data Junior" }),
+      await screen.findByRole("link", { name: "Junior Data Analyst" }),
     );
     await waitFor(() => expect(location()).toBe("/en/jobs/JOB-001?q=Telkom"));
     await userEvent.click(

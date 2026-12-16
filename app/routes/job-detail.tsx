@@ -31,6 +31,7 @@ import {
   DEFAULT_LANG,
   isLang,
   LOCALES,
+  localizedCatalogText,
   type Lang,
   translate,
   useLang,
@@ -160,7 +161,10 @@ export async function action({ request, params, url }: Route.ActionArgs) {
 
 export function meta({ params, loaderData }: Route.MetaArgs) {
   const lang = isLang(params.lang) ? params.lang : DEFAULT_LANG;
-  const title = loaderData?.detail?.job.title ?? translate(lang, "jobNotFound");
+  const job = loaderData?.detail?.job;
+  const title =
+    (job && localizedCatalogText(lang, job.title, job.titleEn).text) ??
+    translate(lang, "jobNotFound");
   return [{ title: `${title} | Employment Star` }];
 }
 
@@ -329,13 +333,32 @@ export default function JobDetail() {
   const {
     job,
     companyDescription,
+    companyDescriptionEn,
     responsibilities,
+    responsibilitiesEn,
     requirements,
+    requirementsEn,
     experience,
     headcount,
     workAddress,
     similarJobs,
   } = detail;
+  const title = localizedCatalogText(lang, job.title, job.titleEn);
+  const responsibilitiesText = localizedCatalogText(
+    lang,
+    responsibilities,
+    responsibilitiesEn,
+  );
+  const requirementsText = localizedCatalogText(
+    lang,
+    requirements,
+    requirementsEn,
+  );
+  const companyIntro = localizedCatalogText(
+    lang,
+    companyDescription,
+    companyDescriptionEn,
+  );
   const location =
     job.workType === "remote" ? t("remote") : `${job.city}, ${job.province}`;
   const education = job.educationLevels
@@ -378,11 +401,11 @@ export default function JobDetail() {
                   <div className="min-w-0 flex-1">
                     <h1
                       id="job-title"
-                      lang={demo ? undefined : "id"}
-                      title={job.title}
+                      lang={demo ? undefined : title.language}
+                      title={title.text ?? job.title}
                       className="m-0 line-clamp-2 text-[clamp(1.5rem,2.6vw,2.125rem)] leading-tight font-semibold tracking-[-0.02em] wrap-break-word"
                     >
-                      {job.title}
+                      {title.text ?? job.title}
                     </h1>
                     <p className="m-0 mt-2 text-base text-[#475569]">
                       <CompanyName
@@ -401,7 +424,7 @@ export default function JobDetail() {
                             : `${t(job.workType)} · ${job.city}`}
                         </>,
                       )}
-                      {(!demo || responsibilities) &&
+                      {(!demo || responsibilitiesText.text) &&
                         fact(
                           <ClockCircleOutlined />,
                           <>
@@ -458,19 +481,27 @@ export default function JobDetail() {
                     >
                       {t("jobDescription")}
                     </h2>
-                    {responsibilities || requirements ? (
+                    {responsibilitiesText.text || requirementsText.text ? (
                       <div className="mt-4 space-y-6 text-[15px] leading-relaxed text-[#334155]">
                         <div>
                           <h3 className="m-0 mb-2 text-base font-semibold text-ink">
                             {t("responsibilities")}
                           </h3>
-                          <JobText key={job.id} text={responsibilities} />
+                          <JobText
+                            key={job.id}
+                            text={responsibilitiesText.text ?? ""}
+                            lang={responsibilitiesText.language}
+                          />
                         </div>
                         <div>
                           <h3 className="m-0 mb-2 text-base font-semibold text-ink">
                             {t("requirements")}
                           </h3>
-                          <JobText key={job.id} text={requirements} />
+                          <JobText
+                            key={job.id}
+                            text={requirementsText.text ?? ""}
+                            lang={requirementsText.language}
+                          />
                           {demo && demo.skills.length > 0 && (
                             <ul
                               aria-label={t("skillsRequired")}
@@ -566,12 +597,12 @@ export default function JobDetail() {
                     </Link>
                   )}
                 </div>
-                {companyDescription && (
+                {companyIntro.text && (
                   <p
-                    lang="id"
+                    lang={companyIntro.language}
                     className="m-0 mt-4 text-sm leading-relaxed whitespace-pre-wrap text-[#475569]"
                   >
-                    {companyDescription}
+                    {companyIntro.text}
                   </p>
                 )}
               </section>

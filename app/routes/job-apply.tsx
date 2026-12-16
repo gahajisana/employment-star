@@ -13,6 +13,7 @@ import {
   DEFAULT_LANG,
   isLang,
   LOCALES,
+  localizedCatalogText,
   translate,
   useLang,
   useT,
@@ -57,6 +58,7 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     job: {
       id: detail.job.id,
       title: detail.job.title,
+      titleEn: detail.job.titleEn,
       status: detail.job.status,
     },
     state,
@@ -155,6 +157,7 @@ export default function JobApply() {
         : null;
   const submittable =
     !demo && state?.jobOpen && !state.existing && state.canApply;
+  const title = localizedCatalogText(lang, job.title, job.titleEn);
 
   return (
     <main className="page-wrap px-gutter pt-7 sm:pt-9">
@@ -163,7 +166,7 @@ export default function JobApply() {
           to={jobDetailLink(lang, job.id, "")}
           className="text-sm text-[#64748B] no-underline hover:underline"
         >
-          ← {job.title}
+          ← <span lang={title.language}>{title.text ?? job.title}</span>
         </Link>
       </div>
       <h1 className="m-0 mb-1 text-2xl font-bold">

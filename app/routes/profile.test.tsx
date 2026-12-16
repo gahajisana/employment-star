@@ -304,7 +304,13 @@ it("shows only the account's saves, newest first, and removes a closed job inlin
   await waitFor(() =>
     expect(saved.queryByText("Staf Dukungan 5")).not.toBeInTheDocument(),
   );
-  expect(saved.getByText("Analis Data Junior")).toBeVisible();
+  expect(saved.getByText("Junior Data Analyst")).toBeVisible();
+  expect(saved.getByText("Junior Data Analyst")).toHaveAttribute("lang", "en");
+  expect(
+    saved.getByRole("button", {
+      name: "Remove saved job: Junior Data Analyst",
+    }),
+  ).toBeVisible();
   expect(
     await state.db
       .prepare(
