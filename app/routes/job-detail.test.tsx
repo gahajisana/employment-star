@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { eq } from "drizzle-orm";
 import { createRoutesStub, type LoaderFunction } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDb } from "../db/index.server";
 import { jobs } from "../db/schema";
@@ -137,5 +138,70 @@ describe("job detail match box", () => {
     expect(meta(args)[0]).toEqual({
       title: "Junior Data Analyst | Employment Star",
     });
+  });
+});
+
+describe("job detail share button", () => {
+  const writeText = vi.fn<(text: string) => Promise<void>>();
+
+  beforeEach(() => {
+    writeText.mockReset().mockResolvedValue();
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "share");
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  it("copies the job link when the browser cannot share", async () => {
+    renderDetail("1");
+    await screen.findByRole("heading", { level: 1 });
+
+    await userEvent.click(screen.getByRole("button", { name: "Share job" }));
+
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/en/jobs/1`,
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent("Copied");
+  });
+
+  it("opens the native share sheet when the browser supports it", async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>();
+    share.mockResolvedValue();
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: share,
+    });
+
+    renderDetail("1");
+    await screen.findByRole("heading", { level: 1 });
+    await userEvent.click(screen.getByRole("button", { name: "Share job" }));
+
+    expect(share).toHaveBeenCalledWith({
+      title: "Marketing Associate",
+      url: `${window.location.origin}/en/jobs/1`,
+    });
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("does not fall back to copying when the native sheet is dismissed", async () => {
+    const share = vi.fn<() => Promise<void>>();
+    share.mockRejectedValue(new DOMException("Share canceled", "AbortError"));
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: share,
+    });
+
+    renderDetail("1");
+    await screen.findByRole("heading", { level: 1 });
+    await userEvent.click(screen.getByRole("button", { name: "Share job" }));
+
+    expect(share).toHaveBeenCalled();
+    expect(writeText).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import {
   ArrowLeftOutlined,
   ArrowRightOutlined,
   BookOutlined,
+  CheckOutlined,
   ClockCircleOutlined,
   EnvironmentOutlined,
   HeartFilled,
@@ -14,7 +15,7 @@ import {
   TeamOutlined,
   TranslationOutlined,
 } from "@ant-design/icons";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   data,
   Link,
@@ -202,6 +203,84 @@ function CompanyName({
   );
 }
 
+/** Copies `url`; older browsers and non-secure contexts have no async clipboard. */
+async function copyToClipboard(url: string) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(url);
+    return;
+  }
+  const field = document.createElement("textarea");
+  field.value = url;
+  field.setAttribute("readonly", "");
+  field.style.position = "fixed";
+  field.style.opacity = "0";
+  document.body.appendChild(field);
+  field.select();
+  try {
+    if (!document.execCommand("copy")) throw new Error("Copy failed");
+  } finally {
+    field.remove();
+  }
+}
+
+function ShareJobButton({ job }: { job: JobSummary }) {
+  const t = useT();
+  const lang = useLang();
+  const { pathname } = useLocation();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function share() {
+    const title = localizedCatalogText(lang, job.title, job.titleEn);
+    // Sharing the route (not the current URL) drops unrelated filter params.
+    const url = `${window.location.origin}${pathname}`;
+    setCopied(false);
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: title.text ?? job.title, url });
+        return;
+      } catch (error) {
+        // Dismissing the native share sheet is not a failure.
+        if ((error as DOMException | null)?.name === "AbortError") return;
+      }
+    }
+
+    try {
+      await copyToClipboard(url);
+      setCopied(true);
+    } catch (error) {
+      console.error("Could not share job", error);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={share}
+      aria-label={t(copied ? "copied" : "shareJob")}
+      title={t(copied ? "copied" : "shareJob")}
+      className={`${saveButton} border-[#E5E7EB] bg-white`}
+    >
+      {copied ? (
+        <CheckOutlined aria-hidden className="text-base" />
+      ) : (
+        <ShareAltOutlined aria-hidden className="text-base" />
+      )}
+      {copied && (
+        <span role="status" className="sr-only">
+          {t("copied")}
+        </span>
+      )}
+    </button>
+  );
+}
+
 function JobActions({
   job,
   demo,
@@ -282,14 +361,7 @@ function JobActions({
             </button>
           </fetcher.Form>
         )}
-        <button
-          type="button"
-          disabled
-          aria-label={t("shareJob")}
-          className={`${unavailableButton} w-11`}
-        >
-          <ShareAltOutlined aria-hidden className="text-base" />
-        </button>
+        <ShareJobButton job={job} />
       </div>
       {!pending && result?.ok === false && (
         <p role="alert" className="m-0 text-xs text-[#B42318]">
