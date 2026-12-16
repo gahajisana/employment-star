@@ -136,7 +136,7 @@ export default function ClassChapter() {
                 <h2 className="m-0 mt-6 text-lg font-semibold">
                   {t("keyPoints")}
                 </h2>
-                <ul className="m-0 mt-2 flex flex-col gap-1.5 pl-5 text-[15px] text-[#334155]">
+                <ul className="m-0 mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[15px] text-[#334155]">
                   {chapter.points.map((p) => (
                     <li key={p}>{p}</li>
                   ))}

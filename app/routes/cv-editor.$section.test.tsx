@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub, data } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -183,6 +183,33 @@ describe("section editor loader and action", () => {
 });
 
 describe("section editor page", () => {
+  it("empties the form after Clear section", async () => {
+    await runAction("careerPlan", {
+      intent: "save",
+      baseVersion: "0",
+      data: JSON.stringify({ targetRole: "Data Analyst", text: PLAN }),
+    });
+    renderSection("careerPlan");
+    const role = await screen.findByLabelText("Target role");
+    expect(role).toHaveValue("Data Analyst");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Clear section" }),
+    );
+    await userEvent.click(
+      (await screen.findAllByRole("button", { name: "Clear section" })).at(-1)!,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Target role")).toHaveValue(""),
+    );
+    expect(screen.getByLabelText("Description")).toHaveValue("");
+  });
+
+  it("does not save the form when Enter is pressed in a date field", async () => {
+    renderSection("education");
+    const start = await screen.findByLabelText("Start date");
+    expect(fireEvent.keyDown(start, { key: "Enter" })).toBe(false);
+  });
+
   it("shows the none checkbox for workHistory but not for education", async () => {
     renderSection("workHistory");
     expect(
