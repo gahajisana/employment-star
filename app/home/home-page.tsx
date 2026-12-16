@@ -292,10 +292,10 @@ export function HomePage({
 
   return (
     <ConfigProvider theme={HOME_THEME}>
-      <Layout className="home-page">
+      <Layout className="home-page hero-wash">
         <Layout.Content>
           <section
-            className="home-hero hero-wash relative isolate overflow-x-clip"
+            className="home-hero relative isolate overflow-x-clip"
             aria-labelledby="home-title"
           >
             <div
@@ -455,7 +455,7 @@ export function HomePage({
           {!dashboard && (
             <section
               aria-labelledby="home-features-title"
-              className="overflow-hidden border-0 border-t border-solid border-[#EEF0F5] bg-[#F6F8FC]"
+              className="overflow-hidden"
             >
               <div className="page-wrap px-gutter py-20">
                 <div
