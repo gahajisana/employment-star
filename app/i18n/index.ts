@@ -75,3 +75,16 @@ export function useT() {
   return (key: MessageKey, vars?: Record<string, string | number>) =>
     translate(lang, key, vars);
 }
+
+/** Pick the active-language catalog text, falling back to the other stored translation. */
+export function localizedCatalogText(
+  lang: Lang,
+  indonesian: string | null | undefined,
+  english: string | null | undefined,
+): { text: string | undefined; language: Lang } {
+  const id = indonesian?.trim() || undefined;
+  const en = english?.trim() || undefined;
+  return en && (lang === "en" || !id)
+    ? { text: en, language: "en" }
+    : { text: id, language: "id" };
+}

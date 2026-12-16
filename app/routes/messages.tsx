@@ -44,6 +44,7 @@ import {
   DEFAULT_LANG,
   isLang,
   LOCALES,
+  localizedCatalogText,
   type MessageKey,
   translate,
   useLang,
@@ -261,7 +262,7 @@ export default function Messages() {
         id: item.id,
         href: inboxLink(lang, { ...listState, application: item.id }),
         title: item.job.company,
-        subtitle: `${lang === "en" ? (item.job.titleEn ?? item.job.title) : item.job.title} · ${item.job.city}`,
+        subtitle: `${localizedCatalogText(lang, item.job.title, item.job.titleEn).text ?? item.job.title} · ${item.job.city}`,
         date: item.updatedAt,
         unread: item.unread,
         status: item.status,
@@ -270,9 +271,8 @@ export default function Messages() {
         id: item.id,
         href: inboxLink(lang, { ...listState, message: item.id }),
         title: item.company ?? t(item.title as MessageKey),
-        subtitle: (lang === "en"
-          ? (item.jobTitleEn ?? item.jobTitle)
-          : item.jobTitle) ?? <MessageText message={item} />,
+        subtitle: localizedCatalogText(lang, item.jobTitle, item.jobTitleEn)
+          .text ?? <MessageText message={item} />,
         date: item.createdAt,
         unread: !item.readAt,
         status: null,

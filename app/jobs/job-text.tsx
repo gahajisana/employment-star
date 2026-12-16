@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 
-import { useT } from "../i18n";
+import { type Lang, useT } from "../i18n";
 
 const COLLAPSED_HEIGHT = 600;
 
-export function JobText({ text }: { text: string }) {
+export function JobText({ text, lang = "id" }: { text: string; lang?: Lang }) {
   const t = useT();
   const id = useId();
   const paragraph = useRef<HTMLParagraphElement>(null);
@@ -32,7 +32,7 @@ export function JobText({ text }: { text: string }) {
       >
         <p
           ref={paragraph}
-          lang="id"
+          lang={lang}
           className="m-0 whitespace-pre-wrap wrap-break-word"
         >
           {text}

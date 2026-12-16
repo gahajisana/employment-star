@@ -141,7 +141,7 @@ describe("jobs listing", () => {
       "Language",
       "Salary range",
     ]);
-    const card = region.getByRole("link", { name: "Analis Data Junior" });
+    const card = region.getByRole("link", { name: "Junior Data Analyst" });
     expect(card).toHaveAccessibleDescription(/Telkom|Rp/);
     expect(card).toHaveTextContent("Full-time");
   });
@@ -156,7 +156,7 @@ describe("jobs listing", () => {
       "/en/jobs/JOB-002",
     );
     expect(
-      region.getByRole("link", { name: "Analis Data Junior" }),
+      region.getByRole("link", { name: "Junior Data Analyst" }),
     ).toHaveAttribute("href", "/en/jobs/JOB-001");
     expect(
       region.queryByRole("link", { name: "Apply now" }),
@@ -172,7 +172,7 @@ describe("jobs listing", () => {
     );
     expect(await region.findByText(statusText("1 job found"))).toBeVisible();
     expect(
-      region.getByRole("link", { name: "Analis Data Junior" }),
+      region.getByRole("link", { name: "Junior Data Analyst" }),
     ).toHaveAttribute("href", "/en/jobs/JOB-001?utm_source=campus&q=sql");
     expect(location()).toBe("/en/jobs?utm_source=campus&q=sql");
     await userEvent.click(
@@ -279,7 +279,7 @@ describe("jobs listing", () => {
     );
     expect(await region.findByText(statusText("3 jobs found"))).toBeVisible();
     expect(
-      region.getByRole("link", { name: "Analis Data Junior" }),
+      region.getByRole("link", { name: "Junior Data Analyst" }),
     ).toHaveAttribute(
       "href",
       "/en/jobs/JOB-001?utm=campus&salaryRange=from5to10",
@@ -310,7 +310,7 @@ describe("jobs listing", () => {
     );
     await region.findByText(statusText("12 jobs found"));
     expect(region.getAllByRole("link")[0]).toHaveTextContent(
-      "Analis Data Junior",
+      "Junior Data Analyst",
     );
     expect(location()).toBe("/en/jobs?sort=highestListedSalary");
   });
@@ -419,20 +419,26 @@ describe("catalog job detail", () => {
     },
   );
 
-  it("renders Indonesian content as text, uses the logo and preserves the list URL", async () => {
+  it("renders English translations when available, uses the logo and preserves the list URL", async () => {
     renderJobs("/en/jobs?workType=offSite");
     await userEvent.click(
-      (await results()).getByRole("link", { name: "Analis Data Junior" }),
+      (await results()).getByRole("link", { name: "Junior Data Analyst" }),
     );
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Analis Data Junior",
+        name: "Junior Data Analyst",
       }),
-    ).toHaveAttribute("lang", "id");
-    expect(
-      screen.getByText("Mengolah <strong>data</strong> operasional."),
-    ).toBeVisible();
+    ).toHaveAttribute("lang", "en");
+    const responsibilities = screen.getByText("Process operational data.");
+    expect(responsibilities).toBeVisible();
+    expect(responsibilities).toHaveAttribute("lang", "en");
+    const requirements = screen.getByText("Knowledge of SQL.");
+    expect(requirements).toBeVisible();
+    expect(requirements).toHaveAttribute("lang", "en");
+    const companyIntro = screen.getByText("Telecommunications company.");
+    expect(companyIntro).toBeVisible();
+    expect(companyIntro).toHaveAttribute("lang", "en");
     expect(
       screen.getByText("Rp 8,000,000 – Rp 10,000,000", { exact: true }),
     ).toBeVisible();
@@ -458,6 +464,37 @@ describe("catalog job detail", () => {
     expect(back).toHaveAttribute("href", "/en/jobs?workType=offSite");
     await userEvent.click(back);
     expect(await screen.findByText(statusText("1 job found"))).toBeVisible();
+  });
+
+  it("renders Indonesian catalog content as plain text on Indonesian routes and falls back when English is missing", async () => {
+    renderJobs("/id/jobs/JOB-001");
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Analis Data Junior",
+      }),
+    ).toHaveAttribute("lang", "id");
+    expect(
+      screen.getByText("Mengolah <strong>data</strong> operasional."),
+    ).toHaveAttribute("lang", "id");
+    expect(screen.getByText("Perusahaan telekomunikasi.")).toHaveAttribute(
+      "lang",
+      "id",
+    );
+  });
+
+  it("falls back to Indonesian on English routes when English translations are missing", async () => {
+    renderJobs("/en/jobs/JOB-003");
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Pengembang Aplikasi",
+      }),
+    ).toHaveAttribute("lang", "id");
+    expect(screen.getByText("Mendukung kegiatan operasional.")).toHaveAttribute(
+      "lang",
+      "id",
+    );
   });
 
   it("shows remote work, negotiable pay, and no recommendations for an unrelated job", async () => {
