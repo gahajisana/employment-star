@@ -260,9 +260,7 @@ function MemberDashboard() {
   const { resume, recommendations, application, course, catalog } =
     useLoaderData<typeof loader>();
 
-  const picks = recommendations?.cvReady
-    ? recommendations.items.slice(0, 3)
-    : null;
+  const picks = recommendations?.cvReady ? recommendations.items : null;
 
   return (
     <div className="page-wrap flex flex-col gap-10 px-gutter pt-2 pb-16">

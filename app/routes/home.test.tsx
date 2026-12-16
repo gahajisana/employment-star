@@ -769,6 +769,18 @@ describe("Home recommended jobs from smart matching", () => {
     expect(section.queryByText("Frontend Developer")).toBeNull();
   });
 
+  it("shows as many cards as the hero says were picked", async () => {
+    renderHome("/en", member, resume, {
+      cvReady: true,
+      items: [1, 2, 3, 4, 5].map((n) => ({
+        job: { ...job, id: `JOB-00${n}` },
+        match: { score: 85, reasons: [], gap: null },
+      })),
+    });
+    expect(await screen.findByText("5 jobs picked for you")).toBeVisible();
+    expect(recommended().getAllByText("85% match")).toHaveLength(5);
+  });
+
   it("asks for a CV when there is no match profile, over the demo jobs", async () => {
     renderHome("/en", member, resume, { cvReady: false, items: [] });
     await screen.findByRole("heading", { name: "Recommended jobs" });
