@@ -35,6 +35,10 @@ describe("home query filters", () => {
       "Jakarta Selatan",
     );
     expect(filters("province=DKI+Jakarta&city=Kota+Bandung").city).toBe("");
+    expect(filters("province=Jawa+Barat&city=Kota+Bandung").city).toBe(
+      "Kota Bandung",
+    );
+    expect(filters("province=Jawa+Barat&city=Bandung").city).toBe("Bandung");
     expect(filters("city=Jakarta+Selatan").city).toBe("");
     expect(filters("province=toString&city=anything").province).toBe("");
   });

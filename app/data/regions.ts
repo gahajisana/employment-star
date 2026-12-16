@@ -55,5 +55,8 @@ export const bareCity = (city: string) =>
   city.trim().replace(/^(kota|kabupaten)\s+/i, "");
 
 export function isCityOf(province: string, city: string): boolean {
-  return REGIONS[province]?.includes(city) ?? false;
+  return (
+    REGIONS[province]?.some((name) => bareCity(name) === bareCity(city)) ??
+    false
+  );
 }

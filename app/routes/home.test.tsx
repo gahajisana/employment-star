@@ -264,6 +264,15 @@ describe("Home (P01)", () => {
     expect(screen.queryByTitle("Jakarta Selatan")).toBeNull();
   });
 
+  it.each(["Kota Yogyakarta", "Yogyakarta"])(
+    "filters a Home city the same way when the posting uses its bare name (%s)",
+    async (city) => {
+      renderHome(`/en?province=DI+Yogyakarta&city=${encodeURIComponent(city)}`);
+      expect(await screen.findByText(statusText("1 job found"))).toBeVisible();
+      expect(jobCards()[0]).toHaveTextContent("Pengembang Aplikasi");
+    },
+  );
+
   it("supports multiple job types and removable chips", async () => {
     renderHome();
     await openFilter("Job type");
