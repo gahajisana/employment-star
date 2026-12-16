@@ -165,6 +165,25 @@ describe("other list sections", () => {
     ).toBe(true);
   });
 
+  it("takes an optional certificate expiry, not before the issue date", () => {
+    const cert = { name: "AWS", issuer: "Amazon", issueDate: "2025-01" };
+    const run = (expiryDate?: unknown) =>
+      check("certificates", { entries: [{ ...cert, expiryDate }] });
+    for (const empty of [undefined, null, ""])
+      expect(run(empty)).toMatchObject({
+        ok: true,
+        value: { entries: [{ expiryDate: null }] },
+      });
+    expect(run("2028-01")).toMatchObject({
+      ok: true,
+      value: { entries: [{ expiryDate: "2028-01" }] },
+    });
+    const r = run("2024-12");
+    expect(r.ok === false && r.errors.entries?.[0].expiryDate.key).toBe(
+      "validUntilMustBeAfterIssueDate",
+    );
+  });
+
   it("rejects a bad project link", () => {
     const r = check("projectExperience", {
       entries: [

@@ -95,6 +95,24 @@ describe("ResumeDocument", () => {
     expect(screen.getByText(/garbage/)).toBeInTheDocument();
   });
 
+  it("shows a certificate's expiry only when it has one", async () => {
+    const cert = { issuer: "Amazon", issueDate: "2025-01" };
+    renderDoc("en", {
+      ...content,
+      certificates: {
+        entries: [
+          { ...cert, name: "Old" },
+          { ...cert, name: "Timed", expiryDate: "2028-01" },
+        ],
+        none: false,
+      },
+    });
+    const dates = async (name: string) =>
+      (await screen.findByText(name)).nextElementSibling;
+    expect((await dates("Old"))?.textContent).toBe("Jan 2025");
+    expect((await dates("Timed"))?.textContent).toBe("Jan 2025 – Jan 2028");
+  });
+
   it("omits a section marked none", async () => {
     renderDoc("en");
     await screen.findByText("Universitas Indonesia");

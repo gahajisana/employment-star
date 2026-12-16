@@ -116,6 +116,8 @@ export type CertificateEntry = {
   name: string;
   issuer: string;
   issueDate: YearMonth;
+  /** Missing in entries saved before this field existed. */
+  expiryDate?: YearMonth | null;
 };
 export type HonourEntry = { title: string; issuer: string; date: YearMonth };
 

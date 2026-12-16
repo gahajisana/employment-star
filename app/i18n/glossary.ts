@@ -792,6 +792,8 @@ export const en = {
   countJobsPickedForYou: "{count} jobs picked for you",
   "1JobPickedForYou": "1 job picked for you",
   latestApplication: "Latest application",
+  validUntilOptional: "Valid until (optional)",
+  validUntilMustBeAfterIssueDate: "Valid until must be after issue date",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1595,4 +1597,6 @@ export const id: Record<MessageKey, string> = {
   countJobsPickedForYou: "{count} lowongan dipilih untuk Anda",
   "1JobPickedForYou": "1 lowongan dipilih untuk Anda",
   latestApplication: "Lamaran terbaru",
+  validUntilOptional: "Berlaku sampai (opsional)",
+  validUntilMustBeAfterIssueDate: "Berlaku sampai harus setelah tanggal terbit",
 };
