@@ -171,10 +171,10 @@ export const CLASSES_EN: Record<
         ],
       ],
       [
-        "Skills and recommendations",
-        "Pick your most relevant skills and ask a manager or colleague for a recommendation.",
+        "Giving and asking for recommendations",
+        "A recommendation from a manager or colleague makes your skills more credible. Write one for them too.",
         [
-          "Choose your main skills",
+          "Choose people who know your work",
           "Ask for specific recommendations",
           "Recommend others in return",
         ],
@@ -550,11 +550,11 @@ export const CLASSES_EN: Record<
         ],
       ],
       [
-        "Google Sheets for teams",
-        "Use Sheets for task lists, budgets or shared data.",
+        "Filling in Google Sheets together",
+        "The whole team can fill in one Sheets file at the same time, such as a task list, a budget or shared data.",
         [
-          "Freeze the header row",
-          "Use data validation",
+          "Share one file with the whole team",
+          "Give edit access only when needed",
           "Protect important ranges",
         ],
       ],

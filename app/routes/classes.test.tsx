@@ -184,6 +184,20 @@ describe("chapter page", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows only the text when a chapter has no video", async () => {
+    const source = findClass(CV)!.chapters[0];
+    const { videoUrl } = source;
+    source.videoUrl = null;
+    try {
+      renderAt(`/en/classes/${CV}/1`);
+      expect(await screen.findByText(cv.chapters[0].body)).toBeVisible();
+      expect(document.querySelector("iframe")).toBeNull();
+      expect(screen.queryByText(/coming soon/i)).toBeNull();
+    } finally {
+      source.videoUrl = videoUrl;
+    }
+  });
+
   it("lets a member mark a chapter done and undo it", async () => {
     signIn();
     renderAt(`/en/classes/${CV}/3`);
