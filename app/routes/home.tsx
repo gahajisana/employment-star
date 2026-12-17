@@ -16,7 +16,10 @@ import {
   type ApplicationStatus,
 } from "../applications/types";
 import { CATEGORY } from "../classes/category";
-import { listClasses, type ClassSummary } from "../classes/classes.server";
+import {
+  getContinueCourse,
+  type ContinueCourse,
+} from "../classes/classes.server";
 import { ProgressBar } from "../classes/ui";
 import { HomePage } from "../home/home-page";
 import {
@@ -80,13 +83,13 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
   const [
     { content, jobIntention },
     recommendations,
-    classes,
+    course,
     applications,
     applicationCounts,
   ] = await Promise.all([
     getResume(db, user.id),
     getRecommendations(db, user.id),
-    listClasses(db, user.id, lang),
+    getContinueCourse(db, user.id, lang),
     listApplications(db, user.id, { limit: 3 }),
     countApplications(db, user.id),
   ]);
@@ -97,11 +100,7 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     recommendations,
     applications: applications.items,
     applicationCounts,
-    // A class in progress first, else the first one not started.
-    course:
-      classes.find((c) => c.done && c.done < c.chapterCount) ??
-      classes.find((c) => !c.done) ??
-      null,
+    course,
     catalog,
   };
 }
@@ -508,7 +507,7 @@ function StartSteps({
   course,
 }: {
   resume: { percent: number; missing: CompletenessPart[] };
-  course: ClassSummary | null;
+  course: ContinueCourse | null;
 }) {
   const t = useT();
   const base = `/${useLang()}`;
@@ -586,7 +585,10 @@ function StartSteps({
         </Link>
 
         {course && tone && (
-          <Link to={`${base}/classes/${course.id}`} className={tile}>
+          <Link
+            to={`${base}/classes/${course.id}/${course.chapter}`}
+            className={tile}
+          >
             <span aria-hidden className={`${art} ${tone.tile}`}>
               <span className="grid size-16 place-items-center rounded-2xl bg-white/80">
                 <ClassGlyph course={course} />
@@ -594,14 +596,27 @@ function StartSteps({
             </span>
             <span className={body}>
               <h3 className={title}>{course.title}</h3>
-              <span className={text}>
-                {course.done
-                  ? t("doneOfTotalChaptersDone", {
-                      done: course.done,
-                      total: course.chapterCount,
-                    })
-                  : `${t("careerClasses")} · ${t("countChapters", { count: course.chapterCount })}`}
-              </span>
+              {course.done > 0 ? (
+                <span className={text}>
+                  {t("chapterNOfTotal", {
+                    n: course.chapter,
+                    total: course.chapterCount,
+                  })}{" "}
+                  · {course.chapterTitle}
+                </span>
+              ) : (
+                <span className={text}>
+                  {t("careerClasses")} ·{" "}
+                  {t("countChapters", { count: course.chapterCount })}
+                </span>
+              )}
+              {course.done > 0 && (
+                <ProgressBar
+                  done={course.done}
+                  total={course.chapterCount}
+                  label={course.title}
+                />
+              )}
               <span className={button(false)}>
                 {t(course.done ? "continueLearning" : "startLearning")}
                 <ArrowRightOutlined aria-hidden className="text-xs" />
@@ -631,7 +646,7 @@ function JobSketch() {
   );
 }
 
-function ClassGlyph({ course }: { course: ClassSummary }) {
+function ClassGlyph({ course }: { course: ContinueCourse }) {
   const { icon, glyph } = CATEGORY[course.category];
   return (
     <svg
@@ -648,16 +663,15 @@ function ClassGlyph({ course }: { course: ClassSummary }) {
   );
 }
 
-/** One class: the one in progress, else the next to start. */
-function ClassNudge({ course }: { course: ClassSummary }) {
+/** Latest in-progress class, or the first class not started yet. */
+function ClassNudge({ course }: { course: ContinueCourse }) {
   const t = useT();
   const lang = useLang();
-  const tone = CATEGORY[course.category];
-  const started = !!course.done;
+  const started = course.done > 0;
   return (
     <Link
-      to={`/${lang}/classes/${course.id}`}
-      className={`group flex items-center gap-4 rounded-2xl p-5 text-ink no-underline ${tone.tile}`}
+      to={`/${lang}/classes/${course.id}/${course.chapter}`}
+      className="group flex items-center gap-4 rounded-2xl border border-solid border-[#CFDAEF] bg-linear-to-r from-[#EEF3FF] to-[#DCE7FF] p-4 text-ink no-underline"
     >
       <span
         aria-hidden
@@ -666,23 +680,26 @@ function ClassNudge({ course }: { course: ClassSummary }) {
         <ClassGlyph course={course} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-xs font-semibold" style={{ color: tone.icon }}>
-          {t(started ? "continueLearning" : "careerClasses")}
+        <span className="text-xs font-semibold text-[#1E3A8A]">
+          {t("careerClasses")}
         </span>
         <span className="text-[15px] font-semibold group-hover:text-brand">
           {course.title}
         </span>
         {started ? (
           <span className="mt-1 flex flex-col gap-1.5 text-xs text-[#64748B]">
+            <span className="truncate">
+              {t("chapterNOfTotal", {
+                n: course.chapter,
+                total: course.chapterCount,
+              })}{" "}
+              · {course.chapterTitle}
+            </span>
             <ProgressBar
-              done={course.done ?? 0}
+              done={course.done}
               total={course.chapterCount}
               label={course.title}
             />
-            {t("doneOfTotalChaptersDone", {
-              done: course.done ?? 0,
-              total: course.chapterCount,
-            })}
           </span>
         ) : (
           <span className="text-[13px] text-[#64748B]">

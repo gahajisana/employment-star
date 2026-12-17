@@ -12,7 +12,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { ApplicationListItem } from "../applications/applications.server";
 import type { ApplicationStatus } from "../applications/types";
-import type { ClassSummary } from "../classes/classes.server";
+import type { ContinueCourse } from "../classes/classes.server";
 import { LanguageSwitcher } from "../i18n/language-switcher";
 import type { JobSummary } from "../jobs/jobs.contracts";
 import type { Recommendation } from "../matching/recommendations.server";
@@ -80,7 +80,7 @@ function renderHome(
     name?: string;
     applications?: ApplicationListItem[];
     applicationCounts?: Partial<Record<ApplicationStatus, number>>;
-    course?: ClassSummary;
+    course?: ContinueCourse;
   } = {},
 ) {
   const Stub = createRoutesStub([
@@ -645,12 +645,12 @@ describe("Home member greeting, application and class", () => {
       logoKey: null,
     },
   };
-  const course: ClassSummary = {
+  const course: ContinueCourse = {
     id: "wawancara-pertama",
     title: "Your first job interview",
     category: "interview",
-    cover: "Wawancara",
-    minutes: 30,
+    chapter: 3,
+    chapterTitle: "Answering common questions",
     chapterCount: 5,
     done: 2,
   };
@@ -691,6 +691,16 @@ describe("Home member greeting, application and class", () => {
       "/en/messages",
     );
     expect(screen.queryByRole("heading", { name: "Get started" })).toBeNull();
+    const courseNudge = screen.getByRole("link", {
+      name: /Your first job interview/,
+    });
+    expect(courseNudge).toHaveAttribute(
+      "href",
+      "/en/classes/wawancara-pertama/3",
+    );
+    expect(courseNudge).toHaveTextContent(
+      "Chapter 3 of 5 · Answering common questions",
+    );
   });
 
   it("starts new members with their CV, the jobs and a class", async () => {
@@ -698,8 +708,10 @@ describe("Home member greeting, application and class", () => {
     const link = await screen.findByRole("link", {
       name: /Your first job interview/,
     });
-    expect(link).toHaveAttribute("href", "/en/classes/wawancara-pertama");
-    expect(within(link).getByText("2 of 5 chapters done")).toBeVisible();
+    expect(link).toHaveAttribute("href", "/en/classes/wawancara-pertama/3");
+    expect(
+      within(link).getByText("Chapter 3 of 5 · Answering common questions"),
+    ).toBeVisible();
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
       "80",

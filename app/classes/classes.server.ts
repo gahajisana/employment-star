@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import type { AppDb } from "../db/index.server";
 import type { Lang } from "../i18n";
@@ -20,6 +20,16 @@ export type ClassSummary = {
   chapterCount: number;
   /** Chapters done; null for guests. */
   done: number | null;
+};
+
+export type ContinueCourse = {
+  id: string;
+  title: string;
+  category: ClassCategory;
+  chapter: number;
+  chapterTitle: string;
+  chapterCount: number;
+  done: number;
 };
 
 export type ChapterView =
@@ -78,6 +88,56 @@ export async function listClasses(
         : null,
     };
   });
+}
+
+/** Latest in-progress class, or the first class not started yet. */
+export async function getContinueCourse(
+  db: AppDb,
+  userId: string,
+  lang: Lang,
+): Promise<ContinueCourse | null> {
+  const rows = await db
+    .select({
+      classId: chapterProgress.classId,
+      chapter: chapterProgress.chapter,
+    })
+    .from(chapterProgress)
+    .where(eq(chapterProgress.userId, userId))
+    .orderBy(desc(chapterProgress.completedAt), desc(chapterProgress.classId));
+  const doneByClass = new Map<string, Set<number>>();
+  for (const row of rows) {
+    let done = doneByClass.get(row.classId);
+    if (!done) {
+      done = new Set();
+      doneByClass.set(row.classId, done);
+    }
+    done.add(row.chapter);
+  }
+
+  const candidates = new Set([
+    ...doneByClass.keys(),
+    ...CLASSES.map((c) => c.id),
+  ]);
+  for (const id of candidates) {
+    const raw = findClass(id);
+    if (!raw) continue;
+    const course = inLang(raw, lang);
+    const done = doneByClass.get(id) ?? new Set<number>();
+    const chapterIndex = course.chapters.findIndex(
+      (_, index) => !done.has(index + 1),
+    );
+    if (chapterIndex < 0) continue;
+    return {
+      id,
+      title: course.title,
+      category: course.category,
+      chapter: chapterIndex + 1,
+      chapterTitle: course.chapters[chapterIndex].title,
+      chapterCount: course.chapters.length,
+      done: done.size,
+    };
+  }
+  return null;
 }
 
 export async function getClass(
