@@ -14,6 +14,8 @@ import {
   sql,
 } from "drizzle-orm";
 
+import { inIndustry } from "../companies/catalog.server";
+import { mainIndustry } from "../companies/industry";
 import { bareCity } from "../data/regions";
 import type { AppDb } from "../db/index.server";
 import { companies, jobs, savedJobs } from "../db/schema";
@@ -121,7 +123,7 @@ function filtersForQuery(filters: JobsFilters) {
           ),
         )
       : undefined,
-    industry ? eq(companies.industry, industry) : undefined,
+    industry ? inIndustry(industry) : undefined,
     province ? eq(jobs.province, province) : undefined,
     city ? inArray(jobs.city, [...new Set([city, bareCity(city)])]) : undefined,
     education
@@ -156,7 +158,7 @@ async function getFacets(db: AppDb): Promise<JobListing["facets"]> {
   const industries = new Set<string>();
   const byProvince = new Map<string, Set<string>>();
   for (const { province, city, industry } of rows) {
-    industries.add(industry);
+    industries.add(mainIndustry(industry));
     const cities = byProvince.get(province) ?? new Set<string>();
     cities.add(city);
     byProvince.set(province, cities);

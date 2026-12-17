@@ -4,6 +4,7 @@ import type { AppDb } from "../db/index.server";
 import { companies, jobs } from "../db/schema";
 import { companyLogoUrl } from "../jobs/logos";
 import { COMPANIES_PAGE_SIZE, type CompanyFilters } from "./browse";
+import { mainIndustries } from "./industry";
 
 // Only expose public catalog fields, never the collection and sourcing metadata.
 const companyFields = {
@@ -27,21 +28,22 @@ function withPublicLogo<T extends { logoKey: string | null }>({
 // but don't claim they're open. Counts and profile listings share this rule.
 const listableJob = or(eq(jobs.status, "open"), isNull(jobs.status));
 
+/** Any company whose label names the industry: "FinTech" finds "FinTech / Digital
+    Banking" and "IT Services / FinTech Solutions". */
+export const inIndustry = (industry: string) =>
+  sql`instr(lower(${companies.industry}), lower(${industry})) > 0`;
+
 export async function browseCompanies(db: AppDb, filters: CompanyFilters) {
   const { keyword, industry } = filters;
   const where = and(
     keyword
       ? sql`instr(lower(${companies.name}), lower(${keyword})) > 0`
       : undefined,
-    industry ? eq(companies.industry, industry) : undefined,
+    industry ? inIndustry(industry) : undefined,
   );
   const [counts, industries] = await Promise.all([
     db.select({ total: count() }).from(companies).where(where),
-    db
-      .select({ industry: companies.industry })
-      .from(companies)
-      .groupBy(companies.industry)
-      .orderBy(desc(count()), asc(companies.industry)),
+    db.select({ industry: companies.industry }).from(companies),
   ]);
   const total = counts[0]?.total ?? 0;
   const page = Math.min(
@@ -64,7 +66,7 @@ export async function browseCompanies(db: AppDb, filters: CompanyFilters) {
     items: rows.map((row) => withPublicLogo(row)),
     total,
     page,
-    industries: industries.map(({ industry }) => industry),
+    industries: mainIndustries(industries.map(({ industry }) => industry)),
   };
 }
 
