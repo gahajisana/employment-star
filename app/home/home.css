@@ -60,6 +60,13 @@
   max-width: calc(50% - 5px);
 }
 
+/* Two per row on phones, so longer Indonesian labels fit. */
+@media (max-width: 640px) {
+  .home-filter {
+    width: calc(50% - 5px);
+  }
+}
+
 .home-page .home-filter-trigger {
   justify-content: space-between;
   padding-inline: 18px 14px;
@@ -79,12 +86,6 @@
 .home-filter-panel {
   width: 320px;
   max-width: calc(100vw - 64px);
-}
-
-.home-salary-input {
-  flex: 1;
-  width: 0;
-  min-width: 0;
 }
 
 .home-filter-chip {

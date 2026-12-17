@@ -7,7 +7,7 @@ import {
   ReadOutlined,
   ThunderboltOutlined,
 } from "@ant-design/icons";
-import { Button, ConfigProvider, Empty, Layout, Select } from "antd";
+import { Button, ConfigProvider, Empty, Layout } from "antd";
 import {
   useEffect,
   useRef,
@@ -27,11 +27,16 @@ import type { HiringCompany } from "../companies/catalog.server";
 import { formatListingCount } from "../companies/format";
 import { CountHeading, ListingGrid } from "../components/listing";
 import { useLang, useT } from "../i18n";
+import {
+  DEFAULT_JOBS_FILTERS,
+  readFilters,
+  writeFilters,
+  type JobsFilters,
+} from "../jobs/browse";
 import { CompanyLogo } from "../jobs/company-logo";
 import { JobCard } from "../jobs/job-card";
 import { HOME_JOBS_ID, jobDetailLink } from "../jobs/links";
 import type { HomeCatalog } from "./catalog.server";
-import { readFilters, writeFilters, type HomeFilters } from "./search";
 import { KeywordSearch, SearchForm } from "./search-form";
 import { HOME_THEME } from "./theme";
 import "./home.css";
@@ -249,7 +254,7 @@ export function HomePage({
   const lang = useLang();
   const { pathname, search } = useLocation();
   const [params, setParams] = useSearchParams();
-  const filters = readFilters(params);
+  const { filters } = readFilters(params);
   const [resetKey, setResetKey] = useState(0);
   const navigate = useNavigate();
 
@@ -273,19 +278,20 @@ export function HomePage({
     filters.jobTypes.length ||
     filters.workType ||
     filters.language ||
+    filters.salaryRange ||
     filters.salaryMin !== null ||
     filters.salaryMax !== null
   );
 
-  const commit = (next: HomeFilters) => {
+  const commit = (next: JobsFilters) => {
     setParams(writeFilters(next, params), { preventScrollReset: true });
   };
-  const update = (patch: Partial<HomeFilters>) => {
-    commit({ ...filters, ...patch, page: 1, employerPage: 1 });
+  const update = (patch: Partial<JobsFilters>) => {
+    commit({ ...filters, ...patch, page: 1 });
   };
   const clear = () => {
     setResetKey((value) => value + 1);
-    commit(readFilters(new URLSearchParams()));
+    commit(DEFAULT_JOBS_FILTERS);
   };
   const mid = (FEATURES.length - 1) / 2;
 
@@ -405,26 +411,14 @@ export function HomePage({
                       />
                     </span>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <Select
-                      size="small"
-                      aria-label={t("sortBy")}
-                      value={filters.sort}
-                      options={[
-                        { value: "newest", label: t("newest") },
-                        { value: "highestSalary", label: t("highestSalary") },
-                      ]}
-                      onChange={(sort) => update({ sort })}
-                    />
-                    {/* Home shows a short list; the full listing keeps the search. */}
-                    <Link
-                      to={`/${lang}/jobs${search}`}
-                      className="flex items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline"
-                    >
-                      {t("viewAll")}
-                      <ArrowRightOutlined aria-hidden className="text-xs" />
-                    </Link>
-                  </div>
+                  {/* Home shows a short list; the full listing keeps the search. */}
+                  <Link
+                    to={`/${lang}/jobs${search}`}
+                    className="flex items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline"
+                  >
+                    {t("viewAll")}
+                    <ArrowRightOutlined aria-hidden className="text-xs" />
+                  </Link>
                 </div>
 
                 {jobs.items.length ? (

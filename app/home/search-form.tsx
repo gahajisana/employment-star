@@ -1,38 +1,27 @@
 import { DownOutlined, ReloadOutlined } from "@ant-design/icons";
-import {
-  Button,
-  Flex,
-  Form,
-  Input,
-  InputNumber,
-  Select,
-  Tag,
-  Tooltip,
-} from "antd";
+import { Button, Flex, Form, Input, Select, Tag, Tooltip } from "antd";
 import { useState } from "react";
 
 import { REGIONS } from "../data/regions";
-import { LOCALES, useLang, useT } from "../i18n";
+import { useLang, useT } from "../i18n";
 import {
-  EDUCATION_LABELS,
+  KEYWORD_MAX,
+  SALARY_RANGE_IDS,
+  type JobsFilters,
+} from "../jobs/browse";
+import { formatEducation, formatSalaryRange } from "../jobs/format";
+import {
   EDUCATION_LEVELS,
   JOB_TYPES,
   WORK_TYPES,
   type JobType,
-} from "./demo";
+} from "../jobs/types";
 import { FilterPopover } from "./filter-popover";
-import {
-  KEYWORD_MAX,
-  formatSalary,
-  salaryError,
-  type HomeFilters,
-  type SalaryRange,
-} from "./search";
 
 interface SearchFormProps {
-  filters: HomeFilters;
+  filters: JobsFilters;
   resetKey: number;
-  onChange: (patch: Partial<HomeFilters>) => void;
+  onChange: (patch: Partial<JobsFilters>) => void;
   onClear: () => void;
 }
 
@@ -68,90 +57,6 @@ export function KeywordSearch({
   );
 }
 
-function SalaryInputs({
-  filters,
-  resetKey,
-  onChange,
-}: Omit<SearchFormProps, "onClear">) {
-  const lang = useLang();
-  const t = useT();
-  const source = `${filters.salaryMin ?? ""}:${filters.salaryMax ?? ""}:${resetKey}`;
-  const [draft, setDraft] = useState(() => ({
-    source,
-    salaryMin: filters.salaryMin,
-    salaryMax: filters.salaryMax,
-  }));
-
-  // Keep invalid, half-typed values locally. Only a changed URL range or an
-  // explicit reset replaces them; switching /en <-> /id leaves them intact.
-  if (draft.source !== source) {
-    setDraft({
-      source,
-      salaryMin: filters.salaryMin,
-      salaryMax: filters.salaryMax,
-    });
-  }
-
-  const error = salaryError(draft);
-  const number = new Intl.NumberFormat(LOCALES[lang]);
-  const update = (field: keyof SalaryRange, value: number | null) => {
-    const next = { ...draft, [field]: value };
-    setDraft(next);
-    if (!salaryError(next)) {
-      onChange({ salaryMin: next.salaryMin, salaryMax: next.salaryMax });
-    }
-  };
-
-  return (
-    <Form.Item
-      label={`${t("salaryRange")} (${t("perMonth").toLowerCase()})`}
-      htmlFor="home-salary-min"
-      validateStatus={error ? "error" : undefined}
-      help={error ? t(error) : undefined}
-      extra={
-        !error && (draft.salaryMin !== null || draft.salaryMax !== null)
-          ? formatSalary(draft, lang)
-          : undefined
-      }
-    >
-      <Flex gap={8}>
-        {(["salaryMin", "salaryMax"] as const).map((field) => (
-          <InputNumber<number | string>
-            key={field}
-            className="home-salary-input"
-            id={field === "salaryMin" ? "home-salary-min" : "home-salary-max"}
-            aria-label={t(
-              field === "salaryMin" ? "minimumSalary" : "maximumSalary",
-            )}
-            aria-invalid={!!error}
-            placeholder={t(
-              field === "salaryMin" ? "minimumSalary" : "maximumSalary",
-            )}
-            prefix="Rp"
-            min={0}
-            max={Number.MAX_SAFE_INTEGER}
-            precision={0}
-            step={500_000}
-            value={draft[field]}
-            status={error ? "error" : undefined}
-            formatter={(value, info) =>
-              info.userTyping
-                ? info.input
-                : value === undefined || value === ""
-                  ? ""
-                  : number.format(Number(value))
-            }
-            parser={(value) => (value ?? "").replace(/[^\d-]/g, "")}
-            onChange={(value) =>
-              update(field, value === null ? null : Number(value))
-            }
-          />
-        ))}
-      </Flex>
-    </Form.Item>
-  );
-}
-
 export function SearchForm({
   filters,
   resetKey,
@@ -160,10 +65,9 @@ export function SearchForm({
 }: SearchFormProps) {
   const lang = useLang();
   const t = useT();
-  const number = new Intl.NumberFormat(LOCALES[lang]);
-  const [openFilter, setOpenFilter] = useState<
-    "type" | "location" | "salary" | null
-  >(null);
+  const [openFilter, setOpenFilter] = useState<"type" | "location" | null>(
+    null,
+  );
   const toggle =
     (filter: NonNullable<typeof openFilter>) => (open: boolean) => {
       setOpenFilter((current) =>
@@ -180,11 +84,11 @@ export function SearchForm({
     key: string,
     label: string,
     value: string | number | null,
-    patch: Partial<HomeFilters>,
+    patch: Partial<JobsFilters>,
   ) => {
     if (value !== "" && value !== null) {
       const text = String(value);
-      const limit = key === "q" ? 16 : 24;
+      const limit = key === "q" ? 16 : 32;
       chips.push({
         key,
         label: `${label}: ${value}`,
@@ -197,7 +101,12 @@ export function SearchForm({
   chip("q", t("keyword"), filters.keyword, { keyword: "" });
   chip("province", t("province"), filters.province, { province: "", city: "" });
   chip("city", t("city"), filters.city, { city: "" });
-  chip("education", t("education"), filters.education, { education: "" });
+  chip(
+    "education",
+    t("education"),
+    filters.education && formatEducation(filters.education, lang),
+    { education: "" },
+  );
   chip("workType", t("workType"), filters.workType ? t(filters.workType) : "", {
     workType: "",
   });
@@ -210,24 +119,11 @@ export function SearchForm({
     { language: "" },
   );
   chip(
-    "salaryMin",
-    t("minimumSalary"),
-    filters.salaryMin === null
-      ? null
-      : `Rp ${number.format(filters.salaryMin)}`,
-    { salaryMin: null },
+    "salaryRange",
+    t("salaryRange"),
+    filters.salaryRange && formatSalaryRange(filters.salaryRange, lang),
+    { salaryRange: "" },
   );
-  chip(
-    "salaryMax",
-    t("maximumSalary"),
-    filters.salaryMax === null
-      ? null
-      : `Rp ${number.format(filters.salaryMax)}`,
-    { salaryMax: null },
-  );
-  if (filters.sort !== "newest") {
-    chip("sort", t("sortBy"), t(filters.sort), { sort: "newest" });
-  }
   filters.jobTypes.forEach((jobType) => {
     chip(`jobType-${jobType}`, t("jobType"), t(jobType), {
       jobTypes: filters.jobTypes.filter((value) => value !== jobType),
@@ -273,7 +169,7 @@ export function SearchForm({
                 value={filters.education || undefined}
                 options={EDUCATION_LEVELS.map((value) => ({
                   value,
-                  label: `${value} — ${t(EDUCATION_LABELS[value])}`,
+                  label: formatEducation(value, lang),
                 }))}
                 onChange={(education) =>
                   onChange({ education: education ?? "" })
@@ -330,27 +226,38 @@ export function SearchForm({
                 disabled={!filters.province}
                 placeholder={t("allCities")}
                 value={filters.city || undefined}
-                options={(REGIONS[filters.province] ?? []).map((value) => ({
-                  value,
-                  label: value,
-                }))}
+                options={(Object.hasOwn(REGIONS, filters.province)
+                  ? REGIONS[filters.province]
+                  : []
+                ).map((value) => ({ value, label: value }))}
                 onChange={(city) => onChange({ city: city ?? "" })}
               />
             </Form.Item>
           </FilterPopover>
 
-          <FilterPopover
-            id="home-salary-filter"
-            label={t("salary")}
-            open={openFilter === "salary"}
-            onOpenChange={toggle("salary")}
-          >
-            <SalaryInputs
-              filters={filters}
-              resetKey={resetKey}
-              onChange={onChange}
-            />
-          </FilterPopover>
+          <Select
+            id="home-salary-range"
+            aria-label={t("salaryRange")}
+            className="home-filter"
+            popupMatchSelectWidth={false}
+            allowClear
+            placeholder={t("salary")}
+            suffix={
+              <DownOutlined className="home-filter-chevron" aria-hidden />
+            }
+            value={filters.salaryRange || undefined}
+            options={SALARY_RANGE_IDS.map((value) => ({
+              value,
+              label: formatSalaryRange(value, lang),
+            }))}
+            onChange={(salaryRange) =>
+              onChange({
+                salaryRange: salaryRange ?? "",
+                salaryMin: null,
+                salaryMax: null,
+              })
+            }
+          />
 
           <Select
             id="home-job-language"

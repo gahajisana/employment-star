@@ -172,18 +172,17 @@ describe("Home (P01)", () => {
     expect(screen.queryByLabelText("Province")).toBeNull();
     await openFilter("Location");
     expect(screen.getByLabelText("City")).toBeDisabled();
-    await openFilter("Salary");
-    expect(screen.getByLabelText("Minimum salary")).toHaveValue("");
-    expect(screen.getByLabelText("Maximum salary")).toHaveValue("");
+    // Sorting lives on the full listing, not on this short list.
+    expect(screen.queryByLabelText("Sort by")).toBeNull();
   });
 
   it("keeps home short: no load more, View all opens the full listings", async () => {
-    renderHome("/en?sort=highestSalary");
+    renderHome("/en?workType=onSite");
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
     expect(
       within(jobsRegion()).getByRole("link", { name: "View all" }),
-    ).toHaveAttribute("href", "/en/jobs?sort=highestSalary");
+    ).toHaveAttribute("href", "/en/jobs?workType=onSite");
     expect(
       within(employersRegion()).getByRole("link", { name: "View all" }),
     ).toHaveAttribute("href", "/en/companies");
@@ -300,12 +299,12 @@ describe("Home (P01)", () => {
     renderHome("/en?province=DKI+Jakarta");
     await openFilter("Job type");
     await userEvent.click(await screen.findByLabelText("Education"));
-    await userEvent.click(await screen.findByTitle("S1 — Bachelor's degree"));
+    await userEvent.click(await screen.findByTitle("Bachelor's degree"));
     await userEvent.click(screen.getByLabelText("Job language"));
     await userEvent.click(await screen.findByTitle("English"));
     expect(await screen.findByText(statusText("1 job found"))).toBeVisible();
     expect(jobCards()[0]).toHaveAccessibleName("Junior Data Analyst");
-    expect(location()).toContain("education=S1");
+    expect(location()).toContain("education=bachelorSDegree");
     expect(location()).toContain("language=en");
     await userEvent.click(screen.getByLabelText("Work type"));
     await userEvent.click(await screen.findByTitle("Hybrid"));
@@ -313,23 +312,35 @@ describe("Home (P01)", () => {
     expect(await screen.findByText(statusText("0 jobs found"))).toBeVisible();
   });
 
-  it("applies valid salary bounds and removes cleared bounds rather than substituting zero", async () => {
+  it("filters by listed salary even without confirmed monthly pay", async () => {
     renderHome();
-    await openFilter("Salary");
-    const min = await screen.findByLabelText("Minimum salary");
-    const max = screen.getByLabelText("Maximum salary");
-    await userEvent.type(min, "6000000");
-    await userEvent.type(max, "10000000");
-    expect(location()).toContain("salaryMin=6000000");
-    expect(location()).toContain("salaryMax=10000000");
-    // Only confirmed monthly pay is compared: Staf Operasional (up to 7 jt).
-    expect(await screen.findByText(statusText("1 job found"))).toBeVisible();
-    await userEvent.clear(min);
-    expect(location()).not.toContain("salaryMin=");
-    expect(min).toHaveValue("");
-    await userEvent.clear(max);
-    expect(location()).not.toContain("salaryMax=");
+    await userEvent.click(await screen.findByLabelText("Salary range"));
+    await userEvent.click(
+      await screen.findByTitle("Rp 5,000,000 – Rp 10,000,000"),
+    );
+    expect(location()).toBe("/en?salaryRange=from5to10");
+    expect(await screen.findByText(statusText("3 jobs found"))).toBeVisible();
+    const chip = screen.getByText(/^Salary range: Rp 5,000,000/);
+    await userEvent.click(within(chip).getByRole("button"));
     expect(await screen.findByText(statusText("12 jobs found"))).toBeVisible();
+    expect(location()).toBe("/en");
+  });
+
+  it("offers the work types and education levels real jobs use", async () => {
+    renderHome();
+    await userEvent.click(await screen.findByLabelText("Work type"));
+    expect(await screen.findByTitle("Off-site")).toBeInTheDocument();
+    await openFilter("Job type");
+    await userEvent.click(await screen.findByLabelText("Education"));
+    expect(
+      await screen.findByTitle("Diploma (level not specified)"),
+    ).toBeInTheDocument();
+  });
+
+  it("survives a made-up province in the link", async () => {
+    renderHome("/en?province=toString");
+    await openFilter("Location");
+    expect(await screen.findByLabelText("City")).toBeInTheDocument();
   });
 
   it("clears unsubmitted search text even when the URL has no filters", async () => {
@@ -375,38 +386,6 @@ describe("Home (P01)", () => {
     expect(location()).toBe("/en");
   });
 
-  it("validates salary bounds inline and retains invalid drafts when changing language", async () => {
-    renderHome("/en?salaryMax=5000000");
-    await openFilter("Salary");
-    const min = await screen.findByLabelText("Minimum salary");
-    await userEvent.type(min, "9000000");
-    expect(
-      await screen.findByText(
-        "Minimum salary cannot be higher than maximum salary",
-      ),
-    ).toBeInTheDocument();
-    expect(min).toHaveAttribute("aria-invalid", "true");
-    await userEvent.click(
-      screen.getByRole("link", { name: "Bahasa Indonesia" }),
-    );
-    await openFilter("Gaji");
-    expect(screen.getByLabelText("Gaji minimum")).toHaveValue("9.000.000");
-    expect(
-      screen.getByText(
-        "Gaji minimum tidak boleh lebih tinggi dari gaji maksimum",
-      ),
-    ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Hapus semua" }));
-    expect(screen.getByLabelText("Gaji minimum")).toHaveValue("");
-    await waitFor(() =>
-      expect(
-        screen.queryByText(
-          "Gaji minimum tidak boleh lebih tinggi dari gaji maksimum",
-        ),
-      ).toBeNull(),
-    );
-  });
-
   it("keeps filters, paging and half-typed search text across language switches", async () => {
     renderHome("/en?province=DKI+Jakarta&jobType=fullTime&page=2");
     const input = await screen.findByLabelText("Search jobs or companies");
@@ -443,18 +422,6 @@ describe("Home (P01)", () => {
     expect(screen.getByLabelText("Search jobs or companies")).toHaveValue(
       "Awan",
     );
-  });
-
-  it("sorts by highest salary and resets loaded job pages", async () => {
-    renderHome("/en?page=2");
-    await userEvent.click(await screen.findByLabelText("Sort by"));
-    await userEvent.click(await screen.findByTitle("Highest salary"));
-    await waitFor(() =>
-      expect(jobCards()[0]).toHaveAccessibleName("Staf Operasional"),
-    );
-    expect(jobCards()).toHaveLength(6);
-    expect(location()).toContain("sort=highestSalary");
-    expect(location()).not.toContain("page=");
   });
 
   it("takes guests to a real job without a login wall or fake application", async () => {
