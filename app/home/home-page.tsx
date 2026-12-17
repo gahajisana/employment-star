@@ -297,155 +297,154 @@ export function HomePage({
 
   return (
     <ConfigProvider theme={HOME_THEME}>
-      <Layout className="home-page hero-wash">
+      <Layout className="home-page hero-wash wash-full">
         <Layout.Content>
-          <section
-            className="home-hero relative isolate overflow-x-clip"
-            aria-labelledby="home-title"
+          {/* Guests: the hero and the companies fill the first screen, see home.css. */}
+          <div
+            className={dashboard || searching ? undefined : "home-first-screen"}
           >
-            <div
-              // Members get a shorter hero: the dashboard is the point.
-              className={`mx-auto flex max-w-[980px] flex-col items-center px-gutter text-center ${
-                dashboard
-                  ? "pt-8 pb-10"
-                  : searching
-                    ? "py-10"
-                    : "pt-16 pb-16 md:pt-20"
-              }`}
+            <section
+              className="home-hero relative isolate overflow-x-clip"
+              aria-labelledby="home-title"
             >
-              {eyebrow && !searching && (
-                <p className="intro m-0 mb-5 inline-flex items-center gap-2 rounded-full border border-solid border-[#E2E8F0] bg-white px-3 py-1 text-[13px] text-[#475569]">
-                  <span
-                    aria-hidden
-                    className="size-[7px] rounded-full bg-[#15803D]"
-                  />
-                  {eyebrow}
-                </p>
-              )}
-              <h1
-                id="home-title"
-                className={`intro m-0 font-[family-name:var(--font-display)] font-bold tracking-[-0.035em] text-balance [--d:80ms] ${
-                  searching || dashboard
-                    ? "text-[clamp(28px,3.4vw,40px)] leading-[1.15]"
-                    : "text-[clamp(36px,4.6vw,60px)] leading-[1.05]"
+              <div
+                // Members get a shorter hero: the dashboard is the point.
+                className={`mx-auto flex max-w-[980px] flex-col items-center px-gutter text-center ${
+                  dashboard
+                    ? "pt-8 pb-10"
+                    : searching
+                      ? "py-10"
+                      : "pt-16 pb-16 md:pt-20"
                 }`}
               >
-                {title}
-                {titleAccent && !searching && (
-                  <>
-                    <br />
-                    <span className="home-serif text-[1.2em] text-brand">
-                      {titleAccent}
-                    </span>
-                  </>
-                )}
-              </h1>
-              {subtitle && (
-                <p className="intro m-0 mt-5 max-w-[56ch] text-base leading-relaxed text-[#475569] [--d:160ms] md:text-[17px]">
-                  {subtitle}
-                </p>
-              )}
-              <div
-                className={`intro flex w-full justify-center [--d:240ms] ${dashboard ? "mt-6" : "mt-8"}`}
-              >
-                {dashboard ? (
-                  // Members search the full listing; Home stays a dashboard.
-                  <div className="home-search">
-                    <KeywordSearch
-                      keyword=""
-                      onSearch={(keyword) => {
-                        if (keyword)
-                          void navigate(
-                            `/${lang}/jobs?${new URLSearchParams({ q: keyword })}`,
-                          );
-                      }}
+                {eyebrow && !searching && (
+                  <p className="intro m-0 mb-5 inline-flex items-center gap-2 rounded-full border border-solid border-[#E2E8F0] bg-white px-3 py-1 text-[13px] text-[#475569]">
+                    <span
+                      aria-hidden
+                      className="size-[7px] rounded-full bg-[#15803D]"
                     />
-                  </div>
-                ) : (
-                  <SearchForm
-                    filters={filters}
-                    resetKey={resetKey}
-                    onChange={update}
-                    onClear={clear}
-                  />
+                    {eyebrow}
+                  </p>
                 )}
+                <h1
+                  id="home-title"
+                  className={`intro m-0 font-[family-name:var(--font-display)] font-bold tracking-[-0.035em] text-balance [--d:80ms] ${
+                    searching || dashboard
+                      ? "text-[clamp(28px,3.4vw,40px)] leading-[1.15]"
+                      : "text-[clamp(36px,4.6vw,60px)] leading-[1.05]"
+                  }`}
+                >
+                  {title}
+                  {titleAccent && !searching && (
+                    <>
+                      <br />
+                      <span className="home-serif text-[1.2em] text-brand">
+                        {titleAccent}
+                      </span>
+                    </>
+                  )}
+                </h1>
+                {subtitle && (
+                  <p className="intro m-0 mt-5 max-w-[56ch] text-base leading-relaxed text-[#475569] [--d:160ms] md:text-[17px]">
+                    {subtitle}
+                  </p>
+                )}
+                <div
+                  className={`intro flex w-full justify-center [--d:240ms] ${dashboard ? "mt-6" : "mt-8"}`}
+                >
+                  {dashboard ? (
+                    // Members search the full listing; Home stays a dashboard.
+                    <div className="home-search">
+                      <KeywordSearch
+                        keyword=""
+                        onSearch={(keyword) => {
+                          if (keyword)
+                            void navigate(
+                              `/${lang}/jobs?${new URLSearchParams({ q: keyword })}`,
+                            );
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <SearchForm
+                      filters={filters}
+                      resetKey={resetKey}
+                      onChange={update}
+                      onClear={clear}
+                    />
+                  )}
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+            {(!dashboard || searching) && (
+              <CompanyStrip companies={companies} moving={!dashboard} />
+            )}
+          </div>
 
           {dashboard && !searching ? (
             dashboard
           ) : (
-            <>
-              <CompanyStrip
-                companies={companies}
-                moving={!dashboard || !searching}
-              />
-
-              <section
-                id={HOME_JOBS_ID}
-                role="region"
-                aria-labelledby="home-jobs-title"
-                className="page-wrap scroll-mt-24 px-gutter py-16 md:py-20"
+            <section
+              id={HOME_JOBS_ID}
+              role="region"
+              aria-labelledby="home-jobs-title"
+              className="page-wrap scroll-mt-24 px-gutter pt-16 md:pt-20"
+            >
+              <div
+                data-reveal
+                className="mb-6 flex flex-wrap items-end justify-between gap-4"
               >
-                <div
-                  data-reveal
-                  className="mb-6 flex flex-wrap items-end justify-between gap-4"
-                >
-                  <div className="flex flex-col gap-1.5">
-                    <h2
-                      id="home-jobs-title"
-                      className="m-0 font-[family-name:var(--font-display)] text-[clamp(28px,3vw,36px)] font-bold tracking-[-0.02em]"
-                    >
-                      {t(searching ? "searchResults" : "latestJobs")}
-                    </h2>
-                    <span
-                      role="status"
-                      aria-live="polite"
-                      className="text-sm text-[#64748B]"
-                    >
-                      <CountHeading
-                        total={jobs.total}
-                        one="countJobFound"
-                        many="countJobsFound"
-                      />
-                    </span>
-                  </div>
-                  {/* Home shows a short list; the full listing keeps the search. */}
-                  <Link
-                    to={`/${lang}/jobs${search}`}
-                    className="flex items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline"
+                <div className="flex flex-col gap-1.5">
+                  <h2
+                    id="home-jobs-title"
+                    className="m-0 font-[family-name:var(--font-display)] text-[clamp(28px,3vw,36px)] font-bold tracking-[-0.02em]"
                   >
-                    {t("viewAll")}
-                    <ArrowRightOutlined aria-hidden className="text-xs" />
-                  </Link>
+                    {t(searching ? "searchResults" : "latestJobs")}
+                  </h2>
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="text-sm text-[#64748B]"
+                  >
+                    <CountHeading
+                      total={jobs.total}
+                      one="countJobFound"
+                      many="countJobsFound"
+                    />
+                  </span>
                 </div>
+                {/* Home shows a short list; the full listing keeps the search. */}
+                <Link
+                  to={`/${lang}/jobs${search}`}
+                  className="flex items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline"
+                >
+                  {t("viewAll")}
+                  <ArrowRightOutlined aria-hidden className="text-xs" />
+                </Link>
+              </div>
 
-                {jobs.items.length ? (
-                  <ListingGrid dim={fetcher.state === "loading"}>
-                    {jobs.items.map((job, i) => (
-                      <li
-                        key={job.id}
-                        data-job-row
-                        data-reveal
-                        style={{ "--d": `${i * 80}ms` } as CSSProperties}
-                      >
-                        <JobCard
-                          job={job}
-                          to={jobDetailLink(lang, job.id, search)}
-                        />
-                      </li>
-                    ))}
-                  </ListingGrid>
-                ) : (
-                  <Empty
-                    description={t("noJobsMatchYourFiltersTryRemovingSome")}
-                  >
-                    <Button onClick={clear}>{t("clearAll")}</Button>
-                  </Empty>
-                )}
-              </section>
-            </>
+              {jobs.items.length ? (
+                <ListingGrid dim={fetcher.state === "loading"}>
+                  {jobs.items.map((job, i) => (
+                    <li
+                      key={job.id}
+                      data-job-row
+                      data-reveal
+                      style={{ "--d": `${i * 80}ms` } as CSSProperties}
+                    >
+                      <JobCard
+                        job={job}
+                        to={jobDetailLink(lang, job.id, search)}
+                      />
+                    </li>
+                  ))}
+                </ListingGrid>
+              ) : (
+                <Empty description={t("noJobsMatchYourFiltersTryRemovingSome")}>
+                  <Button onClick={clear}>{t("clearAll")}</Button>
+                </Empty>
+              )}
+            </section>
           )}
 
           {!dashboard && (
@@ -453,7 +452,7 @@ export function HomePage({
               aria-labelledby="home-features-title"
               className="overflow-hidden"
             >
-              <div className="page-wrap px-gutter py-20">
+              <div className="page-wrap px-gutter pt-20 pb-16 lg:pt-28 lg:pb-28">
                 <div
                   data-reveal
                   className="flex flex-col items-center gap-3 text-center"

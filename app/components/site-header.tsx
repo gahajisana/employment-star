@@ -98,14 +98,18 @@ export function SiteHeader({
         scrolled ? "shadow-[0_10px_30px_-24px_rgba(15,23,42,0.35)]" : ""
       }`}
     >
-      <div className="page-wrap flex flex-wrap items-center gap-x-3 px-gutter pt-3 sm:gap-x-6 lg:h-[68px] lg:flex-nowrap lg:pt-0">
-        <Link to={base} className="group no-underline" aria-label={t("home")}>
+      <div className="page-wrap flex flex-wrap items-center gap-x-3 px-gutter pt-3 sm:gap-x-6 lg:grid lg:h-[68px] lg:grid-cols-[1fr_auto_1fr] lg:pt-0">
+        <Link
+          to={base}
+          className="group justify-self-start no-underline"
+          aria-label={t("home")}
+        >
           <Logo />
         </Link>
 
         <nav
           aria-label={t("menu")}
-          className="order-last -mx-gutter flex w-[calc(100%+2*var(--spacing-gutter))] gap-7 overflow-x-auto px-gutter lg:order-none lg:mx-0 lg:ml-4 lg:w-auto lg:overflow-visible lg:px-0 [scrollbar-width:none]"
+          className="order-last -mx-gutter flex w-[calc(100%+2*var(--spacing-gutter))] gap-7 overflow-x-auto px-gutter lg:order-none lg:mx-0 lg:w-auto lg:overflow-visible lg:px-0 [scrollbar-width:none]"
         >
           {NAV.filter((n) => email || !n.signedIn).map(({ path, key }) => (
             <NavLink
@@ -169,8 +173,8 @@ export function SiteFooter({ email }: { email: string | null }) {
   const links = NAV.slice(1).filter((n) => email || !n.signedIn);
   return (
     <footer className="bg-navy-deep text-white">
-      <div className="page-wrap grid gap-10 px-gutter py-14 md:grid-cols-[1.3fr_2fr]">
-        <div className="flex max-w-sm flex-col gap-4">
+      <div className="page-wrap flex flex-col gap-6 px-gutter py-8 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+        <div className="flex max-w-sm flex-col gap-2">
           <Logo inverted />
           <p className="m-0 text-sm leading-relaxed text-white/70">
             {t(
@@ -178,23 +182,23 @@ export function SiteFooter({ email }: { email: string | null }) {
             )}
           </p>
         </div>
-        <nav aria-label={t("menu")} className="flex flex-col gap-4">
-          <span className="text-base font-semibold">Employment Star</span>
-          <div className="grid grid-cols-2 gap-x-10 gap-y-3 sm:grid-cols-3">
-            {links.map(({ path, key }) => (
-              <Link
-                key={key}
-                to={`/${lang}${path}`}
-                className="text-sm text-white/70 no-underline hover:text-white"
-              >
-                {t(key)}
-              </Link>
-            ))}
-          </div>
+        <nav
+          aria-label={t("menu")}
+          className="grid grid-cols-2 gap-x-8 gap-y-3 sm:flex sm:flex-wrap"
+        >
+          {links.map(({ path, key }) => (
+            <Link
+              key={key}
+              to={`/${lang}${path}`}
+              className="text-sm text-white/70 no-underline hover:text-white"
+            >
+              {t(key)}
+            </Link>
+          ))}
         </nav>
       </div>
       <div className="border-0 border-t border-solid border-white/10">
-        <p className="m-0 px-gutter py-6 text-center text-xs text-white/60">
+        <p className="m-0 px-gutter py-4 text-center text-xs text-white/60">
           © {new Date().getFullYear()} Employment Star. {t("allRightsReserved")}
         </p>
       </div>

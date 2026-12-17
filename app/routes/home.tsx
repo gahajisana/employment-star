@@ -153,7 +153,7 @@ function HowItWorks() {
   ];
 
   return (
-    <section className={`${container} py-20`}>
+    <section className={`${container} pt-4 pb-20`}>
       <div data-reveal className="mb-14 flex flex-col gap-3">
         <span className="text-xs font-bold tracking-[0.14em] text-brand uppercase">
           {t("howItWorks")}

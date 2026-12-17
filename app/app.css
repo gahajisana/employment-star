@@ -59,9 +59,13 @@ body {
     zoom: 0.9;
   }
 
-  /* 100vh shrinks with the zoom too; undo that so short pages reach the bottom. */
+  /* 100vh shrinks with the zoom too; undo that so pages can fill the screen. */
+  :root {
+    --screen-height: calc(100svh / 0.9);
+  }
+
   .site-shell {
-    min-height: calc(100vh / 0.9);
+    min-height: var(--screen-height);
   }
 }
 
@@ -257,6 +261,23 @@ body {
   inset: calc(-1 * var(--header-height, 69px)) 0 0;
   background: var(--wash);
   content: "";
+}
+
+/* Fills the screen below the header, so the footer starts after a scroll. */
+.fill-screen {
+  min-height: calc(var(--screen-height, 100svh) - var(--header-height, 69px));
+}
+
+/* Home, login and the CV intro: colour on the whole page, not only the top. */
+.wash-full {
+  /* The wash runs down the whole page, so white cards stand out. Fixed glow
+     heights keep it even on long phone pages. */
+  --wash:
+    radial-gradient(45% 420px at 10% 0%, #dce8ff 0%, transparent 100%),
+    radial-gradient(40% 420px at 92% 40px, #ffe4df 0%, transparent 100%),
+    radial-gradient(55% 620px at 100% 55%, #dce8ff 0%, transparent 100%),
+    radial-gradient(50% 520px at 0% 100%, #ffe9e4 0%, transparent 100%),
+    linear-gradient(#f8faff, #edf2fc 520px);
 }
 
 /* At the top the header is see-through; once scrolled it turns white again. */
