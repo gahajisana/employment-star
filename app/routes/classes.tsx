@@ -1,6 +1,9 @@
 import { env } from "cloudflare:workers";
+import { useState } from "react";
 import { useLoaderData } from "react-router";
 
+import { CATEGORY } from "../classes/category";
+import type { ClassCategory } from "../classes/catalog.server";
 import { listClasses } from "../classes/classes.server";
 import { ClassCard } from "../classes/ui";
 import { createDb } from "../db/index.server";
@@ -14,12 +17,9 @@ export const headers: Route.HeadersFunction = () => ({
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getCurrentUser(request, env);
+  const lang = isLang(params.lang) ? params.lang : DEFAULT_LANG;
   return {
-    classes: await listClasses(
-      createDb(env.DB),
-      user?.id ?? null,
-      isLang(params.lang) ? params.lang : DEFAULT_LANG,
-    ),
+    classes: await listClasses(createDb(env.DB), user?.id ?? null, lang),
   };
 }
 
@@ -31,6 +31,21 @@ export function meta({ params }: Route.MetaArgs) {
 export default function Classes() {
   const { classes } = useLoaderData<typeof loader>();
   const t = useT();
+  const [selectedCategory, setSelectedCategory] = useState<
+    ClassCategory | "all"
+  >("all");
+  const categories: (ClassCategory | "all")[] = [
+    "all",
+    "resume",
+    "interview",
+    "technical",
+    "workplace",
+  ];
+  const filteredClasses =
+    selectedCategory === "all"
+      ? classes
+      : classes.filter((c) => c.category === selectedCategory);
+
   return (
     <main>
       <div className="plain-headings">
@@ -43,8 +58,34 @@ export default function Classes() {
           </p>
         </div>
       </div>
+      <div
+        role="group"
+        aria-label={t("careerClasses")}
+        className="page-wrap flex flex-wrap gap-2 px-gutter pt-6"
+      >
+        {categories.map((category) => {
+          const label =
+            category === "all" ? t("all") : t(CATEGORY[category].label);
+          const selected = selectedCategory === category;
+          return (
+            <button
+              key={category}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => setSelectedCategory(category)}
+              className={`rounded-full border border-solid px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                selected
+                  ? "border-brand bg-brand text-white"
+                  : "border-[#E5E7EB] bg-white text-[#475569] hover:border-brand hover:text-brand"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
       <ul className="page-wrap m-0 grid list-none gap-6 px-gutter pt-6 pb-12 sm:grid-cols-2 lg:grid-cols-3">
-        {classes.map((c) => (
+        {filteredClasses.map((c) => (
           <li key={c.id}>
             <ClassCard c={c} />
           </li>
