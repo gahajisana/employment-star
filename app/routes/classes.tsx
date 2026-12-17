@@ -73,7 +73,7 @@ export default function Classes() {
               type="button"
               aria-pressed={selected}
               onClick={() => setSelectedCategory(category)}
-              className={`rounded-full border border-solid px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+              className={`cursor-pointer rounded-full border border-solid px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
                 selected
                   ? "border-brand bg-brand text-white"
                   : "border-[#E5E7EB] bg-white text-[#475569] hover:border-brand hover:text-brand"

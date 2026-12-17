@@ -22,12 +22,7 @@ import {
 import { listClasses } from "../classes/classes.server";
 import { REGIONS } from "../data/regions";
 import { createDb } from "../db/index.server";
-import { DEFAULT_JOBS_FILTERS } from "../jobs/browse";
-import {
-  browseCatalog,
-  listSavedJobs,
-  removeSavedJob,
-} from "../jobs/catalog.server";
+import { listSavedJobs, removeSavedJob } from "../jobs/catalog.server";
 import { formatSalary } from "../jobs/format";
 import type { JobSummary } from "../jobs/jobs.contracts";
 import { jobDetailLink } from "../jobs/links";
@@ -63,7 +58,6 @@ import {
   saveJobIntention,
   saveSection,
 } from "../resume/resume.server";
-import { CompletenessBar } from "../resume/ui/completeness-bar";
 import { parseBaseVersion } from "../resume/version-number";
 import type { Route } from "./+types/profile";
 
@@ -86,26 +80,13 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
       listSavedJobs(db, user.id).catch(() => null),
       listClasses(db, user.id, lang).catch(() => null),
     ]);
-  const { percent, missing } = completeness(content, jobIntention);
-  const role = jobIntention?.expectedRole;
-  // Job suggestions are extra: a catalog failure must not break the profile.
-  const jobs = role
-    ? await browseCatalog(db, {
-        ...DEFAULT_JOBS_FILTERS,
-        keyword: role,
-        size: 3,
-      })
-        .then((listing) => listing.items)
-        .catch(() => [])
-    : [];
+  const { percent } = completeness(content, jobIntention);
   return {
     email: user.email,
     basic: content.basicInformation as BasicInfo | null,
     jobIntention,
     version,
     percent,
-    missing,
-    jobs,
     savedJobs,
     // null when progress could not load; the section then shows an error.
     learning: classes && {
@@ -194,7 +175,6 @@ const BLANK_INTENTION: IntentionForm = {
 const SECTIONS = [
   "basicInformation",
   "jobIntention",
-  "myApplications",
   "growthRecord",
   "savedJobs",
 ] as const satisfies readonly MessageKey[];
@@ -208,8 +188,6 @@ const CITY_OPTIONS = Object.entries(REGIONS).map(([province, cities]) => ({
 const label = "text-sm font-bold text-[#374151]";
 const primaryButton =
   "inline-flex h-10 cursor-pointer items-center rounded-[10px] border-0 bg-[#1E3A8A] px-4 text-sm font-semibold text-white no-underline hover:bg-[#172554] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]";
-const eyebrow =
-  "m-0 text-[11px] font-bold tracking-[0.12em] text-[#64748B] uppercase";
 const errorClass = "text-[13px] text-[#B42318]";
 
 const initials = (name: string) =>
@@ -299,8 +277,6 @@ export default function Profile() {
     jobIntention,
     version,
     percent,
-    missing,
-    jobs,
     savedJobs,
     learning,
   } = useLoaderData<typeof loader>();
@@ -698,7 +674,7 @@ export default function Profile() {
   );
 
   const intentionSummary = (j: IntentionForm) => (
-    <dl className="m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <dl className="m-0 grid grow gap-3 sm:grid-cols-2">
       {tile("position", j.expectedRole)}
       {tile("expectedSalary", jobIntention ? salary : "")}
       {tile("preferredCity", j.city && `${j.city}, ${j.province}`)}
@@ -800,7 +776,7 @@ export default function Profile() {
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="flex scroll-mt-28 flex-col gap-5 rounded-2xl bg-white p-6 md:px-8 md:py-7 lg:scroll-mt-[88px]"
+      className="flex min-w-0 scroll-mt-28 flex-col gap-5 rounded-2xl bg-white p-6 md:px-8 md:py-7 lg:scroll-mt-[88px] lg:nth-[n+3]:col-span-2"
     >
       <div className="flex items-center justify-between gap-4">
         <h2
@@ -855,29 +831,52 @@ export default function Profile() {
                     </h1>
                     {/* Without a name the heading already shows the email. */}
                     {(jobIntention || name !== email) && (
-                      <p className="m-0 text-[17px] text-[#475569]">
-                        {jobIntention ? (
-                          <>
-                            {rolePrefix}
-                            <span className="font-[family-name:var(--font-serif)] text-[21px] text-[#1E3A8A] italic">
-                              {jobIntention.expectedRole}
-                            </span>
-                            {roleSuffix} · {jobIntention.city}
-                          </>
-                        ) : (
-                          email
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <p className="m-0 text-[17px] text-[#475569]">
+                          {jobIntention ? (
+                            <>
+                              {rolePrefix}
+                              <span className="font-[family-name:var(--font-serif)] text-[21px] text-[#1E3A8A] italic">
+                                {jobIntention.expectedRole}
+                              </span>
+                              {roleSuffix} · {jobIntention.city}
+                            </>
+                          ) : (
+                            email
+                          )}
+                        </p>
+                        {jobIntention && (
+                          <span
+                            className={`rounded-full px-3 py-1 text-[13px] font-bold ${jobIntention.jobSeekingStatus === "lookingForAJob" ? "bg-[#D1FAE5] text-[#065F46]" : "border border-solid border-[#E2E8F0] bg-white text-[#334155]"}`}
+                          >
+                            {t(jobIntention.jobSeekingStatus)}
+                          </span>
                         )}
-                      </p>
+                      </div>
                     )}
                   </div>
                 </div>
-                {jobIntention && (
-                  <span
-                    className={`rounded-full px-3 py-2 text-[13px] font-bold ${jobIntention.jobSeekingStatus === "lookingForAJob" ? "bg-[#D1FAE5] text-[#065F46]" : "border border-solid border-[#E2E8F0] bg-white text-[#334155]"}`}
+                <Form method="post" action="/api/auth/logout">
+                  <input
+                    type="hidden"
+                    name="redirectTo"
+                    value={`/${lang}/login`}
+                  />
+                  <button
+                    type="submit"
+                    className="flex h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-solid border-[#D9DCE1] bg-white px-4 text-sm font-semibold text-[#B42318] hover:border-[#B42318] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
                   >
-                    {t(jobIntention.jobSeekingStatus)}
-                  </span>
-                )}
+                    <svg
+                      aria-hidden
+                      viewBox="0 0 20 20"
+                      className="h-4 w-4"
+                      fill="currentColor"
+                    >
+                      <path d="M3 4.5A1.5 1.5 0 014.5 3h5a1 1 0 010 2H5v10h4.5a1 1 0 110 2h-5A1.5 1.5 0 013 15.5v-11zm9.3 1.8a1 1 0 011.4 0l3 3a1 1 0 010 1.4l-3 3a1 1 0 01-1.4-1.4l1.3-1.3H8a1 1 0 110-2h5.6l-1.3-1.3a1 1 0 010-1.4z" />
+                    </svg>
+                    {t("logOut")}
+                  </button>
+                </Form>
               </div>
               <nav
                 aria-label={t("myProfile")}
@@ -900,112 +899,31 @@ export default function Profile() {
         </section>
 
         <div className="page-wrap px-gutter py-7">
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <div className="flex min-w-0 flex-col gap-5">
-              {section(
-                "basicInformation",
-                editBasic ? basicPanel() : basicSummary(savedBasic),
-                {
-                  open: editBasic,
-                  onEdit: () => setEditBasic(true),
-                  intent: "saveBasicInfo",
-                  empty: !loadedBasic,
-                },
-              )}
-              {section(
-                "jobIntention",
-                editIntention
-                  ? intentionPanel()
-                  : intentionSummary(savedIntention),
-                {
-                  open: editIntention,
-                  onEdit: () => setEditIntention(true),
-                  intent: "saveJobIntention",
-                  empty: !jobIntention,
-                },
-              )}
-              {section(
-                "myApplications",
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="m-0 text-sm text-[#64748B]">
-                    {t("trackYourApplicationsAndInterviews")}
-                  </p>
-                  <Link to={`/${lang}/messages`} className={primaryButton}>
-                    {t("viewMyApplications")}
-                  </Link>
-                </div>,
-              )}
-              {section("growthRecord", growthPanel())}
-              {section("savedJobs", savedJobsPanel())}
-            </div>
-
-            <aside className="flex flex-col gap-5">
-              <CompletenessBar percent={percent} missing={missing} />
-
-              {jobs.length > 0 && (
-                <section
-                  aria-labelledby="recommended-title"
-                  className="flex flex-col rounded-2xl bg-white p-[22px]"
-                >
-                  <h2 id="recommended-title" className={`${eyebrow} mb-2`}>
-                    {t("recommendedJobs")}
-                  </h2>
-                  {jobs.map((job) => {
-                    const title = localizedCatalogText(
-                      lang,
-                      job.title,
-                      job.titleEn,
-                    );
-                    return (
-                      <Link
-                        key={job.id}
-                        to={jobDetailLink(lang, job.id, "")}
-                        className="border-0 border-t border-solid border-[#EEF1F6] py-2.5 text-sm text-ink no-underline hover:text-[#1E3A8A]"
-                      >
-                        <strong lang={title.language} className="font-semibold">
-                          {title.text ?? job.title}
-                        </strong>
-                        <br />
-                        <span className="text-[13px] text-[#64748B]">
-                          {job.company.name} · {formatSalary(job, lang)}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                  <Link
-                    to={{
-                      pathname: `/${lang}/jobs`,
-                      search: `?q=${encodeURIComponent(jobIntention?.expectedRole ?? "")}`,
-                    }}
-                    className="border-0 border-t border-solid border-[#EEF1F6] pt-2.5 text-sm font-semibold text-[#1E3A8A] no-underline hover:underline"
-                  >
-                    {t("viewAll")} <span aria-hidden>→</span>
-                  </Link>
-                </section>
-              )}
-
-              <Form method="post" action="/api/auth/logout">
-                <input
-                  type="hidden"
-                  name="redirectTo"
-                  value={`/${lang}/login`}
-                />
-                <button
-                  type="submit"
-                  className="flex h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-solid border-[#D9DCE1] bg-white px-4 text-sm font-semibold text-[#B42318] hover:border-[#B42318] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
-                >
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 20 20"
-                    className="h-4 w-4"
-                    fill="currentColor"
-                  >
-                    <path d="M3 4.5A1.5 1.5 0 014.5 3h5a1 1 0 010 2H5v10h4.5a1 1 0 110 2h-5A1.5 1.5 0 013 15.5v-11zm9.3 1.8a1 1 0 011.4 0l3 3a1 1 0 010 1.4l-3 3a1 1 0 01-1.4-1.4l1.3-1.3H8a1 1 0 110-2h5.6l-1.3-1.3a1 1 0 010-1.4z" />
-                  </svg>
-                  {t("logOut")}
-                </button>
-              </Form>
-            </aside>
+          <div className="grid gap-5 lg:grid-cols-2">
+            {section(
+              "basicInformation",
+              editBasic ? basicPanel() : basicSummary(savedBasic),
+              {
+                open: editBasic,
+                onEdit: () => setEditBasic(true),
+                intent: "saveBasicInfo",
+                empty: !loadedBasic,
+              },
+            )}
+            {section(
+              "jobIntention",
+              editIntention
+                ? intentionPanel()
+                : intentionSummary(savedIntention),
+              {
+                open: editIntention,
+                onEdit: () => setEditIntention(true),
+                intent: "saveJobIntention",
+                empty: !jobIntention,
+              },
+            )}
+            {section("growthRecord", growthPanel())}
+            {section("savedJobs", savedJobsPanel())}
           </div>
         </div>
       </main>
