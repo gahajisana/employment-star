@@ -155,6 +155,8 @@ describe("matchJob", () => {
     expect(met("Front-end Developer", "Frontend Software Engineer")).toBe(true);
     expect(met("Fullstack Programmer", "Full Stack Web Engineer")).toBe(true);
     expect(met("Backend Developer", "Frontend Software Engineer")).toBe(false);
+    expect(met("Programmer", "Backend Software Engineer")).toBe(true);
+    expect(met("Programmer", "Water Resources Engineer")).toBe(false);
   });
 
   it("city", () => {

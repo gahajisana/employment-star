@@ -126,8 +126,11 @@ export const skillCovered = (cv: string[], wanted: string) => {
 const roleWords = (title: string) =>
   words(
     norm(title)
+      // alone, these mean software; other engineers do not call themselves that
+      .replace(/^(developer|programmer)$/, "software engineer")
       .replace(/\b(front|back)[\s-]end\b/g, "$1end")
       .replace(/\bfullstack\b/g, "full stack")
+      .replace(/\bcyber[\s-]security\b/g, "cybersecurity")
       .replace(/\b(developer|programmer)\b/g, "engineer"),
   ).filter((w) => w !== "it"); // "IT Support" and "Support Teknis" are the same role
 
