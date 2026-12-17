@@ -156,8 +156,6 @@ describe("Profile loader (login guard, F04 / AC12)", () => {
       jobIntention: null,
       version: 0,
       percent: 0,
-      missing: expect.any(Array),
-      jobs: [],
       savedJobs: [],
       learning: { chapters: 0, classes: 0 },
     });
@@ -248,10 +246,9 @@ describe("Profile page for a new user", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: SIGNED_IN_EMAIL }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("progressbar")).toHaveAttribute(
-      "aria-valuenow",
-      "0",
-    );
+    expect(
+      screen.getByRole("link", { name: /^Résumé completeness/ }),
+    ).toHaveTextContent("Résumé completeness0%");
     // Empty sections show "Not filled" until the user clicks Add.
     expect(screen.queryByLabelText("Full name")).toBeNull();
     expect(screen.getAllByText("Not filled").length).toBeGreaterThan(0);
@@ -261,7 +258,7 @@ describe("Profile page for a new user", () => {
     expect(screen.getByLabelText("Full name")).toHaveValue("");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(
-      screen.getByRole("link", { name: "Complete your résumé" }),
+      screen.getByRole("link", { name: /^Résumé completeness/ }),
     ).toHaveAttribute("href", "/en/cv-editor");
   });
 
@@ -323,18 +320,15 @@ it("shows only the account's saves, newest first, and removes a closed job inlin
 describe("Profile page (D2 layout)", () => {
   beforeEach(seed);
 
-  it("shows the saved name, completeness 25% and the 70% box", async () => {
+  it("shows the saved name, completeness 25% and the log out button", async () => {
     renderProfile();
     expect(
       await screen.findByRole("heading", { level: 1, name: "Nama" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("progressbar")).toHaveAttribute(
-      "aria-valuenow",
-      "25",
-    );
     expect(
-      screen.getByText("Complete at least 70% of your résumé to apply"),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: /^Résumé completeness/ }),
+    ).toHaveTextContent("Résumé completeness25%");
+    expect(screen.getByRole("button", { name: "Log out" })).toBeVisible();
   });
 
   it("shows saved sections as summaries, with the role in the header", async () => {
@@ -477,16 +471,6 @@ describe("Profile page (D2 layout)", () => {
       screen.getByText("Minimum salary cannot be higher than maximum salary"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
-  });
-
-  it("links the My applications section to the shared inbox", async () => {
-    renderProfile();
-    const applications = within(
-      await screen.findByRole("region", { name: "My applications" }),
-    );
-    expect(
-      applications.getByRole("link", { name: "View my applications" }),
-    ).toHaveAttribute("href", "/en/messages");
   });
 
   it("shows the growth record: chapters, finished classes, CV versions and completeness", async () => {
