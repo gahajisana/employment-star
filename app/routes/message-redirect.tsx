@@ -20,3 +20,8 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     },
   );
 }
+
+/** Never shown; a page component makes a 404 use the site error screen. */
+export default function Redirect() {
+  return null;
+}

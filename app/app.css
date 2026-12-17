@@ -48,11 +48,8 @@
 
 html,
 body {
-  @apply bg-white dark:bg-gray-950;
-
-  @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
-  }
+  /* Light only: the site has no dark design. */
+  @apply bg-white;
 }
 
 /* The design was tuned at 90% browser zoom on desktop; match it for everyone.
@@ -60,6 +57,11 @@ body {
 @media screen and (min-width: 1024px) {
   html {
     zoom: 0.9;
+  }
+
+  /* 100vh shrinks with the zoom too; undo that so short pages reach the bottom. */
+  .site-shell {
+    min-height: calc(100vh / 0.9);
   }
 }
 

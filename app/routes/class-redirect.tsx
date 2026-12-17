@@ -22,3 +22,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     `/${params.lang}/classes/${view.id}/${firstOpenUndone(view)}`,
   );
 }
+
+/** Never shown; a page component makes a 404 use the site error screen. */
+export default function Redirect() {
+  return null;
+}
