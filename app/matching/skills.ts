@@ -394,6 +394,31 @@ export const SKILLS: { name: string; aliases?: string[] }[] = [
   { name: "Research and Development", aliases: ["r&d"] },
 ];
 
+/** Dictionary skills that almost any job could ask for. */
+export const GENERAL_SKILLS = new Set([
+  "English",
+  "Communication",
+  "Leadership",
+  "Negotiation",
+  "Analytical Skills",
+  "Problem Solving",
+  "Presentation",
+  "Detail-oriented",
+  "Interpersonal Skills",
+  "Creativity",
+  "Data-driven",
+  "Persuasion",
+  "Target-oriented",
+  "Empathy",
+  "Integrity",
+  "Customer-oriented",
+  "Public Speaking",
+  "Reporting",
+  "Driving License",
+  "SIM A",
+  "SIM C",
+]);
+
 export const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 export const words = (s: string) =>
   norm(s)

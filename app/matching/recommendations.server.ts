@@ -2,7 +2,13 @@ import type { AppDb } from "../db/index.server";
 import { listOpenJobs } from "../jobs/catalog.server";
 import type { JobSummary } from "../jobs/jobs.contracts";
 import { getResume } from "../resume/resume.server";
-import { MATCH_THRESHOLD, matchJob, toMatchProfile, type Match } from "./match";
+import {
+  isRelevant,
+  MATCH_THRESHOLD,
+  matchJob,
+  toMatchProfile,
+  type Match,
+} from "./match";
 
 export const RECOMMENDATION_LIMIT = 6;
 
@@ -20,8 +26,10 @@ export async function getRecommendations(
   const items = (await listOpenJobs(db))
     .map(({ job, experienceMinYears, skills }) => ({
       job,
-      match: matchJob(profile, { ...job, experienceMinYears, skills }),
+      asks: { ...job, experienceMinYears, skills },
     }))
+    .filter(({ asks }) => isRelevant(profile, asks))
+    .map(({ job, asks }) => ({ job, match: matchJob(profile, asks) }))
     .filter((r) => r.match.score >= MATCH_THRESHOLD)
     .sort((a, b) => b.match.score - a.match.score)
     .slice(0, RECOMMENDATION_LIMIT);

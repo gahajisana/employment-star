@@ -100,7 +100,7 @@ describe("job detail match box", () => {
       .where(eq(jobs.id, "JOB-001"));
 
     renderDetail("JOB-001");
-    expect(await screen.findByText("57% match")).toBeTruthy();
+    expect(await screen.findByText("73% match")).toBeTruthy();
     expect(screen.queryByText("Matches your skills")).toBeNull();
   });
 

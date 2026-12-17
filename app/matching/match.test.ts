@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { JobIntention } from "../profile/job-intention";
 import { EMPTY_RESUME, type ResumeContent } from "../resume/types";
 import {
+  isRelevant,
   matchJob,
   rocWeights,
   toMatchProfile,
@@ -49,10 +50,10 @@ describe("matchJob", () => {
   it("full match", () => {
     expect(matchJob(profile(), job())).toEqual({
       score: 100,
-      reasons: ["matchesYourSkills", "matchesYourDesiredRole"],
+      reasons: ["matchesYourDesiredRole", "matchesYourSkills"],
       checks: [
-        { criterion: "skills", met: true, key: "matchesYourSkills" },
         { criterion: "role", met: true, key: "matchesYourDesiredRole" },
+        { criterion: "skills", met: true, key: "matchesYourSkills" },
         {
           criterion: "experience",
           met: true,
@@ -79,7 +80,7 @@ describe("matchJob", () => {
       profile({ skills: ["c"] }),
       job({ skills: [["C++"], ["Communication"]] }),
     );
-    expect(none.score).toBe(63); // GAP −4 → 1
+    expect(none.score).toBe(79); // GAP −4 → 1
     expect(check(none, "skills")).toMatchObject({
       met: false,
       key: "youHaveCoveredOfTotalRequiredSkills",
@@ -89,7 +90,7 @@ describe("matchJob", () => {
 
   it("skills partial", () => {
     const m = matchJob(profile({ skills: ["microsoft excel"] }), job());
-    expect(m.score).toBe(82); // 1 of 2 → actual 3, GAP −2 → 3
+    expect(m.score).toBe(90); // 1 of 2 → actual 3, GAP −2 → 3
     expect(m.reasons).not.toContain("matchesYourSkills");
     expect(check(m, "skills")).toMatchObject({
       met: false,
@@ -113,18 +114,18 @@ describe("matchJob", () => {
 
   it("empty job skills rate lowest, without a gap", () => {
     const m = matchJob(profile(), job({ skills: [] }));
-    expect(m.score).toBe(63);
+    expect(m.score).toBe(79);
     expect(check(m, "skills")).toMatchObject({
       met: null,
       key: "noSpecificSkillsListed",
     });
     expect(
       matchJob(profile(), job({ skills: [], city: "Jakarta" })).score,
-    ).toBe(60);
+    ).toBe(76);
   });
 
   it("role", () => {
-    expect(matchJob(profile({ role: "Admin Gudang" }), job()).score).toBe(79);
+    expect(matchJob(profile({ role: "Admin Gudang" }), job()).score).toBe(63);
     const en = matchJob(
       profile({ role: "warehouse admin" }),
       job({ title: "Staf Gudang", titleEn: "Warehouse Admin" }),
@@ -222,12 +223,12 @@ describe("matchJob", () => {
     });
     const m = matchJob(profile(), open);
     expect(m).toMatchObject({
-      score: 63,
+      score: 79,
       reasons: ["matchesYourDesiredRole"],
     });
     expect(m.checks.map((c) => c.key)).toEqual([
-      "noSpecificSkillsListed",
       "matchesYourDesiredRole",
+      "noSpecificSkillsListed",
       "noWorkExperienceNeeded",
       "noEducationRequirement",
       "remoteFromAnyCity",
@@ -286,6 +287,33 @@ describe("matchJob", () => {
     );
     expect(check(m, "skills")).toMatchObject({ met: false });
     expect(m.score).toBeLessThan(100);
+  });
+});
+
+describe("isRelevant", () => {
+  const designer = profile({
+    role: "Designer",
+    skills: ["english", "communication", "figma"],
+  });
+
+  it("keeps jobs that fit the role or need a specific skill the user has", () => {
+    expect(
+      isRelevant(designer, job({ titleEn: "UI/UX Designer", skills: [] })),
+    ).toBe(true);
+    expect(
+      isRelevant(
+        designer,
+        job({ titleEn: "App Engineer", skills: [["Figma"]] }),
+      ),
+    ).toBe(true);
+  });
+
+  it("drops jobs that share only a general skill such as English", () => {
+    const airport = job({
+      titleEn: "Airport Terminal Operations Officer",
+      skills: [["English"], ["Communication"]],
+    });
+    expect(isRelevant(designer, airport)).toBe(false);
   });
 });
 

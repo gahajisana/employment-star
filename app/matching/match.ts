@@ -6,6 +6,7 @@ import type { ResumeContent, YearMonth } from "../resume/types";
 import {
   canonicalSkill,
   containsWords,
+  GENERAL_SKILLS,
   isKnownSkill,
   norm,
   words,
@@ -67,11 +68,12 @@ export const MATCH_THRESHOLD = 50;
 
 /**
  * Criteria in priority order; ROC weights follow this order, and it breaks ties between reasons.
+ * Role is first: it is the job the user says they want.
  * Education is low on purpose: nearly every job asks for a bachelor's degree, so it separates little.
  */
 export const CRITERIA = [
-  "skills",
   "role",
+  "skills",
   "experience",
   "education",
   "city",
@@ -135,6 +137,19 @@ const roleMatches = (role: string, titles: (string | null)[]) => {
   const have = new Set(titles.flatMap((t) => (t ? roleWords(t) : [])));
   return want.every((w) => have.has(w));
 };
+
+/**
+ * Worth recommending: the role fits, or the CV has a skill specific to the job.
+ * "Fluent in English" alone says nothing about whether the job suits the user.
+ */
+export function isRelevant(profile: MatchProfile, job: MatchJob) {
+  return (
+    roleMatches(profile.role, [job.title, job.titleEn]) ||
+    job.skills
+      .flat()
+      .some((s) => !GENERAL_SKILLS.has(s) && skillCovered(profile.skills, s))
+  );
+}
 
 const toMonths = (ym: YearMonth) => {
   const [y, m] = ym.split("-").map(Number);

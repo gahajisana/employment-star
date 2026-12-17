@@ -77,7 +77,7 @@ describe("getRecommendations", () => {
     const { items } = await getRecommendations(db, "A");
     expect(items[0]).toMatchObject({
       job: { id: "JOB-001" },
-      match: { score: 57 }, // stored skills win over the requirements text
+      match: { score: 73 }, // stored skills win over the requirements text
     });
     expect(items[0]?.job).not.toHaveProperty("skills");
   });
