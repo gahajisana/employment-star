@@ -146,6 +146,16 @@ describe("matchJob", () => {
     ).not.toContain("matchesYourDesiredRole");
   });
 
+  it("role: short words count and common spellings are the same role", () => {
+    const met = (role: string, titleEn: string) =>
+      check(matchJob(profile({ role }), job({ titleEn })), "role").met;
+    expect(met("QA Engineer", "Civil Engineer")).toBe(false);
+    expect(met("QA Engineer", "Mobile App QA Engineer")).toBe(true);
+    expect(met("Front-end Developer", "Frontend Software Engineer")).toBe(true);
+    expect(met("Fullstack Programmer", "Full Stack Web Engineer")).toBe(true);
+    expect(met("Backend Developer", "Frontend Software Engineer")).toBe(false);
+  });
+
   it("city", () => {
     expect(matchJob(profile({ city: "bandung " }), job()).score).toBe(100);
     // The profile picker stores "Kota Bandung"; postings say "Bandung".
@@ -333,6 +343,37 @@ describe("toMatchProfile", () => {
       degreeRank: null,
       workMonths: 0,
     });
+  });
+
+  it("counts languages and valid certificates as skills", () => {
+    const p = toMatchProfile(
+      cv({
+        languageProficiency: {
+          entries: [
+            { language: "Inggris", level: "fluent" },
+            { language: "Mandarin", level: "basic" },
+          ],
+          none: false,
+        },
+        certificates: {
+          entries: [
+            { name: "AAJI License", issuer: "AAJI", issueDate: "2024-01" },
+            {
+              name: "CCNA",
+              issuer: "Cisco",
+              issueDate: "2020-01",
+              expiryDate: "2023-01",
+            },
+          ],
+          none: false,
+        },
+      }),
+      intention,
+      "2026-12",
+    )!;
+    expect(p.skills).toEqual(["excel", "english", "aaji license"]);
+    const m = matchJob(p, job({ skills: [["English"], ["AAJI"]] }));
+    expect(check(m, "skills").met).toBe(true);
   });
 
   it("degreeRank counts finished degrees only", () => {

@@ -3,7 +3,7 @@
 // use the same names. Aliases catch short forms and Indonesian wording.
 export const SKILLS: { name: string; aliases?: string[] }[] = [
   // Data and software
-  { name: "SQL" },
+  { name: "SQL", aliases: ["mysql"] },
   { name: "Excel", aliases: ["microsoft excel", "ms excel"] },
   { name: "Python" },
   { name: "Java" },
@@ -11,11 +11,11 @@ export const SKILLS: { name: string; aliases?: string[] }[] = [
   { name: "Spring Boot" },
   { name: "REST API", aliases: ["rest apis", "restful apis", "restful api"] },
   { name: "Webhooks" },
-  { name: "JavaScript", aliases: ["js"] },
+  { name: "JavaScript", aliases: ["js", "java script"] },
   { name: "TypeScript" },
   { name: "React", aliases: ["react.js", "reactjs"] },
   { name: "React Native" },
-  { name: "CSS" },
+  { name: "CSS", aliases: ["css3"] },
   { name: "Kotlin" },
   { name: "Swift" },
   { name: "Linux" },
@@ -33,7 +33,7 @@ export const SKILLS: { name: string; aliases?: string[] }[] = [
   { name: "NLP", aliases: ["natural language processing"] },
   { name: "Hugging Face" },
   { name: "FFmpeg" },
-  { name: "Power BI" },
+  { name: "Power BI", aliases: ["powerbi"] },
   { name: "Tableau" },
   {
     name: "Data Analysis",
@@ -49,7 +49,7 @@ export const SKILLS: { name: string; aliases?: string[] }[] = [
   { name: "CompTIA Security+" },
   { name: "IP Routing" },
   // Engineering tools
-  { name: "AutoCAD" },
+  { name: "AutoCAD", aliases: ["auto cad"] },
   { name: "Civil 3D" },
   { name: "CAD/CAM" },
   { name: "SAP" },
@@ -95,18 +95,24 @@ export const SKILLS: { name: string; aliases?: string[] }[] = [
   { name: "WAPERD" },
   { name: "WPPE" },
   { name: "AK3 Umum", aliases: ["ak3"] },
-  { name: "SIM A" },
+  {
+    name: "SIM A",
+    aliases: ["driving license sim a", "driver's license sim a"],
+  },
   { name: "SIM C" },
   { name: "Trade Finance" },
   // Languages
-  { name: "English", aliases: ["bahasa inggris"] },
+  { name: "English", aliases: ["bahasa inggris", "inggris"] },
   { name: "Mandarin", aliases: ["bahasa mandarin"] },
-  { name: "Japanese", aliases: ["bahasa jepang", "jlpt"] },
+  { name: "Japanese", aliases: ["bahasa jepang", "jepang", "jlpt"] },
   // Work skills
   { name: "Communication", aliases: ["komunikasi", "communicative"] },
   { name: "Leadership", aliases: ["kepemimpinan"] },
   { name: "Negotiation", aliases: ["negosiasi"] },
-  { name: "Analytical Skills", aliases: ["analytical", "analitis"] },
+  {
+    name: "Analytical Skills",
+    aliases: ["analytical", "analytical thinking", "analitis"],
+  },
   {
     name: "Problem Solving",
     aliases: ["problem-solving", "pemecahan masalah"],

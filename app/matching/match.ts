@@ -12,7 +12,7 @@ import {
 } from "./skills";
 
 export type MatchProfile = {
-  skills: string[]; // normalised CV skill names
+  skills: string[]; // normalised CV skills, languages and valid certificates
   role: string; // jobIntention.expectedRole
   city: string; // jobIntention.city
   degreeRank: number | null; // highest finished degree, 1–5
@@ -120,10 +120,19 @@ export const skillCovered = (cv: string[], wanted: string) => {
   });
 };
 
+/** Words of a job title, with the common spellings of the same role made equal. */
+const roleWords = (title: string) =>
+  words(
+    norm(title)
+      .replace(/\b(front|back)[\s-]end\b/g, "$1end")
+      .replace(/\bfullstack\b/g, "full stack")
+      .replace(/\b(developer|programmer)\b/g, "engineer"),
+  ).filter((w) => w !== "it"); // "IT Support" and "Support Teknis" are the same role
+
 const roleMatches = (role: string, titles: (string | null)[]) => {
-  const want = words(role).filter((w) => w.length >= 3);
+  const want = roleWords(role);
   if (!want.length) return false;
-  const have = new Set(titles.flatMap((t) => (t ? words(t) : [])));
+  const have = new Set(titles.flatMap((t) => (t ? roleWords(t) : [])));
   return want.every((w) => have.has(w));
 };
 
@@ -156,10 +165,17 @@ export function toMatchProfile(
   intention: JobIntention | null,
   today: YearMonth = currentYearMonth(),
 ): MatchProfile | null {
-  const skills = content.professionalSkills.entries.map((s) =>
-    canonicalSkill(s.name),
-  );
-  if (!intention || !skills.length) return null;
+  if (!intention || !content.professionalSkills.entries.length) return null;
+  // Jobs ask for languages and licences in the same text as skills.
+  const skills = [
+    ...content.professionalSkills.entries.map((s) => s.name),
+    ...content.languageProficiency.entries
+      .filter((l) => l.level !== "basic")
+      .map((l) => l.language),
+    ...content.certificates.entries
+      .filter((c) => !c.expiryDate || c.expiryDate >= today)
+      .map((c) => c.name),
+  ].map(canonicalSkill);
   const ranks = content.education.entries
     .filter((e) => e.end !== null)
     .map((e) => RANK[e.degree]);
