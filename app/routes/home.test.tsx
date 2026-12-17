@@ -199,14 +199,15 @@ describe("Home (P01)", () => {
     expect(
       within(jobsRegion()).getByRole("link", { name: "View all" }),
     ).toHaveAttribute("href", "/en/jobs?jobType=fullTime");
+    expect(
+      screen.getByRole("heading", { name: "Four steps to your interview" }),
+    ).toBeInTheDocument();
   });
 
   it("keeps the guest company strip sliding when filters are applied", async () => {
     renderHome("/en?workType=hybrid");
     await screen.findByRole("heading", { level: 1 });
-    expect(
-      within(employersRegion()).getByRole("button", { name: "Pause" }),
-    ).toBeInTheDocument();
+    expect(employersRegion().querySelector(".home-belt")).toBeInTheDocument();
   });
 
   it("searches on Enter, trims the keyword, searches companies too, and resets paging", async () => {
@@ -564,7 +565,7 @@ describe("Home session views", () => {
     renderHome("/en?workType=hybrid", "member@example.com");
     await screen.findByRole("heading", { name: "Search results" });
     expect(
-      within(employersRegion()).queryByRole("button", { name: "Pause" }),
+      employersRegion().querySelector(".home-belt"),
     ).not.toBeInTheDocument();
   });
 

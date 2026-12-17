@@ -131,9 +131,14 @@
   }
 }
 
-/* ---------- Company strip: slides slowly, pausable ---------- */
+/* ---------- Company strip: slides slowly, stops on hover ---------- */
 .home-belt {
   animation: home-belt 50s linear infinite;
+}
+
+/* Also for a press on touch screens and for keyboard focus. */
+.home-belt:is(:hover, :active, :has(:focus-visible)) {
+  animation-play-state: paused;
 }
 
 @keyframes home-belt {

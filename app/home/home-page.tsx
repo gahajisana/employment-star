@@ -1,7 +1,5 @@
 import {
   ArrowRightOutlined,
-  CaretRightOutlined,
-  PauseOutlined,
   FileTextOutlined,
   LineChartOutlined,
   ReadOutlined,
@@ -139,8 +137,8 @@ const FEATURES = [
 ] as const;
 
 /**
- * Companies hiring, as a slowly sliding strip (pausable; still for reduced
- * motion). Each card opens the company profile.
+ * Companies hiring, as a slowly sliding strip (stops on hover; still for
+ * reduced motion). Each card opens the company profile.
  */
 function CompanyStrip({
   companies,
@@ -151,7 +149,6 @@ function CompanyStrip({
 }) {
   const t = useT();
   const lang = useLang();
-  const [paused, setPaused] = useState(false);
   const item = (company: HiringCompany) => (
     <Link
       key={company.id}
@@ -198,25 +195,14 @@ function CompanyStrip({
           {t("noCompaniesMatchYourSearch")}
         </p>
       ) : moving ? (
-        <div className="relative min-w-0 flex-1 overflow-hidden">
-          <div
-            className="home-belt flex w-max"
-            style={{ animationPlayState: paused ? "paused" : "running" }}
-          >
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <div className="home-belt flex w-max">
             <div className="flex">{companies.map(item)}</div>
             {/* Second copy only closes the loop. */}
             <div className="flex" aria-hidden inert>
               {companies.map(item)}
             </div>
           </div>
-          <button
-            type="button"
-            aria-label={t(paused ? "play" : "pause")}
-            onClick={() => setPaused(!paused)}
-            className="absolute top-1/2 right-4 grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-solid border-[#E6E8EE] bg-white text-xs text-ink"
-          >
-            {paused ? <CaretRightOutlined /> : <PauseOutlined />}
-          </button>
         </div>
       ) : (
         <div className="flex min-w-0 flex-1 flex-wrap">
@@ -511,7 +497,7 @@ export function HomePage({
               </div>
             </section>
           )}
-          {!searching && intro}
+          {intro}
           {outro}
         </Layout.Content>
       </Layout>
