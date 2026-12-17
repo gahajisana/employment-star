@@ -297,7 +297,7 @@ export function HomePage({
 
   return (
     <ConfigProvider theme={HOME_THEME}>
-      <Layout className="home-page hero-wash wash-full">
+      <Layout className="home-page">
         <Layout.Content>
           {/* Guests: the hero and the companies fill the first screen, see home.css. */}
           <div

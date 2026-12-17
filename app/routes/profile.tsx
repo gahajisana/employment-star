@@ -838,7 +838,7 @@ export default function Profile() {
       }}
     >
       <main className="plain-headings flex w-full flex-col text-ink">
-        <section className="hero-wash">
+        <section>
           <div className="page-wrap px-gutter pt-9">
             <div className="flex flex-col gap-7">
               <div className="flex flex-wrap items-center justify-between gap-6">

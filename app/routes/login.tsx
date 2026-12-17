@@ -120,118 +120,116 @@ export default function Login() {
   };
 
   return (
-    <div className="hero-wash wash-full">
-      <main className="mx-auto grid fill-screen max-w-[1000px] content-center gap-6 px-5 py-10 md:grid-cols-[3fr_2fr]">
-        <section className="rounded-2xl bg-white p-6 md:p-8">
-          <Typography.Title
-            id="login-title"
-            level={1}
-            className="!text-3xl !font-bold !tracking-tight"
-          >
-            {t("welcomeBack")}
-          </Typography.Title>
-          <Typography.Paragraph type="secondary">
-            {t("logInToContinueYourJobSearch")}
-          </Typography.Paragraph>
-
-          <Form layout="vertical" onFinish={handleVerify}>
-            <Form.Item htmlFor="login-contact" label={t("emailAddress")}>
-              <Input
-                id="login-contact"
-                name="email"
-                type="email"
-                autoComplete="email"
-                maxLength={100}
-                size="large"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </Form.Item>
-            <Form.Item label={t("verificationCode")} htmlFor="login-code">
-              <Space.Compact block size="large">
-                <Input
-                  id="login-code"
-                  name="code"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={code}
-                  onChange={(event) =>
-                    setCode(event.target.value.replace(/\D/g, ""))
-                  }
-                  size="large"
-                />
-                <Button
-                  aria-label={
-                    cooldownRemaining > 0
-                      ? t("resendCodeInSecondsS", {
-                          seconds: cooldownRemaining,
-                        })
-                      : undefined
-                  }
-                  disabled={!canSendCode}
-                  loading={isSending}
-                  onClick={handleSendCode}
-                  size="large"
-                >
-                  {cooldownRemaining > 0
-                    ? `${cooldownRemaining}s`
-                    : t("sendCode")}
-                </Button>
-              </Space.Compact>
-            </Form.Item>
-            <Button
-              type="primary"
-              htmlType="submit"
-              size="large"
-              block
-              disabled={!canSubmit}
-              loading={isVerifying}
-            >
-              {t("logIn")}
-            </Button>
-            <Space orientation="vertical" className="mt-3 w-full">
-              {sendFetcher.data?.ok && (
-                <Alert
-                  type="success"
-                  role="status"
-                  title={t("verificationCodeSent")}
-                />
-              )}
-              {activeError && (
-                <Alert
-                  type="error"
-                  role="alert"
-                  title={t(ERROR_MESSAGE_KEYS[activeError])}
-                />
-              )}
-            </Space>
-          </Form>
-          <Divider plain>{t("or")}</Divider>
-          <Link to={`/${lang}`}>{t("continueAsGuest")}</Link>
-        </section>
-        <aside
-          className="relative flex flex-col gap-3 overflow-hidden rounded-2xl bg-navy p-6 text-white md:p-8"
-          style={{
-            backgroundImage:
-              "radial-gradient(70% 60% at 100% 0%, rgba(37,99,235,0.55), transparent 70%), radial-gradient(60% 50% at 0% 100%, rgba(239,59,45,0.25), transparent 70%)",
-          }}
+    <main className="mx-auto grid fill-screen max-w-[1000px] content-center gap-6 px-5 py-10 md:grid-cols-[3fr_2fr]">
+      <section className="rounded-2xl bg-white p-6 md:p-8">
+        <Typography.Title
+          id="login-title"
+          level={1}
+          className="!text-3xl !font-bold !tracking-tight"
         >
-          <Star className="pointer-events-none absolute -right-16 -bottom-16 h-72 w-72 text-white/[0.06]" />
-          <img src="/logo.png" alt="" className="relative mb-2 h-11 w-11" />
-          <h2 className="relative m-0 text-3xl leading-tight font-bold tracking-tight">
-            {t("yourNextJobStartsHere")}
-          </h2>
-          <p className="relative m-0 text-white/90">
-            {t(
-              "openingsFromVerifiedEmployersAcrossIndonesiaForEveryStepOfYourCareer",
+          {t("welcomeBack")}
+        </Typography.Title>
+        <Typography.Paragraph type="secondary">
+          {t("logInToContinueYourJobSearch")}
+        </Typography.Paragraph>
+
+        <Form layout="vertical" onFinish={handleVerify}>
+          <Form.Item htmlFor="login-contact" label={t("emailAddress")}>
+            <Input
+              id="login-contact"
+              name="email"
+              type="email"
+              autoComplete="email"
+              maxLength={100}
+              size="large"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </Form.Item>
+          <Form.Item label={t("verificationCode")} htmlFor="login-code">
+            <Space.Compact block size="large">
+              <Input
+                id="login-code"
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(event) =>
+                  setCode(event.target.value.replace(/\D/g, ""))
+                }
+                size="large"
+              />
+              <Button
+                aria-label={
+                  cooldownRemaining > 0
+                    ? t("resendCodeInSecondsS", {
+                        seconds: cooldownRemaining,
+                      })
+                    : undefined
+                }
+                disabled={!canSendCode}
+                loading={isSending}
+                onClick={handleSendCode}
+                size="large"
+              >
+                {cooldownRemaining > 0
+                  ? `${cooldownRemaining}s`
+                  : t("sendCode")}
+              </Button>
+            </Space.Compact>
+          </Form.Item>
+          <Button
+            type="primary"
+            htmlType="submit"
+            size="large"
+            block
+            disabled={!canSubmit}
+            loading={isVerifying}
+          >
+            {t("logIn")}
+          </Button>
+          <Space orientation="vertical" className="mt-3 w-full">
+            {sendFetcher.data?.ok && (
+              <Alert
+                type="success"
+                role="status"
+                title={t("verificationCodeSent")}
+              />
             )}
-          </p>
-          <p className="relative m-0 mt-auto rounded-xl bg-white/10 p-4 text-sm">
-            {t("newHereLoggingInWithYourEmailCreatesYourAccount")}
-          </p>
-        </aside>
-      </main>
-    </div>
+            {activeError && (
+              <Alert
+                type="error"
+                role="alert"
+                title={t(ERROR_MESSAGE_KEYS[activeError])}
+              />
+            )}
+          </Space>
+        </Form>
+        <Divider plain>{t("or")}</Divider>
+        <Link to={`/${lang}`}>{t("continueAsGuest")}</Link>
+      </section>
+      <aside
+        className="relative flex flex-col gap-3 overflow-hidden rounded-2xl bg-navy p-6 text-white md:p-8"
+        style={{
+          backgroundImage:
+            "radial-gradient(70% 60% at 100% 0%, rgba(37,99,235,0.55), transparent 70%), radial-gradient(60% 50% at 0% 100%, rgba(239,59,45,0.25), transparent 70%)",
+        }}
+      >
+        <Star className="pointer-events-none absolute -right-16 -bottom-16 h-72 w-72 text-white/[0.06]" />
+        <img src="/logo.png" alt="" className="relative mb-2 h-11 w-11" />
+        <h2 className="relative m-0 text-3xl leading-tight font-bold tracking-tight">
+          {t("yourNextJobStartsHere")}
+        </h2>
+        <p className="relative m-0 text-white/90">
+          {t(
+            "openingsFromVerifiedEmployersAcrossIndonesiaForEveryStepOfYourCareer",
+          )}
+        </p>
+        <p className="relative m-0 mt-auto rounded-xl bg-white/10 p-4 text-sm">
+          {t("newHereLoggingInWithYourEmailCreatesYourAccount")}
+        </p>
+      </aside>
+    </main>
   );
 }

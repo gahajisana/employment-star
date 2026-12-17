@@ -1,6 +1,6 @@
 /* Home page styles. This file is unlayered, so it wins over antd's `@layer antd`. */
 .home-page {
-  background: #fff;
+  background: transparent;
   font-family: var(--font-sans);
 }
 

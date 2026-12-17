@@ -91,51 +91,49 @@ function GuestGate() {
   const lang = useLang();
   const { pathname } = useLocation();
   return (
-    <div className="hero-wash wash-full">
-      <main className="fill-screen page-wrap grid content-center px-gutter py-8 text-ink">
-        <section
-          className={`${panel} mx-auto w-full max-w-[460px] overflow-hidden border border-solid border-[#E5E7EB]`}
-        >
-          <CvSketch />
-          <div className="flex flex-col gap-5 p-8">
-            <h1 className="m-0 font-[family-name:var(--font-display)] text-[28px] leading-tight font-bold tracking-[-0.02em]">
-              <Accent text={t("buildACvThatSReadyToSend")} />
-            </h1>
-            <p className="m-0 text-[#475569]">
-              {t(
-                "logInToStartYourCvItSFreeAndYourCvIsSavedToYourAccountSoYouCanEditItAnytime",
-              )}
-            </p>
-            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-              {PERKS.map((key) => (
-                <li key={key} className="flex items-start gap-2.5 text-[15px]">
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 24 24"
-                    className="mt-0.5 h-5 w-5 flex-none"
-                    fill="none"
-                    stroke="#1E3A8A"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M5 12.5l4.5 4.5L19 7.5" />
-                  </svg>
-                  {t(key)}
-                </li>
-              ))}
-            </ul>
-            <Link
-              to={loginLink(lang, pathname)}
-              className={`${primaryLink} mt-2 h-12 justify-center px-5`}
-            >
-              {t("logIn")}
-              <ArrowIcon />
-            </Link>
-          </div>
-        </section>
-      </main>
-    </div>
+    <main className="fill-screen page-wrap grid content-center px-gutter py-8 text-ink">
+      <section
+        className={`${panel} mx-auto w-full max-w-[460px] overflow-hidden border border-solid border-[#E5E7EB]`}
+      >
+        <CvSketch />
+        <div className="flex flex-col gap-5 p-8">
+          <h1 className="m-0 font-[family-name:var(--font-display)] text-[28px] leading-tight font-bold tracking-[-0.02em]">
+            <Accent text={t("buildACvThatSReadyToSend")} />
+          </h1>
+          <p className="m-0 text-[#475569]">
+            {t(
+              "logInToStartYourCvItSFreeAndYourCvIsSavedToYourAccountSoYouCanEditItAnytime",
+            )}
+          </p>
+          <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+            {PERKS.map((key) => (
+              <li key={key} className="flex items-start gap-2.5 text-[15px]">
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="mt-0.5 h-5 w-5 flex-none"
+                  fill="none"
+                  stroke="#1E3A8A"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+                {t(key)}
+              </li>
+            ))}
+          </ul>
+          <Link
+            to={loginLink(lang, pathname)}
+            className={`${primaryLink} mt-2 h-12 justify-center px-5`}
+          >
+            {t("logIn")}
+            <ArrowIcon />
+          </Link>
+        </div>
+      </section>
+    </main>
   );
 }
 

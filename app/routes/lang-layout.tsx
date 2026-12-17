@@ -107,9 +107,9 @@ function Shell({ children }: { children: ReactNode }) {
         },
       }}
     >
-      <div className="site-shell flex min-h-screen flex-col bg-page text-ink">
+      <div className="site-shell flex min-h-screen flex-col text-ink">
         <SiteHeader email={email} unreadMessages={session?.unreadTotal ?? 0} />
-        <div className="flex-1">{children}</div>
+        <div className="site-main flex-1">{children}</div>
         <SiteFooter email={email} />
       </div>
     </ConfigProvider>

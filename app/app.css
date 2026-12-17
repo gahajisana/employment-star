@@ -63,10 +63,6 @@ body {
   :root {
     --screen-height: calc(100svh / 0.9);
   }
-
-  .site-shell {
-    min-height: var(--screen-height);
-  }
 }
 
 @page {
@@ -77,6 +73,7 @@ body {
 @media print {
   header,
   footer,
+  .site-main::before,
   [data-print-hide] {
     display: none !important;
   }
@@ -232,52 +229,32 @@ body {
   font-family: var(--font-display);
 }
 
-/* The one top band every page shares: logo blue and red light fading to white. */
-/* Soft blue/peach wash shared by every page top. */
-.site-shell {
-  --wash:
-    radial-gradient(45% 80% at 10% 0%, #dce8ff 0%, transparent 70%),
-    radial-gradient(40% 70% at 92% 10%, #ffe4df 0%, transparent 70%),
-    linear-gradient(#ffffff, #f7f8fc);
-}
-
-/* Pages without a hero still get the wash up top, so the header blends everywhere. */
-.site-shell:not(:has(.hero-wash)) {
-  background-image: var(--wash);
-  background-repeat: no-repeat;
-  background-size: 100% 18rem;
-}
-
-.hero-wash {
+/* Every page: soft blue and peach light on the whole page, so white cards stand
+   out. It fills the screen below the header, so the footer starts after a scroll. */
+.site-main {
   position: relative;
   isolation: isolate;
-  border-bottom: 1px solid #eef0f5;
-}
-
-/* Reaches up behind the header (its height comes from SiteHeader), so both share one wash. */
-.hero-wash::before {
-  position: absolute;
-  z-index: -1;
-  inset: calc(-1 * var(--header-height, 69px)) 0 0;
-  background: var(--wash);
-  content: "";
-}
-
-/* Fills the screen below the header, so the footer starts after a scroll. */
-.fill-screen {
   min-height: calc(var(--screen-height, 100svh) - var(--header-height, 69px));
 }
 
-/* Home, login and the CV intro: colour on the whole page, not only the top. */
-.wash-full {
-  /* The wash runs down the whole page, so white cards stand out. Fixed glow
-     heights keep it even on long phone pages. */
-  --wash:
+/* Reaches up behind the header (its height comes from SiteHeader). Fixed glow
+   heights keep it even on long phone pages. */
+.site-main::before {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--header-height, 69px)) 0 0;
+  background:
     radial-gradient(45% 420px at 10% 0%, #dce8ff 0%, transparent 100%),
     radial-gradient(40% 420px at 92% 40px, #ffe4df 0%, transparent 100%),
     radial-gradient(55% 620px at 100% 55%, #dce8ff 0%, transparent 100%),
     radial-gradient(50% 520px at 0% 100%, #ffe9e4 0%, transparent 100%),
     linear-gradient(#f8faff, #edf2fc 520px);
+  content: "";
+}
+
+/* Short pages that centre one card on the first screen. */
+.fill-screen {
+  min-height: calc(var(--screen-height, 100svh) - var(--header-height, 69px));
 }
 
 /* At the top the header is see-through; once scrolled it turns white again. */

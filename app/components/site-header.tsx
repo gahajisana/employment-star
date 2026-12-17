@@ -58,7 +58,7 @@ export function Logo({ inverted = false }: { inverted?: boolean }) {
   );
 }
 
-/** Lets the page's hero wash run up behind the header (see .hero-wash in app.css). */
+/** Lets the page background run up behind the header (see .site-main in app.css). */
 function measureHeader(header: HTMLElement | null) {
   if (!header || typeof ResizeObserver === "undefined") return;
   const observer = new ResizeObserver(() =>

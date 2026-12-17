@@ -73,7 +73,7 @@ export default function ClassChapter() {
 
   return (
     <main>
-      <div className="hero-wash">
+      <div>
         <div className="page-wrap px-gutter pt-6 pb-8">
           <Link
             to={`/${lang}/classes`}
