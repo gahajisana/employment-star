@@ -211,12 +211,12 @@ export async function browseCatalog(
 /** Every open job, with the extra fields matching needs. */
 /** Stored skills, or the dictionary skills read from the requirements while the seed leaves them empty. */
 const jobSkills = (stored: string[], requirements: string) =>
-  stored.length ? stored : extractSkills(requirements);
+  stored.length ? stored.map((s) => [s]) : extractSkills(requirements);
 
 export async function listOpenJobs(
   db: AppDb,
 ): Promise<
-  { job: JobSummary; experienceMinYears: number | null; skills: string[] }[]
+  { job: JobSummary; experienceMinYears: number | null; skills: string[][] }[]
 > {
   const rows = await db
     .select({
@@ -250,7 +250,7 @@ export async function getJobDetail(
 export async function getJobDetailWithSkills(
   db: AppDb,
   id: string,
-): Promise<{ detail: JobDetail; skills: string[] } | null> {
+): Promise<{ detail: JobDetail; skills: string[][] } | null> {
   if (!id || id.length > 100) return null;
   const [row] = await db
     .select({

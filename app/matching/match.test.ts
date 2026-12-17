@@ -6,6 +6,8 @@ import {
   matchJob,
   rocWeights,
   toMatchProfile,
+  type Criterion,
+  type Match,
   type MatchJob,
   type MatchProfile,
 } from "./match";
@@ -26,9 +28,12 @@ const job = (o: Partial<MatchJob> = {}): MatchJob => ({
   workType: "onSite",
   educationLevels: ["bachelorSDegree"],
   experienceMinYears: 2,
-  skills: ["Microsoft Excel", "Komunikasi"],
+  skills: [["Microsoft Excel"], ["Komunikasi"]],
   ...o,
 });
+
+const check = (m: Match, criterion: Criterion) =>
+  m.checks.find((c) => c.criterion === criterion)!;
 
 describe("rocWeights", () => {
   it("follows the ROC formula and sums to 1", () => {
@@ -45,7 +50,21 @@ describe("matchJob", () => {
     expect(matchJob(profile(), job())).toEqual({
       score: 100,
       reasons: ["matchesYourSkills", "matchesYourDesiredRole"],
-      gap: null,
+      checks: [
+        { criterion: "skills", met: true, key: "matchesYourSkills" },
+        { criterion: "role", met: true, key: "matchesYourDesiredRole" },
+        {
+          criterion: "experience",
+          met: true,
+          key: "yourExperienceMeetsTheRequirement",
+        },
+        {
+          criterion: "education",
+          met: true,
+          key: "yourEducationMeetsTheRequirement",
+        },
+        { criterion: "city", met: true, key: "matchesYourPreferredCity" },
+      ],
     });
   });
 
@@ -53,15 +72,16 @@ describe("matchJob", () => {
     expect(
       matchJob(
         profile({ skills: ["excel"] }),
-        job({ skills: ["Microsoft Excel"] }),
+        job({ skills: [["Microsoft Excel"]] }),
       ).score,
     ).toBe(100);
     const none = matchJob(
       profile({ skills: ["c"] }),
-      job({ skills: ["C++", "Communication"] }),
+      job({ skills: [["C++"], ["Communication"]] }),
     );
     expect(none.score).toBe(63); // GAP −4 → 1
-    expect(none.gap).toEqual({
+    expect(check(none, "skills")).toMatchObject({
+      met: false,
       key: "youHaveCoveredOfTotalRequiredSkills",
       vars: { covered: 0, total: 2 },
     });
@@ -71,7 +91,8 @@ describe("matchJob", () => {
     const m = matchJob(profile({ skills: ["microsoft excel"] }), job());
     expect(m.score).toBe(82); // 1 of 2 → actual 3, GAP −2 → 3
     expect(m.reasons).not.toContain("matchesYourSkills");
-    expect(m.gap).toEqual({
+    expect(check(m, "skills")).toMatchObject({
+      met: false,
       key: "youHaveCoveredOfTotalRequiredSkills",
       vars: { covered: 1, total: 2 },
     });
@@ -80,10 +101,11 @@ describe("matchJob", () => {
   it("skills below half", () => {
     const m = matchJob(
       profile({ skills: ["microsoft excel"] }),
-      job({ skills: ["Microsoft Excel", "Komunikasi", "SQL"] }),
+      job({ skills: [["Microsoft Excel"], ["Komunikasi"], ["SQL"]] }),
     );
     expect(m.reasons).not.toContain("matchesYourSkills");
-    expect(m.gap).toEqual({
+    expect(check(m, "skills")).toMatchObject({
+      met: false,
       key: "youHaveCoveredOfTotalRequiredSkills",
       vars: { covered: 1, total: 3 },
     });
@@ -92,10 +114,13 @@ describe("matchJob", () => {
   it("empty job skills rate lowest, without a gap", () => {
     const m = matchJob(profile(), job({ skills: [] }));
     expect(m.score).toBe(63);
-    expect(m.gap).toBeNull();
+    expect(check(m, "skills")).toMatchObject({
+      met: null,
+      key: "noSpecificSkillsListed",
+    });
     expect(
       matchJob(profile(), job({ skills: [], city: "Jakarta" })).score,
-    ).toBe(51);
+    ).toBe(60);
   });
 
   it("role", () => {
@@ -132,8 +157,9 @@ describe("matchJob", () => {
     expect(remote.score).toBe(100);
     expect(remote.reasons).not.toContain("matchesYourPreferredCity");
     const far = matchJob(profile(), job({ city: "Jakarta" }));
-    expect(far.score).toBe(87);
-    expect(far.gap).toEqual({
+    expect(far.score).toBe(97);
+    expect(check(far, "city")).toMatchObject({
+      met: false,
       key: "locatedInCity",
       vars: { city: "Jakarta" },
     });
@@ -142,7 +168,8 @@ describe("matchJob", () => {
   it("education", () => {
     const low = matchJob(profile({ degreeRank: 2 }), job());
     expect(low.score).toBe(98); // GAP −1 → 4
-    expect(low.gap).toEqual({
+    expect(check(low, "education")).toMatchObject({
+      met: false,
       key: "requiresLevelOrHigher",
       vars: { level: "bachelorSDegree" },
     });
@@ -150,8 +177,8 @@ describe("matchJob", () => {
       matchJob(
         profile({ degreeRank: 2 }),
         job({ educationLevels: ["diploma", "bachelorSDegree"] }),
-      ).gap,
-    ).toBeNull();
+      ).checks.every((c) => c.met),
+    ).toBe(true);
     expect(matchJob(profile({ degreeRank: null }), job()).score).toBe(95); // GAP −3 → 2
     const none = matchJob(profile(), job({ educationLevels: [] }));
     expect(none.score).toBe(100);
@@ -160,8 +187,9 @@ describe("matchJob", () => {
 
   it("experience", () => {
     const m = matchJob(profile({ workMonths: 12 }), job());
-    expect(m.score).toBe(99); // GAP −1 → 4
-    expect(m.gap).toEqual({
+    expect(m.score).toBe(97); // GAP −1 → 4
+    expect(check(m, "experience")).toMatchObject({
+      met: false,
       key: "requiresAtLeastYearsYearsOfExperience",
       vars: { years: 2 },
     });
@@ -182,22 +210,28 @@ describe("matchJob", () => {
       experienceMinYears: null,
       workType: "remote",
     });
-    expect(matchJob(profile(), open)).toEqual({
+    const m = matchJob(profile(), open);
+    expect(m).toMatchObject({
       score: 63,
       reasons: ["matchesYourDesiredRole"],
-      gap: null,
     });
-    expect(matchJob(profile({ role: "Koki" }), open)).toEqual({
+    expect(m.checks.map((c) => c.key)).toEqual([
+      "noSpecificSkillsListed",
+      "matchesYourDesiredRole",
+      "noWorkExperienceNeeded",
+      "noEducationRequirement",
+      "remoteFromAnyCity",
+    ]);
+    expect(matchJob(profile({ role: "Koki" }), open)).toMatchObject({
       score: 43,
       reasons: [],
-      gap: null,
     });
   });
 
   it("over-qualified scores like an exact match", () => {
     const m = matchJob(profile({ degreeRank: 5, workMonths: 120 }), job());
     expect(m.score).toBe(100);
-    expect(m.gap).toBeNull();
+    expect(m.checks.every((c) => c.met)).toBe(true);
   });
 
   it("takes other weights", () => {
@@ -211,8 +245,37 @@ describe("matchJob", () => {
     expect(matchJob(profile(), job({ city: "Jakarta" }), flat).score).toBe(84);
   });
 
-  it("role never a gap", () => {
-    expect(matchJob(profile({ role: "Koki" }), job()).gap).toBeNull();
+  it("says when the role differs", () => {
+    expect(
+      check(matchJob(profile({ role: "Koki" }), job()), "role"),
+    ).toMatchObject({ met: false, key: "differentFromYourDesiredRole" });
+  });
+
+  it("one skill of an either-or requirement is enough", () => {
+    const skills = [["React"], ["JavaScript", "TypeScript"], ["CSS"]];
+    const m = matchJob(
+      profile({ skills: ["react", "javascript", "css"] }),
+      job({ skills }),
+    );
+    expect(check(m, "skills").met).toBe(true);
+  });
+
+  it("a close but different skill does not count", () => {
+    const m = matchJob(
+      profile({ skills: ["react"] }),
+      job({ skills: [["React Native"]] }),
+    );
+    expect(check(m, "skills").met).toBe(false);
+  });
+
+  it("7 of 8 skills is not a full match", () => {
+    const names = ["SQL", "Excel", "Python", "Java", "Go", "CSS", "AWS", "GIS"];
+    const m = matchJob(
+      profile({ skills: names.slice(1).map((n) => n.toLowerCase()) }),
+      job({ skills: names.map((n) => [n]) }),
+    );
+    expect(check(m, "skills")).toMatchObject({ met: false });
+    expect(m.score).toBeLessThan(100);
   });
 });
 

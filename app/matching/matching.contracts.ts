@@ -6,7 +6,12 @@ import { API_ERROR_CODES } from "../lib/http/api-result";
 const match = type({
   score: "0 <= number.integer <= 100",
   reasons: "string[]",
-  gap: type({ key: "string", vars: "object" }).or("null"),
+  checks: type({
+    criterion: "string",
+    met: "boolean | null",
+    key: "string",
+    "vars?": "object",
+  }).array(),
 });
 
 export const matchingContracts = {

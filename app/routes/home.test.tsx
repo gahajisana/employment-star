@@ -773,7 +773,7 @@ describe("Home recommended jobs from smart matching", () => {
           match: {
             score: 85,
             reasons: ["matchesYourDesiredRole", "matchesYourPreferredCity"],
-            gap: null,
+            checks: [],
           },
         },
       ],
@@ -795,7 +795,7 @@ describe("Home recommended jobs from smart matching", () => {
       cvReady: true,
       items: [1, 2, 3, 4, 5].map((n) => ({
         job: { ...job, id: `JOB-00${n}` },
-        match: { score: 85, reasons: [], gap: null },
+        match: { score: 85, reasons: [], checks: [] },
       })),
     });
     expect(await screen.findByText("5 jobs picked for you")).toBeVisible();
