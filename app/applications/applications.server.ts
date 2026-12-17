@@ -1,7 +1,7 @@
 // Application service layer (F20-F23). Pages and API routes are thin
 // wrappers over these functions; all application-status writes go through
 // updateApplicationStatus so messages stay in sync.
-import { and, desc, eq, exists, isNull, lt, or } from "drizzle-orm";
+import { and, count, desc, eq, exists, isNull, lt, or } from "drizzle-orm";
 
 import type { AppDb } from "../db/index.server";
 import {
@@ -108,6 +108,7 @@ export type ApplicationSummary = {
     titleEn: string | null;
     city: string;
     company: string;
+    logoKey: string | null;
   };
 };
 
@@ -122,6 +123,7 @@ const applicationFields = {
     titleEn: jobs.titleEn,
     city: jobs.city,
     company: companies.name,
+    logoKey: companies.logoKey,
   },
 };
 
@@ -198,6 +200,19 @@ export async function listApplications(
         ? `${last.updatedAt.getTime()}_${last.id}`
         : null,
   };
+}
+
+/** How many applications the user has in each status, for the Home summary. */
+export async function countApplications(
+  db: AppDb,
+  userId: string,
+): Promise<Partial<Record<ApplicationStatus, number>>> {
+  const rows = await db
+    .select({ status: applications.status, total: count() })
+    .from(applications)
+    .where(eq(applications.userId, userId))
+    .groupBy(applications.status);
+  return Object.fromEntries(rows.map(({ status, total }) => [status, total]));
 }
 
 /**

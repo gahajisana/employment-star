@@ -58,49 +58,80 @@ const PERKS = [
   "applyToJobsWithYourSavedCv",
 ] as const;
 
+/** Top of a CV page, drawn small; decoration only. */
+function CvSketch() {
+  const line = "h-1.5 rounded-full bg-[#E2E8F0]";
+  return (
+    <div
+      aria-hidden
+      className="flex h-44 items-end justify-center overflow-hidden bg-[linear-gradient(120deg,#E3ECFF,#F4F7FD_55%,#FFEDE8)]"
+    >
+      <div className="flex h-36 w-56 flex-col gap-4 rounded-t-xl bg-white p-5 shadow-[0_10px_30px_-12px_rgba(15,23,42,0.35)]">
+        <div className="flex items-center gap-3">
+          <span className="size-9 flex-none rounded-full bg-[#DCE8FF]" />
+          <span className="flex flex-1 flex-col gap-2">
+            <span className="h-2 w-24 rounded-full bg-navy" />
+            <span className={`${line} w-16`} />
+          </span>
+        </div>
+        {["w-14", "w-20"].map((width) => (
+          <div key={width} className="flex flex-col gap-2">
+            <span className={`h-1.5 rounded-full bg-brand ${width}`} />
+            <span className={line} />
+            <span className={`${line} w-4/5`} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function GuestGate() {
   const t = useT();
   const lang = useLang();
   const { pathname } = useLocation();
   return (
-    <main className="page-wrap px-gutter py-12 text-ink">
+    <main className="fill-screen page-wrap grid content-center px-gutter py-8 text-ink">
       <section
-        className={`${panel} mx-auto flex max-w-[560px] flex-col items-start gap-5 border border-solid border-[#E5E7EB] p-8 sm:p-10`}
+        className={`${panel} mx-auto w-full max-w-[460px] overflow-hidden border border-solid border-[#E5E7EB]`}
       >
-        <h1 className="m-0 font-[family-name:var(--font-display)] text-[28px] leading-tight font-bold tracking-[-0.02em]">
-          <Accent text={t("buildACvThatSReadyToSend")} />
-        </h1>
-        <p className="m-0 text-[#475569]">
-          {t(
-            "logInToStartYourCvItSFreeAndYourCvIsSavedToYourAccountSoYouCanEditItAnytime",
-          )}
-        </p>
-        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-          {PERKS.map((key) => (
-            <li key={key} className="flex items-start gap-2.5 text-[15px]">
-              <svg
-                aria-hidden
-                viewBox="0 0 24 24"
-                className="mt-0.5 h-5 w-5 flex-none"
-                fill="none"
-                stroke="#1E3A8A"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M5 12.5l4.5 4.5L19 7.5" />
-              </svg>
-              {t(key)}
-            </li>
-          ))}
-        </ul>
-        <Link
-          to={loginLink(lang, pathname)}
-          className={`${primaryLink} h-11 px-5`}
-        >
-          {t("logIn")}
-          <ArrowIcon />
-        </Link>
+        <CvSketch />
+        <div className="flex flex-col gap-5 p-8">
+          <h1 className="m-0 font-[family-name:var(--font-display)] text-[28px] leading-tight font-bold tracking-[-0.02em]">
+            <Accent text={t("buildACvThatSReadyToSend")} />
+          </h1>
+          <p className="m-0 text-[#475569]">
+            {t(
+              "logInToStartYourCvItSFreeAndYourCvIsSavedToYourAccountSoYouCanEditItAnytime",
+            )}
+          </p>
+          <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+            {PERKS.map((key) => (
+              <li key={key} className="flex items-start gap-2.5 text-[15px]">
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="mt-0.5 h-5 w-5 flex-none"
+                  fill="none"
+                  stroke="#1E3A8A"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+                {t(key)}
+              </li>
+            ))}
+          </ul>
+          <Link
+            to={loginLink(lang, pathname)}
+            className={`${primaryLink} mt-2 h-12 justify-center px-5`}
+          >
+            {t("logIn")}
+            <ArrowIcon />
+          </Link>
+        </div>
       </section>
     </main>
   );

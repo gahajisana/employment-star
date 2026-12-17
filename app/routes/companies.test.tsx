@@ -9,7 +9,10 @@ import userEvent from "@testing-library/user-event";
 import { createRoutesStub, Outlet, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_COMPANY_FILTERS } from "../companies/browse";
+import {
+  DEFAULT_COMPANY_FILTERS,
+  readCompanyFilters,
+} from "../companies/browse";
 import {
   browseCompanies,
   getCompanyProfile,
@@ -277,6 +280,40 @@ describe("company directory", () => {
     await user.click(screen.getByRole("button", { name: "Semua industri" }));
     await waitFor(() => expect(location()).toBe("/id/companies?q=Studio"));
     expect(screen.getByRole("status")).toHaveTextContent("12 perusahaan");
+  });
+
+  it("finds every company whose industry label names the chosen industry", async () => {
+    const db = createDb(state.db);
+    const add = (id: string, industry: string) => ({
+      ...provenance,
+      id,
+      name: `Fin ${id}`,
+      industry,
+      city: "Bandung",
+      province: "Jawa Barat",
+    });
+    await db
+      .insert(companies)
+      .values([
+        add("CMP-F1", "FinTech / Financial Services"),
+        add("CMP-F2", "FinTech / Digital Banking"),
+        add("CMP-F3", "IT Services / FinTech Solutions"),
+      ]);
+    // Links shared before industries were grouped keep working.
+    for (const industry of ["FinTech", "FinTech / Digital Banking"]) {
+      const result = await browseCompanies(
+        db,
+        readCompanyFilters(new URLSearchParams({ industry })),
+      );
+      expect(result.items.map(({ id }) => id)).toEqual([
+        "CMP-F1",
+        "CMP-F2",
+        "CMP-F3",
+      ]);
+      expect(result.industries.filter((name) => /fintech/i.test(name))).toEqual(
+        ["FinTech"],
+      );
+    }
   });
 
   it("shows a localized empty state when there are no companies", async () => {

@@ -57,5 +57,6 @@ export default [
     ...["employer"].map((path) =>
       route(path, "routes/coming-soon.tsx", { id: `coming-soon-${path}` }),
     ),
+    route("*", "routes/not-found.tsx"),
   ]),
 ] satisfies RouteConfig;

@@ -1,6 +1,14 @@
 import { env } from "cloudflare:workers";
 import { CheckCircleFilled } from "@ant-design/icons";
-import { data, Form, Link, useActionData, useLoaderData } from "react-router";
+import { useState } from "react";
+import {
+  data,
+  Form,
+  Link,
+  useActionData,
+  useLoaderData,
+  useNavigation,
+} from "react-router";
 
 import {
   applyForJob,
@@ -114,6 +122,8 @@ export default function JobApply() {
   const actionData = useActionData<typeof action>();
   const t = useT();
   const locale = LOCALES[useLang()];
+  const sending = useNavigation().formMethod === "POST";
+  const [note, setNote] = useState("");
   const fmt = (d: string | Date) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
       new Date(d),
@@ -196,11 +206,13 @@ export default function JobApply() {
               <textarea
                 name="messageToEmployer"
                 maxLength={MESSAGE_TO_EMPLOYER_MAX}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
                 rows={5}
                 className="rounded-[10px] border border-solid border-[#E5E7EB] p-3 text-sm font-normal"
               />
               <span className="text-xs font-normal text-[#64748B]">
-                0/{MESSAGE_TO_EMPLOYER_MAX}
+                {note.length}/{MESSAGE_TO_EMPLOYER_MAX}
               </span>
             </label>
             {actionData && !actionData.ok && (
@@ -215,7 +227,7 @@ export default function JobApply() {
               type="submit"
               name="intent"
               value="apply"
-              disabled={!submittable}
+              disabled={!submittable || sending}
               className={`h-11 rounded-[10px] border-0 px-6 text-sm font-medium ${
                 submittable
                   ? "cursor-pointer bg-brand text-white hover:opacity-90"

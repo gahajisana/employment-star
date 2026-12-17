@@ -120,8 +120,8 @@ export default function Login() {
   };
 
   return (
-    <main className="mx-auto grid max-w-[1000px] gap-6 px-5 py-10 md:grid-cols-[3fr_2fr]">
-      <section className="rounded-xl bg-white p-6 md:p-8">
+    <main className="mx-auto grid fill-screen max-w-[1000px] content-center gap-6 px-5 py-10 md:grid-cols-[3fr_2fr]">
+      <section className="rounded-2xl bg-white p-6 md:p-8">
         <Typography.Title
           id="login-title"
           level={1}

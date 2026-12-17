@@ -33,7 +33,7 @@ export default function Classes() {
   const t = useT();
   return (
     <main>
-      <div className="hero-wash plain-headings">
+      <div className="plain-headings">
         <div className="page-wrap px-gutter pt-8 pb-7">
           <h1 className="m-0 text-[clamp(22px,2.4vw,28px)] font-semibold tracking-[-0.02em] capitalize">
             {t("careerClasses")}

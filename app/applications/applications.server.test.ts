@@ -7,6 +7,7 @@ import {
   applyForJob,
   getApplication,
   getApplicationState,
+  countApplications,
   listApplications,
   updateApplicationStatus,
 } from "./applications.server";
@@ -183,6 +184,13 @@ describe("listApplications", () => {
 
     const filtered = await listApplications(db, "A", { status: "pending" });
     expect(filtered.items).toHaveLength(0);
+
+    await updateApplicationStatus(db, page1.items[0].id, "pending");
+    expect(await countApplications(db, "A")).toEqual({
+      delivered: 11,
+      pending: 1,
+    });
+    expect(await countApplications(db, "B")).toEqual({});
   });
 });
 

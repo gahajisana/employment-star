@@ -1,14 +1,6 @@
 /* Home page styles. This file is unlayered, so it wins over antd's `@layer antd`. */
 .home-page {
-  /* The wash runs down the whole page, so white cards stand out. Fixed glow
-     heights keep it even on long phone pages. */
-  --wash:
-    radial-gradient(45% 420px at 10% 0%, #dce8ff 0%, transparent 100%),
-    radial-gradient(40% 420px at 92% 40px, #ffe4df 0%, transparent 100%),
-    radial-gradient(55% 620px at 100% 55%, #dce8ff 0%, transparent 100%),
-    radial-gradient(50% 520px at 0% 100%, #ffe9e4 0%, transparent 100%),
-    linear-gradient(#f8faff, #edf2fc 520px);
-  background: #fff;
+  background: transparent;
   font-family: var(--font-sans);
 }
 
@@ -60,6 +52,13 @@
   max-width: calc(50% - 5px);
 }
 
+/* Two per row on phones, so longer Indonesian labels fit. */
+@media (max-width: 640px) {
+  .home-filter {
+    width: calc(50% - 5px);
+  }
+}
+
 .home-page .home-filter-trigger {
   justify-content: space-between;
   padding-inline: 18px 14px;
@@ -81,12 +80,6 @@
   max-width: calc(100vw - 64px);
 }
 
-.home-salary-input {
-  flex: 1;
-  width: 0;
-  min-width: 0;
-}
-
 .home-filter-chip {
   max-width: 100%;
 }
@@ -99,6 +92,43 @@
 .home-page .home-filter.ant-select,
 .home-page .home-filter .ant-select-selector {
   border-radius: 999px;
+}
+
+/* Guest first screen on desktop: the hero grows with the window height, with a
+   little room below the companies; "Latest jobs" starts after a scroll. */
+@media (min-width: 1024px) {
+  .home-first-screen {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(
+      var(--screen-height, 100svh) - var(--header-height, 69px) - 60px
+    );
+  }
+
+  .home-first-screen .home-hero {
+    display: grid;
+    flex: 1;
+    align-content: center;
+  }
+
+  .home-first-screen .home-hero > div {
+    /* Sits a little above the middle. */
+    padding-block: 2.5svh 7.5svh;
+  }
+
+  /* Normal size on laptops; only tall screens get a bigger title. */
+  .home-first-screen h1 {
+    font-size: max(clamp(36px, 4.6vw, 60px), min(8svh, 84px));
+  }
+
+  .home-first-screen h1 + p {
+    margin-top: 3svh;
+    font-size: clamp(17px, 2.2svh, 21px);
+  }
+
+  .home-first-screen .home-search {
+    margin-top: 1.5svh;
+  }
 }
 
 /* ---------- Company strip: slides slowly, pausable ---------- */

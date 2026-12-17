@@ -1,3 +1,4 @@
+import { mainIndustry } from "../companies/industry";
 import {
   EDUCATION_LEVELS,
   JOB_LANGUAGES,
@@ -147,7 +148,7 @@ export function readFilters(params: URLSearchParams): {
   return {
     filters: {
       keyword: text("q", KEYWORD_MAX),
-      industry: text("industry"),
+      industry: mainIndustry(text("industry")),
       province,
       city: province ? city : "",
       education:

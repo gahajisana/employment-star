@@ -2,15 +2,18 @@ import { env } from "cloudflare:workers";
 import { ConfigProvider } from "antd";
 import enUS from "antd/locale/en_US";
 import idID from "antd/locale/id_ID";
+import type { ReactNode } from "react";
 import {
   data,
+  isRouteErrorResponse,
   Outlet,
-  useLoaderData,
+  useRouteLoaderData,
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
 
 import { inboxLink } from "../applications/inbox-links";
 import { unreadCounts } from "../applications/messages.server";
+import { PageError } from "../components/page-error";
 import { SiteFooter, SiteHeader } from "../components/site-header";
 import { createDb } from "../db/index.server";
 import { isLang, useLang } from "../i18n";
@@ -68,8 +71,29 @@ export function shouldRevalidate({
 }
 
 export default function LangLayout() {
+  return (
+    <Shell>
+      <Outlet />
+    </Shell>
+  );
+}
+
+/** Pages without their own error screen keep the header and the language. */
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  return (
+    <Shell>
+      <PageError
+        notFound={isRouteErrorResponse(error) && error.status === 404}
+      />
+    </Shell>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
   const lang = useLang();
-  const { email, unreadTotal } = useLoaderData<typeof loader>();
+  // Missing when this layout's own loader failed, e.g. an unknown language.
+  const session = useRouteLoaderData<typeof loader>("routes/lang-layout");
+  const email = session?.email ?? null;
   useSiteMotion();
   return (
     <ConfigProvider
@@ -83,11 +107,9 @@ export default function LangLayout() {
         },
       }}
     >
-      <div className="site-shell flex min-h-screen flex-col bg-page text-ink">
-        <SiteHeader email={email} unreadMessages={unreadTotal} />
-        <div className="flex-1">
-          <Outlet />
-        </div>
+      <div className="site-shell flex min-h-screen flex-col text-ink">
+        <SiteHeader email={email} unreadMessages={session?.unreadTotal ?? 0} />
+        <div className="site-main flex-1">{children}</div>
         <SiteFooter email={email} />
       </div>
     </ConfigProvider>

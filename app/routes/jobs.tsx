@@ -124,7 +124,7 @@ export default function Jobs() {
     <ConfigProvider theme={HOME_THEME}>
       <main className="plain-headings">
         <section aria-label={t("jobs")}>
-          <div className="hero-wash">
+          <div>
             <div className="page-wrap flex flex-col gap-5 px-gutter pt-8 pb-9">
               <h1
                 role="status"
@@ -149,7 +149,7 @@ export default function Jobs() {
             </div>
           </div>
 
-          <div className="z-10 border-0 border-b border-solid border-[#E5E7EB] bg-page lg:sticky lg:top-[68px]">
+          <div className="z-10 border-0 border-b border-solid border-[#E5E7EB] lg:sticky lg:bg-[#EEF3FC]/75 lg:backdrop-blur-xl lg:top-[68px]">
             <div className="page-wrap px-gutter py-3.5">
               <JobsFiltersForm
                 filters={filters}
