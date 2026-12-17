@@ -110,6 +110,28 @@ describe("class list", () => {
     ).toBeVisible();
   });
 
+  it("filters classes by category and restores all classes", async () => {
+    renderAt("/en/classes");
+    const allButton = await screen.findByRole("button", { name: "All" });
+
+    for (const category of ["Résumé", "Interview", "Technical", "Workplace"]) {
+      const categoryButton = screen.getByRole("button", { name: category });
+      await userEvent.click(categoryButton);
+      const cards = screen.getAllByRole("link", { name: /chapters/ });
+      expect(cards.length).toBeGreaterThan(0);
+      for (const card of cards)
+        expect(
+          within(card).getByText(category, { selector: ".self-start" }),
+        ).toBeVisible();
+      expect(categoryButton).toHaveAttribute("aria-pressed", "true");
+      expect(allButton).toHaveAttribute("aria-pressed", "false");
+    }
+
+    await userEvent.click(allButton);
+    expect(screen.getAllByRole("link", { name: /chapters/ })).toHaveLength(20);
+    expect(allButton).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("shows progress and Continue to a signed-in user", async () => {
     signIn();
     for (const n of [1, 2, 3])

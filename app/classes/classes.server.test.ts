@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { createDb, type AppDb } from "../db/index.server";
+import { chapterProgress } from "../db/schema";
 import { createTestD1 } from "../test/d1";
 import {
   firstOpenUndone,
+  getContinueCourse,
   getClass,
   listClasses,
   setChapterDone,
@@ -29,6 +31,53 @@ describe("listClasses", () => {
     const list = await listClasses(db, null, "id");
     expect(list).toHaveLength(20);
     expect(list[0]).toMatchObject({ id: CV, chapterCount: 8, done: null });
+  });
+});
+
+describe("getContinueCourse", () => {
+  it("uses the most recently active unfinished course and its next chapter", async () => {
+    await db.insert(chapterProgress).values([
+      {
+        userId: "A",
+        classId: "excel-kantor",
+        chapter: 1,
+        completedAt: new Date(1_000),
+      },
+      {
+        userId: "A",
+        classId: CV,
+        chapter: 1,
+        completedAt: new Date(2_000),
+      },
+    ]);
+
+    expect(await getContinueCourse(db, "A", "en")).toMatchObject({
+      id: CV,
+      chapter: 2,
+      done: 1,
+    });
+
+    await db.insert(chapterProgress).values(
+      Array.from({ length: 7 }, (_, index) => ({
+        userId: "A",
+        classId: CV,
+        chapter: index + 2,
+        completedAt: new Date(3_000 + index),
+      })),
+    );
+    expect(await getContinueCourse(db, "A", "en")).toMatchObject({
+      id: "excel-kantor",
+      chapter: 2,
+      done: 1,
+    });
+  });
+
+  it("starts the first course for a member with no progress", async () => {
+    expect(await getContinueCourse(db, "A", "en")).toMatchObject({
+      id: CV,
+      chapter: 1,
+      done: 0,
+    });
   });
 });
 
