@@ -667,11 +667,12 @@ function ClassGlyph({ course }: { course: ContinueCourse }) {
 function ClassNudge({ course }: { course: ContinueCourse }) {
   const t = useT();
   const lang = useLang();
+  const tone = CATEGORY[course.category];
   const started = course.done > 0;
   return (
     <Link
       to={`/${lang}/classes/${course.id}/${course.chapter}`}
-      className="group flex items-center gap-4 rounded-2xl border border-solid border-[#CFDAEF] bg-linear-to-r from-[#EEF3FF] to-[#DCE7FF] p-4 text-ink no-underline"
+      className={`group flex items-center gap-4 rounded-2xl p-5 text-ink no-underline ${tone.tile}`}
     >
       <span
         aria-hidden
@@ -680,7 +681,7 @@ function ClassNudge({ course }: { course: ContinueCourse }) {
         <ClassGlyph course={course} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-xs font-semibold text-[#1E3A8A]">
+        <span className="text-xs font-semibold" style={{ color: tone.icon }}>
           {t("careerClasses")}
         </span>
         <span className="text-[15px] font-semibold group-hover:text-brand">
@@ -688,7 +689,7 @@ function ClassNudge({ course }: { course: ContinueCourse }) {
         </span>
         {started ? (
           <span className="mt-1 flex flex-col gap-1.5 text-xs text-[#64748B]">
-            <span className="truncate">
+            <span>
               {t("chapterNOfTotal", {
                 n: course.chapter,
                 total: course.chapterCount,
