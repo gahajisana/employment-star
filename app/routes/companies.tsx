@@ -27,7 +27,12 @@ import { browseCompanies } from "../companies/catalog.server";
 import styles from "../companies/companies.module.css";
 import { CompaniesLoadError } from "../companies/company-ui";
 import { formatCompanySize, formatListingCount } from "../companies/format";
-import { CountHeading, ListingGrid, Pagination } from "../components/listing";
+import {
+  CountHeading,
+  ListingGrid,
+  Pagination,
+  ShowingRange,
+} from "../components/listing";
 import { createDb } from "../db/index.server";
 import { HOME_THEME } from "../home/theme";
 import {
@@ -310,6 +315,11 @@ export default function Companies() {
                   page={page}
                   pageCount={Math.ceil(total / COMPANIES_PAGE_SIZE)}
                   onPage={(page) => commit({ ...filters, page }, false)}
+                />
+                <ShowingRange
+                  page={page}
+                  pageSize={COMPANIES_PAGE_SIZE}
+                  total={total}
                 />
               </>
             ) : (

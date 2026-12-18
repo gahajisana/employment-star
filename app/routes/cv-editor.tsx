@@ -161,6 +161,10 @@ function Editor({
   const { section } = useParams();
   const base = `/${lang}/cv-editor`;
   const ok = percent >= APPLY_THRESHOLD;
+  const fillProgress = Math.max(0, Math.min(percent / APPLY_THRESHOLD, 1));
+  const fillBackground = ok
+    ? "#15803D"
+    : `linear-gradient(90deg, #DC2626 0%, hsl(${55 * fillProgress} 90% ${40 + 10 * fillProgress}%) 100%)`;
   const next =
     missing.find((p): p is SectionId => p !== "jobIntention") ?? SECTION_IDS[0];
 
@@ -215,8 +219,8 @@ function Editor({
               className="relative h-1.5 bg-[#EEF1F6]"
             >
               <div
-                className="absolute inset-y-0 left-0 bg-[#1E3A8A]"
-                style={{ width: `${percent}%` }}
+                className="absolute inset-y-0 left-0"
+                style={{ width: `${percent}%`, background: fillBackground }}
               />
               <div
                 aria-hidden

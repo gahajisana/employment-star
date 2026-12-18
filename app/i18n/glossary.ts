@@ -799,6 +799,7 @@ export const en = {
   noEducationRequirement: "No education requirement",
   noWorkExperienceNeeded: "No work experience needed",
   noSpecificSkillsListed: "No specific skills listed",
+  showingStartEndOfTotal: "Showing {start}–{end} of {total}",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1609,4 +1610,5 @@ export const id: Record<MessageKey, string> = {
   noEducationRequirement: "Tidak ada syarat pendidikan",
   noWorkExperienceNeeded: "Tidak perlu pengalaman kerja",
   noSpecificSkillsListed: "Tidak ada keahlian khusus yang disebutkan",
+  showingStartEndOfTotal: "Menampilkan {start}–{end} dari {total}",
 };

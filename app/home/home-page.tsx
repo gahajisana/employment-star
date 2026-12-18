@@ -343,11 +343,17 @@ export function HomePage({
                     <div className="home-search">
                       <KeywordSearch
                         keyword=""
-                        onSearch={(keyword) => {
-                          if (keyword)
-                            void navigate(
-                              `/${lang}/jobs?${new URLSearchParams({ q: keyword })}`,
-                            );
+                        withLocation
+                        onSearch={(keyword, location) => {
+                          if (!keyword && !location?.province) return;
+                          const params = new URLSearchParams();
+                          if (keyword) params.set("q", keyword);
+                          if (location?.province) {
+                            params.set("province", location.province);
+                            if (location.city)
+                              params.set("city", location.city);
+                          }
+                          void navigate(`/${lang}/jobs?${params}`);
                         }}
                       />
                     </div>

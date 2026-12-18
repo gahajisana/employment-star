@@ -9,7 +9,12 @@ import {
   useSearchParams,
 } from "react-router";
 
-import { CountHeading, ListingGrid, Pagination } from "../components/listing";
+import {
+  CountHeading,
+  ListingGrid,
+  Pagination,
+  ShowingRange,
+} from "../components/listing";
 import { createDb } from "../db/index.server";
 import { HOME_THEME } from "../home/theme";
 import { DEFAULT_LANG, isLang, translate, useLang, useT } from "../i18n";
@@ -181,6 +186,7 @@ export default function Jobs() {
                   pageCount={Math.ceil(total / size)}
                   onPage={(page) => commit({ ...filters, page })}
                 />
+                <ShowingRange page={page} pageSize={size} total={total} />
               </>
             ) : (
               <div className="mx-auto flex max-w-xl flex-col items-center gap-3 rounded-2xl border border-solid border-[#E5E7EB] bg-white px-8 py-12 text-center">
