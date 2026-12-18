@@ -3,10 +3,17 @@ import type { EducationLevel, WorkType } from "../jobs/types";
 import type { JobIntention } from "../profile/job-intention";
 import { currentYearMonth } from "../resume/sections";
 import type { ResumeContent, YearMonth } from "../resume/types";
-import { canonicalSkill, containsWords, norm, words } from "./skills";
+import {
+  canonicalSkill,
+  containsWords,
+  GENERAL_SKILLS,
+  isKnownSkill,
+  norm,
+  words,
+} from "./skills";
 
 export type MatchProfile = {
-  skills: string[]; // normalised CV skill names
+  skills: string[]; // normalised CV skills, languages and valid certificates
   role: string; // jobIntention.expectedRole
   city: string; // jobIntention.city
   degreeRank: number | null; // highest finished degree, 1–5
@@ -20,7 +27,7 @@ export type MatchJob = {
   workType: WorkType;
   educationLevels: EducationLevel[];
   experienceMinYears: number | null;
-  skills: string[];
+  skills: string[][]; // one entry per requirement; any skill inside it is enough
 };
 
 export type MatchReason =
@@ -30,30 +37,46 @@ export type MatchReason =
   | "yourEducationMeetsTheRequirement"
   | "yourExperienceMeetsTheRequirement";
 
+/** Nothing to meet: the job does not ask for it. */
+export type MatchOpen =
+  "remoteFromAnyCity" | "noEducationRequirement" | "noWorkExperienceNeeded";
+
 export type MatchGap =
   | {
       key: "youHaveCoveredOfTotalRequiredSkills";
       vars: { covered: number; total: number };
     }
+  | { key: "differentFromYourDesiredRole"; vars?: undefined }
   | { key: "locatedInCity"; vars: { city: string } }
   | { key: "requiresLevelOrHigher"; vars: { level: EducationLevel } }
   | { key: "requiresAtLeastYearsYearsOfExperience"; vars: { years: number } };
 
+/** One line of the match box. `met` is null when the job gives nothing to compare. */
+export type MatchCheck = { criterion: Criterion } & (
+  | { met: true; key: MatchReason | MatchOpen }
+  | ({ met: false } & MatchGap)
+  | { met: null; key: "noSpecificSkillsListed" }
+);
+
 export type Match = {
   score: number;
-  reasons: MatchReason[];
-  gap: MatchGap | null;
+  reasons: MatchReason[]; // the two strongest, for the job cards
+  checks: MatchCheck[]; // all five criteria, in priority order
 };
 
 export const MATCH_THRESHOLD = 50;
 
-/** Criteria in priority order; ROC weights follow this order, and it breaks ties between reasons. */
+/**
+ * Criteria in priority order; ROC weights follow this order, and it breaks ties between reasons.
+ * Role is first: it is the job the user says they want.
+ * Education is low on purpose: nearly every job asks for a bachelor's degree, so it separates little.
+ */
 export const CRITERIA = [
-  "skills",
   "role",
-  "city",
-  "education",
+  "skills",
   "experience",
+  "education",
+  "city",
 ] as const;
 export type Criterion = (typeof CRITERIA)[number];
 export type Weights = Record<Criterion, number>;
@@ -87,20 +110,49 @@ export const RANK: Record<EducationLevel, number> = {
   doctorate: 5,
 };
 
+/** "Advanced Excel" covers "Excel". "React" does not cover "React Native": both are known skills. */
 export const skillCovered = (cv: string[], wanted: string) => {
-  const w = words(wanted);
+  const w = words(canonicalSkill(wanted));
   return cv.some((s) => {
-    const c = words(s);
-    return containsWords(w, c) || containsWords(c, w);
+    const c = words(canonicalSkill(s));
+    return (
+      containsWords(c, w) ||
+      (containsWords(w, c) && !(isKnownSkill(s) && isKnownSkill(wanted)))
+    );
   });
 };
 
+/** Words of a job title, with the common spellings of the same role made equal. */
+const roleWords = (title: string) =>
+  words(
+    norm(title)
+      // alone, these mean software; other engineers do not call themselves that
+      .replace(/^(developer|programmer)$/, "software engineer")
+      .replace(/\b(front|back)[\s-]end\b/g, "$1end")
+      .replace(/\bfullstack\b/g, "full stack")
+      .replace(/\bcyber[\s-]security\b/g, "cybersecurity")
+      .replace(/\b(developer|programmer)\b/g, "engineer"),
+  ).filter((w) => w !== "it"); // "IT Support" and "Support Teknis" are the same role
+
 const roleMatches = (role: string, titles: (string | null)[]) => {
-  const want = words(role).filter((w) => w.length >= 3);
+  const want = roleWords(role);
   if (!want.length) return false;
-  const have = new Set(titles.flatMap((t) => (t ? words(t) : [])));
+  const have = new Set(titles.flatMap((t) => (t ? roleWords(t) : [])));
   return want.every((w) => have.has(w));
 };
+
+/**
+ * Worth recommending: the role fits, or the CV has a skill specific to the job.
+ * "Fluent in English" alone says nothing about whether the job suits the user.
+ */
+export function isRelevant(profile: MatchProfile, job: MatchJob) {
+  return (
+    roleMatches(profile.role, [job.title, job.titleEn]) ||
+    job.skills
+      .flat()
+      .some((s) => !GENERAL_SKILLS.has(s) && skillCovered(profile.skills, s))
+  );
+}
 
 const toMonths = (ym: YearMonth) => {
   const [y, m] = ym.split("-").map(Number);
@@ -131,10 +183,17 @@ export function toMatchProfile(
   intention: JobIntention | null,
   today: YearMonth = currentYearMonth(),
 ): MatchProfile | null {
-  const skills = content.professionalSkills.entries.map((s) =>
-    canonicalSkill(s.name),
-  );
-  if (!intention || !skills.length) return null;
+  if (!intention || !content.professionalSkills.entries.length) return null;
+  // Jobs ask for languages and licences in the same text as skills.
+  const skills = [
+    ...content.professionalSkills.entries.map((s) => s.name),
+    ...content.languageProficiency.entries
+      .filter((l) => l.level !== "basic")
+      .map((l) => l.language),
+    ...content.certificates.entries
+      .filter((c) => !c.expiryDate || c.expiryDate >= today)
+      .map((c) => c.name),
+  ].map(canonicalSkill);
   const ranks = content.education.entries
     .filter((e) => e.end !== null)
     .map((e) => RANK[e.degree]);
@@ -153,6 +212,7 @@ type Factor = {
   actual: number;
   target: number;
   reason: MatchReason;
+  open: MatchOpen | null; // shown when the job does not ask for it
   gap: MatchGap | null;
 };
 
@@ -162,8 +222,8 @@ export function matchJob(
   job: MatchJob,
   weights: Weights = ROC_WEIGHTS,
 ): Match {
-  const covered = job.skills.filter((s) =>
-    skillCovered(profile.skills, s),
+  const covered = job.skills.filter((anyOf) =>
+    anyOf.some((s) => skillCovered(profile.skills, s)),
   ).length;
   const share = job.skills.length ? covered / job.skills.length : 0;
   const minLevel = job.educationLevels.reduce<EducationLevel | null>(
@@ -181,9 +241,11 @@ export function matchJob(
     {
       name: "skills",
       asked: true, // no skill data rates lowest, so such jobs never outrank real matches
-      actual: Math.round(1 + 4 * share),
+      // 5 only when nothing is missing: 7 of 8 skills is not a full match
+      actual: share === 1 ? 5 : Math.min(4, Math.round(1 + 4 * share)),
       target: 5,
       reason: "matchesYourSkills",
+      open: null,
       gap: job.skills.length
         ? {
             key: "youHaveCoveredOfTotalRequiredSkills",
@@ -197,7 +259,8 @@ export function matchJob(
       actual: roleMet ? 5 : 1,
       target: 5,
       reason: "matchesYourDesiredRole",
-      gap: null, // "different role" is nothing the user can improve
+      open: null,
+      gap: { key: "differentFromYourDesiredRole" },
     },
     {
       name: "city",
@@ -205,6 +268,7 @@ export function matchJob(
       actual: cityMet ? 5 : 1,
       target: 5,
       reason: "matchesYourPreferredCity",
+      open: "remoteFromAnyCity",
       gap: { key: "locatedInCity", vars: { city: job.city } },
     },
     {
@@ -213,6 +277,7 @@ export function matchJob(
       actual: profile.degreeRank ?? 0,
       target: minLevel ? RANK[minLevel] : 0,
       reason: "yourEducationMeetsTheRequirement",
+      open: "noEducationRequirement",
       gap: minLevel && {
         key: "requiresLevelOrHigher",
         vars: { level: minLevel },
@@ -224,6 +289,7 @@ export function matchJob(
       actual: Math.floor(profile.workMonths / 12),
       target: minYears,
       reason: "yourExperienceMeetsTheRequirement",
+      open: "noWorkExperienceNeeded",
       gap: {
         key: "requiresAtLeastYearsYearsOfExperience",
         vars: { years: minYears },
@@ -246,6 +312,12 @@ export function matchJob(
       .sort((a, b) => b.points - a.points)
       .slice(0, 2)
       .map((f) => f.reason),
-    gap: asked.find((f) => !f.met && f.gap)?.gap ?? null,
+    checks: CRITERIA.map((criterion): MatchCheck => {
+      const f = rated.find((r) => r.name === criterion)!;
+      if (!f.asked && f.open) return { criterion, met: true, key: f.open };
+      if (f.met) return { criterion, met: true, key: f.reason };
+      if (f.gap) return { criterion, met: false, ...f.gap };
+      return { criterion, met: null, key: "noSpecificSkillsListed" };
+    }),
   };
 }

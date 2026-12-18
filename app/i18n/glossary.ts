@@ -794,6 +794,11 @@ export const en = {
   latestApplication: "Latest application",
   validUntilOptional: "Valid until (optional)",
   validUntilMustBeAfterIssueDate: "Valid until must be after issue date",
+  differentFromYourDesiredRole: "Different from your desired role",
+  remoteFromAnyCity: "Remote, from any city",
+  noEducationRequirement: "No education requirement",
+  noWorkExperienceNeeded: "No work experience needed",
+  noSpecificSkillsListed: "No specific skills listed",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1599,4 +1604,9 @@ export const id: Record<MessageKey, string> = {
   latestApplication: "Lamaran terbaru",
   validUntilOptional: "Berlaku sampai (opsional)",
   validUntilMustBeAfterIssueDate: "Berlaku sampai harus setelah tanggal terbit",
+  differentFromYourDesiredRole: "Berbeda dari posisi yang Anda inginkan",
+  remoteFromAnyCity: "Jarak jauh, dari kota mana pun",
+  noEducationRequirement: "Tidak ada syarat pendidikan",
+  noWorkExperienceNeeded: "Tidak perlu pengalaman kerja",
+  noSpecificSkillsListed: "Tidak ada keahlian khusus yang disebutkan",
 };

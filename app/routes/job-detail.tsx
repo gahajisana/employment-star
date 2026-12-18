@@ -101,7 +101,7 @@ async function matchFor(
   db: AppDb,
   userId: string,
   detail: JobDetailData,
-  skills: string[],
+  skills: string[][],
 ) {
   const { content, jobIntention } = await getResume(db, userId);
   const profile = toMatchProfile(content, jobIntention);

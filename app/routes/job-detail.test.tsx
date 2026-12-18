@@ -83,9 +83,9 @@ describe("job detail match box", () => {
     renderDetail("JOB-001");
     const heading = await screen.findByRole("heading", { name: "Match score" });
     const box = within(heading.closest("section")!);
-    // SQL read from the requirements; only education (GAP −2) and experience (GAP −1) fall short → 96.
-    expect(box.getByText("96% match")).toBeTruthy();
-    expect(box.getByRole("meter").getAttribute("aria-valuenow")).toBe("96");
+    // SQL read from the requirements; only education (GAP −2) and experience (GAP −1) fall short → 93.
+    expect(box.getByText("93% match")).toBeTruthy();
+    expect(box.getByRole("meter").getAttribute("aria-valuenow")).toBe("93");
     expect(box.getByText("Matches your skills")).toBeTruthy();
     expect(box.getByText("Matches your desired role")).toBeTruthy();
     // No finished degree: the lowest accepted level is the gap.
@@ -100,7 +100,7 @@ describe("job detail match box", () => {
       .where(eq(jobs.id, "JOB-001"));
 
     renderDetail("JOB-001");
-    expect(await screen.findByText("59% match")).toBeTruthy();
+    expect(await screen.findByText("73% match")).toBeTruthy();
     expect(screen.queryByText("Matches your skills")).toBeNull();
   });
 
