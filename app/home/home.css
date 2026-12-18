@@ -45,6 +45,18 @@
 
 .home-keyword-input {
   min-width: 0;
+  flex: 1;
+}
+
+.home-location-cascader {
+  width: 180px;
+  flex: none;
+}
+
+.home-page .home-location-cascader .ant-select-selector {
+  border-inline-start: 1px solid #e5e7eb;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .home-filter {
@@ -56,6 +68,16 @@
 @media (max-width: 640px) {
   .home-filter {
     width: calc(50% - 5px);
+  }
+
+  .home-location-cascader {
+    width: 132px;
+  }
+}
+
+@media (max-width: 380px) {
+  .home-location-cascader {
+    width: 108px;
   }
 }
 

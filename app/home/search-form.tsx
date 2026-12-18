@@ -1,5 +1,14 @@
 import { DownOutlined, ReloadOutlined } from "@ant-design/icons";
-import { Button, Flex, Form, Input, Select, Tag, Tooltip } from "antd";
+import {
+  Button,
+  Cascader,
+  Flex,
+  Form,
+  Input,
+  Select,
+  Tag,
+  Tooltip,
+} from "antd";
 import { useState } from "react";
 
 import { REGIONS } from "../data/regions";
@@ -28,12 +37,25 @@ interface SearchFormProps {
 export function KeywordSearch({
   keyword,
   onSearch,
+  withLocation = false,
 }: {
   keyword: string;
-  onSearch: (keyword: string) => void;
+  onSearch: (
+    keyword: string,
+    location?: { province: string; city: string },
+  ) => void;
+  withLocation?: boolean;
 }) {
   const t = useT();
   const [draft, setDraft] = useState(keyword);
+  const [location, setLocation] = useState<string[]>([]);
+  const search = (value = draft.trim()) =>
+    onSearch(
+      value,
+      withLocation
+        ? { province: location[0] ?? "", city: location[1] ?? "" }
+        : undefined,
+    );
 
   return (
     <Flex align="center" gap={8} className="home-keyword-bar search-pill">
@@ -47,10 +69,28 @@ export function KeywordSearch({
         maxLength={KEYWORD_MAX}
         allowClear
         onChange={(event) => setDraft(event.target.value)}
-        onClear={() => onSearch("")}
-        onPressEnter={() => onSearch(draft.trim())}
+        onClear={() => search("")}
+        onPressEnter={() => search()}
       />
-      <Button type="primary" onClick={() => onSearch(draft.trim())}>
+      {withLocation && (
+        <Cascader
+          aria-label={t("location")}
+          className="home-location-cascader"
+          allowClear
+          changeOnSelect
+          displayRender={(labels) => labels[labels.length - 1]}
+          options={Object.entries(REGIONS).map(([province, cities]) => ({
+            value: province,
+            label: province,
+            children: cities.map((city) => ({ value: city, label: city })),
+          }))}
+          placeholder={t("location")}
+          showSearch
+          value={location.length ? location : undefined}
+          onChange={(value) => setLocation((value ?? []).map(String))}
+        />
+      )}
+      <Button type="primary" onClick={() => search()}>
         {t("search")}
       </Button>
     </Flex>

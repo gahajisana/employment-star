@@ -2,6 +2,32 @@ import { Fragment, type ReactNode } from "react";
 
 import { LOCALES, type MessageKey, useLang, useT } from "../i18n";
 
+export function ShowingRange({
+  page,
+  pageSize,
+  total,
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+}) {
+  const lang = useLang();
+  const t = useT();
+  const format = new Intl.NumberFormat(LOCALES[lang]);
+  const start = total ? (page - 1) * pageSize + 1 : 0;
+  const end = Math.min(page * pageSize, total);
+
+  return (
+    <p className="mt-3 mb-0 text-right text-sm text-[#64748B]">
+      {t("showingStartEndOfTotal", {
+        start: format.format(start),
+        end: format.format(end),
+        total: format.format(total),
+      })}
+    </p>
+  );
+}
+
 /** "{count} jobs found" with the number set in the serif accent, in any word order. */
 export function CountHeading({
   total,
