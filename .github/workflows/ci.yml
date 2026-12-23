@@ -135,7 +135,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: worker-build-${{ matrix.app }}
-          path: .
+          path: apps/${{ matrix.app }}
 
       - name: Upload preview version
         id: deploy
@@ -224,7 +224,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: worker-build-${{ matrix.app }}
-          path: .
+          path: apps/${{ matrix.app }}
 
       - name: Deploy to Cloudflare Workers
         id: deploy
