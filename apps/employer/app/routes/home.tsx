@@ -9,16 +9,24 @@ import {
 } from "react-router";
 
 import { createDb } from "@employment-star/db";
+import { companyLogoUrl } from "@employment-star/db/company-logo";
 import { upsertEmployerUserByEmail } from "@employment-star/db/repositories/employer.server";
 import { JOB_TYPES, WORK_TYPES } from "@employment-star/db/types";
 
 import { NEW_COMPANY_VALUE } from "../lib/constants";
 import {
   createEmployerJob,
+  getCompanyLogoKey,
   getEmployerStats,
   listCompanyOptions,
   listRecentJobs,
+  setCompanyLogoKey,
 } from "../lib/employer.server";
+import {
+  deleteUploadedCompanyLogo,
+  isUploadedFile,
+  uploadCompanyLogo,
+} from "../lib/logo-upload.server";
 import {
   createEmployerSessionHeader,
   destroyEmployerSessionHeader,
@@ -46,6 +54,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       companies,
       recentJobs,
       posted: new URL(request.url).searchParams.has("posted"),
+      logoUpdated: new URL(request.url).searchParams.has("logoUpdated"),
     },
     {
       headers: { "Cache-Control": "private, no-store" },
@@ -80,7 +89,12 @@ export async function action({ request }: Route.ActionArgs) {
     if (!employer) {
       return data({ error: "Sign in before posting a job." }, { status: 401 });
     }
+    let uploadedLogoKey: string | null = null;
     try {
+      const logo = form.get("logo");
+      if (isUploadedFile(logo) && logo.size > 0) {
+        uploadedLogoKey = await uploadCompanyLogo(env.COMPANY_LOGOS, logo);
+      }
       await createEmployerJob(db, employer, {
         title: String(form.get("title") ?? ""),
         companyId: String(form.get("companyId") ?? ""),
@@ -91,8 +105,10 @@ export async function action({ request }: Route.ActionArgs) {
         workType: String(form.get("workType") ?? ""),
         responsibilities: String(form.get("responsibilities") ?? ""),
         requirements: String(form.get("requirements") ?? ""),
+        logoKey: uploadedLogoKey,
       });
     } catch (error) {
+      await deleteUploadedCompanyLogo(env.COMPANY_LOGOS, uploadedLogoKey);
       return data(
         {
           error:
@@ -104,11 +120,57 @@ export async function action({ request }: Route.ActionArgs) {
     return redirect("/?posted=1");
   }
 
+  if (intent === "uploadLogo") {
+    const employer = await getCurrentEmployer(request, env);
+    if (!employer) {
+      return data(
+        { error: "Sign in before uploading a company icon." },
+        { status: 401 },
+      );
+    }
+    const companyId = String(form.get("companyId") ?? "");
+    const logo = form.get("logo");
+    if (!companyId) {
+      return data({ error: "Choose a company." }, { status: 400 });
+    }
+    if (!isUploadedFile(logo) || logo.size === 0) {
+      return data(
+        { error: "Choose an image file to upload." },
+        { status: 400 },
+      );
+    }
+    const company = await getCompanyLogoKey(db, companyId);
+    if (!company) {
+      return data(
+        { error: "Selected company no longer exists." },
+        { status: 400 },
+      );
+    }
+    let uploadedLogoKey: string | null = null;
+    try {
+      uploadedLogoKey = await uploadCompanyLogo(env.COMPANY_LOGOS, logo);
+      await setCompanyLogoKey(db, companyId, uploadedLogoKey);
+    } catch (error) {
+      await deleteUploadedCompanyLogo(env.COMPANY_LOGOS, uploadedLogoKey);
+      return data(
+        {
+          error:
+            error instanceof Error
+              ? error.message
+              : "Could not upload the company icon.",
+        },
+        { status: 400 },
+      );
+    }
+    await deleteUploadedCompanyLogo(env.COMPANY_LOGOS, company.logoKey);
+    return redirect("/?logoUpdated=1");
+  }
+
   return data({ error: "Unknown action." }, { status: 400 });
 }
 
 export default function EmployerHome() {
-  const { employer, stats, companies, recentJobs, posted } =
+  const { employer, stats, companies, recentJobs, posted, logoUpdated } =
     useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
@@ -168,6 +230,12 @@ export default function EmployerHome() {
           and appears in the list below.
         </p>
       ) : null}
+      {logoUpdated ? (
+        <p className="banner banner-ok" role="status">
+          Company icon uploaded to the shared <code>employment-star</code> R2
+          bucket and linked in D1.
+        </p>
+      ) : null}
 
       {!employer ? (
         <section className="card">
@@ -217,7 +285,7 @@ export default function EmployerHome() {
             </Form>
           </div>
 
-          <Form method="post" className="stack">
+          <Form method="post" encType="multipart/form-data" className="stack">
             <input type="hidden" name="intent" value="postJob" />
             <div className="row">
               <label className="field">
@@ -300,12 +368,68 @@ export default function EmployerHome() {
                 placeholder="Skills and experience required."
               />
             </label>
+            <label className="field">
+              <span>
+                Company icon (optional — PNG, JPG, WebP or AVIF, max 2 MB)
+              </span>
+              <input
+                type="file"
+                name="logo"
+                accept="image/png,image/jpeg,image/webp,image/avif"
+              />
+            </label>
             <button type="submit" className="primary" disabled={submitting}>
               {submitting ? "Publishing…" : "Publish job to shared D1"}
             </button>
           </Form>
         </section>
       )}
+
+      {employer ? (
+        <section className="card">
+          <h2>Upload a company icon</h2>
+          <p className="muted">
+            Uploads go to the shared <code>employment-star</code> R2 bucket
+            under <code>company-logos/employer/</code> and update{" "}
+            <code>companies.logo_key</code>. The seeker site serves the same
+            path from R2.
+          </p>
+          {companies.length === 0 ? (
+            <p className="muted">
+              Create a company by posting a job first, then upload its icon
+              here.
+            </p>
+          ) : (
+            <Form method="post" encType="multipart/form-data" className="stack">
+              <input type="hidden" name="intent" value="uploadLogo" />
+              <div className="row">
+                <label className="field">
+                  <span>Company</span>
+                  <select name="companyId" defaultValue={companies[0]?.id}>
+                    {companies.map((company) => (
+                      <option key={company.id} value={company.id}>
+                        {company.name} — {company.city}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Icon image</span>
+                  <input
+                    type="file"
+                    name="logo"
+                    required
+                    accept="image/png,image/jpeg,image/webp,image/avif"
+                  />
+                </label>
+              </div>
+              <button type="submit" className="primary" disabled={submitting}>
+                {submitting ? "Uploading…" : "Upload icon to R2"}
+              </button>
+            </Form>
+          )}
+        </section>
+      ) : null}
 
       <section className="card">
         <h2>Recent jobs in the shared catalog</h2>
@@ -316,25 +440,39 @@ export default function EmployerHome() {
           </p>
         ) : (
           <ul className="job-list">
-            {recentJobs.map((job) => (
-              <li key={job.id}>
-                <div>
-                  <strong>{job.title}</strong>
-                  <span className="muted">
-                    {" "}
-                    · {job.companyName} · {job.city}, {job.province}
-                  </span>
-                </div>
-                <div className="job-meta">
-                  <span className={`badge badge-${job.origin}`}>
-                    {job.origin}
-                  </span>
-                  <span>{job.jobType}</span>
-                  <span>{job.workType}</span>
-                  <span>{job.postedAt ?? job.collectedOn}</span>
-                </div>
-              </li>
-            ))}
+            {recentJobs.map((job) => {
+              const logoUrl = companyLogoUrl(job.companyLogoKey);
+              return (
+                <li key={job.id}>
+                  <div className="job-main">
+                    {logoUrl ? (
+                      <img
+                        className="company-logo"
+                        src={logoUrl}
+                        alt=""
+                        width={30}
+                        height={30}
+                      />
+                    ) : null}
+                    <div>
+                      <strong>{job.title}</strong>
+                      <span className="muted">
+                        {" "}
+                        · {job.companyName} · {job.city}, {job.province}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="job-meta">
+                    <span className={`badge badge-${job.origin}`}>
+                      {job.origin}
+                    </span>
+                    <span>{job.jobType}</span>
+                    <span>{job.workType}</span>
+                    <span>{job.postedAt ?? job.collectedOn}</span>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
@@ -343,7 +481,9 @@ export default function EmployerHome() {
         <span>
           Health check: <a href="/api/health">/api/health</a>
         </span>
-        <span>Separate Worker · separate employer session · shared D1</span>
+        <span>
+          Separate Worker · separate employer session · shared D1 + R2
+        </span>
       </footer>
     </main>
   );

@@ -1,6 +1,6 @@
 # Employment Star
 
-Workspace monorepo for the Employment Star job platform on Cloudflare Workers + D1.
+Workspace monorepo for the Employment Star job platform on Cloudflare Workers + D1 + R2.
 
 ## Repository layout
 
@@ -13,11 +13,13 @@ packages/
 docs/           Glossary source used by apps/web
 ```
 
-Both Workers bind the **same D1 database** (`employment-star`), but only
+Both Workers bind the **same D1 database** (`employment-star`) and the **same
+R2 bucket** (`employment-star`, binding `COMPANY_LOGOS`), but only
 `packages/db` generates or applies migrations. `apps/employer` is a demo of the
 employer side: separate employer accounts (`employer_users`), separate sessions
 (`employer_sessions`) and cookie (`__es_employer_session`), posting jobs into the
-shared `jobs` table where the seeker app's jobs API immediately serves them.
+shared `jobs` table and uploading company icons into shared R2, where the seeker
+app's jobs API immediately serves them.
 
 ## Local development
 
@@ -32,18 +34,21 @@ npm run dev                # starts both Workers: web :5173, employer :5174
 - `npm run dev:web` starts only the seeker app on `http://localhost:5173`.
 - `npm run dev:employer` starts only the employer app on `http://localhost:5174`.
 - Both dev servers use `persistState: { path: "../../.wrangler/state" }`, so the
-  shared local D1 file is `.wrangler/state` at the repo root. Stop both servers
-  before running migrations; concurrent writes are serialized by SQLite and can
-  occasionally return `SQLITE_BUSY`.
+  shared local D1 database and R2 bucket live under `.wrangler/state` at the
+  repo root. Stop both servers before running migrations; concurrent writes are
+  serialized by SQLite and can occasionally return `SQLITE_BUSY`.
 - The employer page is at `http://localhost:5174/` and its health check is
   `GET /api/health`. Demo sign-in accepts any email without email verification.
 
 ### Employer demo flow
 
 1. Open `http://localhost:5174/` and sign in with any email.
-2. Post a job (choose an existing company or create a new demo company).
-3. Open `http://localhost:5173/en/jobs` (or `GET /api/jobs`) — the new job is in
-   the shared catalog.
+2. Post a job (choose an existing company or create a new demo company). You can
+   attach an optional company icon (PNG, JPG, WebP, or AVIF, max 2 MB), or use
+   the separate "Upload a company icon" form.
+3. Open `http://localhost:5173/en/jobs` (or `GET /api/jobs`) - the new job is in
+   the shared catalog. Uploaded icons are served at `/company-logos/...` on both
+   Workers from the shared local R2 state.
 
 ## Database and migrations
 
@@ -115,13 +120,26 @@ as posting dates. Verify the individual postings before publishing the dataset.
 Run `npm run test:seed:jobs` to test the importer without the original workbook
 or a Wrangler database.
 
-The baseline PNGs live in `apps/web/public/company-logos/`. D1 stores a nullable
-object key such as `company-logos/cmp_004_bni.png`; the API returns the
-corresponding same-origin `logoUrl`. For an R2 cutover, copy the files to R2
-under those same keys, then serve `/company-logos/*` from a Worker with the
-bundled assets as a fallback until the copy is verified. No D1 rewrite or client
-changes are needed. Future authenticated uploads can use new versioned keys and
-update D1 only once the upload succeeds.
+Company logos live in two places behind the same public path
+`/company-logos/...`:
+
+- Bundled baseline PNGs stay in `apps/web/public/company-logos/` and are served
+  directly by static assets (static assets win before the Worker route runs).
+- Employer uploads go to the R2 bucket `employment-star` (binding
+  `COMPANY_LOGOS`) under `company-logos/employer/<uuid>.<ext>`. The employer app
+  validates type (PNG/JPG/WebP/AVIF) and size (max 2 MB), writes the object, then
+  stores the key in `companies.logo_key`; replacing an icon deletes the previous
+  uploaded object. Both Workers expose a `company-logos/*` resource route that
+  serves objects from R2, so the seeker app's API returns the same
+  `logoUrl` (`/company-logos/employer/...`) and the browser fetches it from the
+  web origin.
+
+The `employment-star` R2 bucket must exist in the Cloudflare account before
+deploying either Worker. In local development both Vite configs persist to the
+same `.wrangler/state` directory, so an icon uploaded on the employer app is
+immediately readable by the web app (and its `/api/jobs` response). No D1
+migration or client change is needed because `companies.logo_key` already
+stores storage-neutral object keys.
 
 ## Building and deployment
 
@@ -139,8 +157,9 @@ npm run build -w @employment-star/employer
 cd apps/employer && npx wrangler deploy          # or: npx wrangler deploy --config apps/employer/wrangler.jsonc
 ```
 
-Each config binds the same D1 `database_id` and points `migrations_dir` at
-`packages/db/migrations`. Add a custom domain by adding `routes` to the relevant
+Each config binds the same D1 `database_id` and the same R2 `bucket_name`
+(`employment-star`), and points `migrations_dir` at `packages/db/migrations`.
+Add a custom domain by adding `routes` to the relevant
 `wrangler.jsonc`, e.g. `{ "pattern": "employer.example.com", "custom_domain": true }`.
 Set `SESSION_SECRET` as a secret on each Worker (`wrangler secret put SESSION_SECRET`)
 in production; employer sessions use the same env var but a distinct cookie and

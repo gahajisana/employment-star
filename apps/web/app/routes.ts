@@ -30,6 +30,7 @@ export default [
     "routes/api/classes/progress.ts",
   ),
   route("api/docs", "routes/api/docs.ts"),
+  route("company-logos/*", "routes/company-logo.ts"),
   route(":lang", "routes/lang-layout.tsx", [
     index("routes/home.tsx"),
     route("login", "routes/login.tsx"),

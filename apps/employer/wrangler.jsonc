@@ -20,6 +20,12 @@
 			"migrations_dir": "../../packages/db/migrations"
 		}
 	],
+	"r2_buckets": [
+		{
+			"binding": "COMPANY_LOGOS",
+			"bucket_name": "employment-star"
+		}
+	],
 	"observability": {
 		"enabled": true
 	},

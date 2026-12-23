@@ -23,12 +23,14 @@ export interface CompanyOption {
   name: string;
   province: string;
   city: string;
+  logoKey: string | null;
 }
 
 export interface RecentJob {
   id: string;
   title: string;
   companyName: string;
+  companyLogoKey: string | null;
   city: string;
   province: string;
   jobType: string;
@@ -80,10 +82,34 @@ export async function listCompanyOptions(db: AppDb): Promise<CompanyOption[]> {
       name: companies.name,
       province: companies.province,
       city: companies.city,
+      logoKey: companies.logoKey,
     })
     .from(companies)
     .orderBy(companies.name)
     .limit(100);
+}
+
+export async function getCompanyLogoKey(
+  db: AppDb,
+  companyId: string,
+): Promise<{ logoKey: string | null } | null> {
+  const [company] = await db
+    .select({ logoKey: companies.logoKey })
+    .from(companies)
+    .where(eq(companies.id, companyId))
+    .limit(1);
+  return company ?? null;
+}
+
+export async function setCompanyLogoKey(
+  db: AppDb,
+  companyId: string,
+  logoKey: string,
+): Promise<void> {
+  await db
+    .update(companies)
+    .set({ logoKey })
+    .where(eq(companies.id, companyId));
 }
 
 export async function listRecentJobs(
@@ -95,6 +121,7 @@ export async function listRecentJobs(
       id: jobs.id,
       title: jobs.titleId,
       companyName: companies.name,
+      companyLogoKey: companies.logoKey,
       city: jobs.city,
       province: jobs.province,
       jobType: jobs.jobType,
@@ -124,6 +151,7 @@ export interface CreateEmployerJobInput {
   workType: string;
   responsibilities: string;
   requirements: string;
+  logoKey?: string | null;
 }
 
 function todayIso(now: Date): string {
@@ -172,6 +200,7 @@ export async function createEmployerJob(
       industry: "Teknologi",
       province,
       city,
+      logoKey: input.logoKey ?? null,
       sourceUrl: "employer-demo",
       collectedOn: today,
       collector: employer.email,
@@ -184,6 +213,12 @@ export async function createEmployerJob(
       .limit(1);
     if (!company) {
       throw new Error("Selected company no longer exists.");
+    }
+    if (input.logoKey) {
+      await db
+        .update(companies)
+        .set({ logoKey: input.logoKey })
+        .where(eq(companies.id, companyId));
     }
     if (!city) city = company.city;
     if (!province) province = company.province;

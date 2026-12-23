@@ -1,9 +1,5 @@
-/** Bundled assets and future R2 objects share these public paths. */
-export function companyLogoUrl(key: string | null): string | null {
-  const pattern =
-    /^company-logos\/(?:[\w-]+\/)*[\w-]+\.(?:png|webp|jpe?g|avif)$/;
-  return key && pattern.test(key) ? `/${key}` : null;
-}
+/** Bundled assets and R2 objects share these public paths. */
+export { companyLogoUrl } from "@employment-star/db/company-logo";
 
 export function companyInitials(name: string): string {
   return (

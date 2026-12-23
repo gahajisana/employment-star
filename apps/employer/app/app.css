@@ -265,6 +265,22 @@ button:disabled {
   border-top: 1px solid var(--line);
 }
 
+.job-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.company-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  background: #fff;
+  flex: none;
+}
+
 .job-meta {
   display: flex;
   align-items: center;
