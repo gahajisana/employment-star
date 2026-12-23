@@ -170,9 +170,10 @@ same env var name but a distinct cookie and session table.
 
 The employer Worker is intentionally **not** part of the automatic production
 deploy yet: demo sign-in has no email verification/OTP, so anyone could post to
-the real catalog. Its preview URLs are also disabled until previews can use a
-dedicated preview D1 instead of the production database. Deploy it manually
-from `apps/employer` if you need a demo environment.
+the real catalog. Employer previews intentionally use the shared production D1
+for now, so demo postings appear in the same catalog; this is an accepted risk
+while the product is pre-production and the team is small. Deploy the employer
+Worker manually from `apps/employer` if you need a demo environment.
 
 To preview production builds locally, run `npm run preview` inside an app.
 Set a `SESSION_SECRET` (>= 16 chars) for production deploys.
@@ -187,9 +188,9 @@ The GitHub Actions workflow in `.github/workflows/ci.yml` runs:
    `worker-build-employer`).
 3. **Apply D1 Migrations** — on `main`, applies `packages/db` migrations once
    before any Worker deploys.
-4. **Preview Deploy** — PRs get a preview version of the web Worker, a sticky
-   comment with its URL, and an API docs smoke test. Employer previews are
-   disabled until they use a separate preview D1.
+4. **Preview Deploy** — PRs get a preview version per app and a sticky comment
+   per app, plus an API docs smoke test for the web preview. Employer previews
+   intentionally share the production D1 for now (accepted risk).
 5. **Production Deploy** — on `main`, deploys the web Worker after migrations
    succeed. The employer Worker is gated until employer login has OTP
    verification.

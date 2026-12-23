@@ -121,9 +121,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Employer previews are disabled until they use a dedicated preview D1;
-        # otherwise demo postings would land in the production catalog.
-        app: [web]
+        # Employer previews intentionally share the production D1 for now;
+        # demo postings land in the same catalog (accepted risk).
+        app: [web, employer]
     steps:
       - name: Checkout
         uses: actions/checkout@v7

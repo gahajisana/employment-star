@@ -8,9 +8,9 @@
 {
 	"$schema": "../../node_modules/wrangler/config-schema.json",
 	"name": "employment-star-employer",
-	// Preview versions stay disabled until they can use a dedicated preview D1
-	// instead of the production database.
-	"preview_urls": false,
+	// Employer previews intentionally use the shared production D1 for now;
+	// demo postings land in the same catalog (accepted risk for this small team).
+	"preview_urls": true,
 	"compatibility_date": "2026-11-18",
 	"compatibility_flags": ["nodejs_compat"],
 	"main": "./workers/app.ts",
