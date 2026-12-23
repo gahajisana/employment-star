@@ -121,7 +121,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [web, employer]
+        # Employer previews are disabled until they use a dedicated preview D1;
+        # otherwise demo postings would land in the production catalog.
+        app: [web]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -148,6 +150,7 @@ jobs:
           command: versions upload
 
       - name: Comment preview URL on pull request
+        id: preview
         uses: actions/github-script@v9
         env:
           APP: ${{ matrix.app }}
@@ -158,9 +161,10 @@ jobs:
             const output = process.env.WRANGLER_OUTPUT || "";
             const match = output.match(/Version Preview URL: (https:\/\/[^\s]+\.workers\.dev)/);
             const previewUrl = match?.[1] ?? "";
+            core.setOutput("url", previewUrl);
             const body = [
               marker,
-              `### Cloudflare preview — ${process.env.APP}`,
+              `### Cloudflare preview - ${process.env.APP}`,
               "",
               previewUrl
                 ? `Preview URL: ${previewUrl}`
@@ -192,6 +196,17 @@ jobs:
               });
             }
 
+      - name: Smoke test preview API docs
+        if: matrix.app == 'web'
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        run: |
+          if [ -n "$PREVIEW_URL" ]; then
+            node apps/web/scripts/smoke-api-docs.mjs "$PREVIEW_URL" --wait-for-rollout
+          else
+            echo "No workers.dev preview URL found; skipping API docs smoke test."
+          fi
+
   deploy-production:
     name: Production Deploy (${{ matrix.app }})
     needs: [build-test, migrate-production]
@@ -207,7 +222,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [web, employer]
+        # The employer Worker stays out of production until employer sign-in has
+        # email OTP verification; deploy it manually in the meantime.
+        app: [web]
     concurrency:
       group: deploy-production-${{ matrix.app }}
       cancel-in-progress: false

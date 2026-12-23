@@ -17,5 +17,5 @@ CREATE TABLE `employer_users` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `employer_users_email_unique` ON `employer_users` (`email`);--> statement-breakpoint
 ALTER TABLE `jobs` ADD `origin` text DEFAULT 'seed' NOT NULL;--> statement-breakpoint
-ALTER TABLE `jobs` ADD `employer_user_id` text REFERENCES employer_users(id);--> statement-breakpoint
+ALTER TABLE `jobs` ADD `employer_user_id` text REFERENCES employer_users(id) ON DELETE set null;--> statement-breakpoint
 CREATE INDEX `jobs_employer_user_idx` ON `jobs` (`employer_user_id`);

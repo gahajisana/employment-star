@@ -161,9 +161,18 @@ Each config binds the same D1 `database_id` and the same R2 `bucket_name`
 (`employment-star`), and points `migrations_dir` at `packages/db/migrations`.
 Add a custom domain by adding `routes` to the relevant
 `wrangler.jsonc`, e.g. `{ "pattern": "employer.example.com", "custom_domain": true }`.
-Set `SESSION_SECRET` as a secret on each Worker (`wrangler secret put SESSION_SECRET`)
-in production; employer sessions use the same env var but a distinct cookie and
-session table.
+
+Before the first deploy of the employer Worker, create it manually in Cloudflare
+(one `wrangler deploy` from `apps/employer` or the dashboard), create the
+`employment-star` R2 bucket, and set `SESSION_SECRET` as a secret on each Worker
+(`wrangler secret put SESSION_SECRET`, >= 16 chars). Employer sessions use the
+same env var name but a distinct cookie and session table.
+
+The employer Worker is intentionally **not** part of the automatic production
+deploy yet: demo sign-in has no email verification/OTP, so anyone could post to
+the real catalog. Its preview URLs are also disabled until previews can use a
+dedicated preview D1 instead of the production database. Deploy it manually
+from `apps/employer` if you need a demo environment.
 
 To preview production builds locally, run `npm run preview` inside an app.
 Set a `SESSION_SECRET` (>= 16 chars) for production deploys.
@@ -173,23 +182,26 @@ Set a `SESSION_SECRET` (>= 16 chars) for production deploys.
 The GitHub Actions workflow in `.github/workflows/ci.yml` runs:
 
 1. **Validate** — typecheck, ESLint, and Prettier.
-2. **Test & Build** — Vitest with coverage, then both app builds uploaded as
-   separate artifacts (`worker-build-web`, `worker-build-employer`).
+2. **Test & Build** — Vitest with coverage (web and employer), then both app
+   builds uploaded as separate artifacts (`worker-build-web`,
+   `worker-build-employer`).
 3. **Apply D1 Migrations** — on `main`, applies `packages/db` migrations once
    before any Worker deploys.
-4. **Preview Deploy** — PRs get a preview version per app and one sticky comment
-   per app.
-5. **Production Deploy** — on `main`, a matrix deploys both Workers from their
-   own app directories, after migrations succeed.
+4. **Preview Deploy** — PRs get a preview version of the web Worker, a sticky
+   comment with its URL, and an API docs smoke test. Employer previews are
+   disabled until they use a separate preview D1.
+5. **Production Deploy** — on `main`, deploys the web Worker after migrations
+   succeed. The employer Worker is gated until employer login has OTP
+   verification.
 
 ### Required repository setup
 
 Add these secrets under **Settings → Secrets and variables → Actions**:
 
-| Secret                  | Description                                                                                                                                    |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID.                                                                                                                    |
-| `CLOUDFLARE_API_TOKEN`  | API token with **Workers Scripts: Edit** and **Account Settings: Read** permissions (add **Workers Routes: Edit** if you use a custom domain). |
+| Secret                  | Description                                                                                                                                                                                          |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID.                                                                                                                                                                          |
+| `CLOUDFLARE_API_TOKEN`  | API token with **Workers Scripts: Edit**, **D1: Edit** (required by the remote migration job), and **Account Settings: Read** permissions (add **Workers Routes: Edit** if you use a custom domain). |
 
 Create two environments under **Settings → Environments**:
 

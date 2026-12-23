@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getCurrentUser, type SessionEnv } from "./session.server";
+import { createTestD1 } from "../../test/d1";
+import {
+  createUserSessionHeader,
+  getCurrentUser,
+  type SessionEnv,
+} from "./session.server";
 
 describe("getCurrentUser in production", () => {
   beforeEach(() => {
@@ -31,5 +36,46 @@ describe("getCurrentUser in production", () => {
     await expect(getCurrentUser(request, env)).rejects.toThrow(
       "SESSION_SECRET must be set",
     );
+  });
+
+  it("switches users when a new login carries an existing session cookie", async () => {
+    const db = createTestD1();
+    await db
+      .prepare(
+        "INSERT INTO users (id, created_at, updated_at) VALUES (?, 1, 1)",
+      )
+      .bind("A")
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO users (id, created_at, updated_at) VALUES (?, 1, 1)",
+      )
+      .bind("B")
+      .run();
+    const env: SessionEnv = {
+      DB: db,
+      SESSION_SECRET: "test-session-secret-0123456789",
+    };
+    const base = "https://example.test";
+
+    const cookieA = (
+      await createUserSessionHeader(new Request(base), env, "A")
+    ).split(";")[0];
+    const cookieB = (
+      await createUserSessionHeader(
+        new Request(base, { headers: { Cookie: cookieA } }),
+        env,
+        "B",
+      )
+    ).split(";")[0];
+
+    await expect(
+      getCurrentUser(new Request(base, { headers: { Cookie: cookieA } }), env),
+    ).resolves.toBeNull();
+    const user = await getCurrentUser(
+      new Request(base, { headers: { Cookie: cookieB } }),
+      env,
+    );
+    expect(user?.id).toBe("B");
   });
 });

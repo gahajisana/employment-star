@@ -7,6 +7,7 @@ import {
   jobs,
   type EmployerUserRecord,
 } from "@employment-star/db/schema";
+import { isCityOf } from "@employment-star/db/regions";
 import {
   JOB_TYPES,
   WORK_TYPES,
@@ -39,7 +40,6 @@ export interface RecentJob {
   status: "open" | "closed" | null;
   postedAt: string | null;
   collectedOn: string;
-  collector: string;
 }
 
 export interface EmployerStats {
@@ -130,7 +130,6 @@ export async function listRecentJobs(
       status: jobs.status,
       postedAt: jobs.postedAt,
       collectedOn: jobs.collectedOn,
-      collector: jobs.collector,
     })
     .from(jobs)
     .innerJoin(companies, eq(jobs.companyId, companies.id))
@@ -185,26 +184,18 @@ export async function createEmployerJob(
   let companyId = input.companyId;
   let city = input.city.trim();
   let province = input.province.trim();
+  let newCompanyName = "";
+  let existingCompany: typeof companies.$inferSelect | null = null;
 
   if (!companyId || companyId === NEW_COMPANY_VALUE) {
-    const name = input.newCompanyName.trim();
-    if (name.length < 2 || name.length > 120) {
+    newCompanyName = input.newCompanyName.trim();
+    if (newCompanyName.length < 2 || newCompanyName.length > 120) {
       throw new Error("New company name must be between 2 and 120 characters.");
     }
-    if (!city) city = "Jakarta Selatan";
-    if (!province) province = "DKI Jakarta";
-    companyId = `emp-cmp-${crypto.randomUUID()}`;
-    await db.insert(companies).values({
-      id: companyId,
-      name,
-      industry: "Teknologi",
-      province,
-      city,
-      logoKey: input.logoKey ?? null,
-      sourceUrl: "employer-demo",
-      collectedOn: today,
-      collector: employer.email,
-    });
+    if (!city && !province) {
+      city = "Jakarta Selatan";
+      province = "DKI Jakarta";
+    }
   } else {
     const [company] = await db
       .select()
@@ -214,19 +205,44 @@ export async function createEmployerJob(
     if (!company) {
       throw new Error("Selected company no longer exists.");
     }
+    existingCompany = company;
+    if (!city) city = company.city;
+    if (!province) province = company.province;
+  }
+
+  if (!city || !province) {
+    throw new Error("City and province are required.");
+  }
+  if (!isCityOf(province, city)) {
+    throw new Error("City must be in the selected province.");
+  }
+
+  if (existingCompany) {
+    companyId = existingCompany.id;
     if (input.logoKey) {
       await db
         .update(companies)
         .set({ logoKey: input.logoKey })
         .where(eq(companies.id, companyId));
     }
-    if (!city) city = company.city;
-    if (!province) province = company.province;
+  } else {
+    companyId = `emp-cmp-${crypto.randomUUID()}`;
+    await db.insert(companies).values({
+      id: companyId,
+      name: newCompanyName,
+      industry: "Teknologi",
+      province,
+      city,
+      logoKey: input.logoKey ?? null,
+      sourceUrl: "employer-demo",
+      collectedOn: today,
+      collector: "employer-demo",
+    });
   }
 
   const responsibilities =
     input.responsibilities.trim() ||
-    `Demo posting created from the employer app by ${employer.email}.`;
+    "Responsibilities to be confirmed by the employer.";
   const requirements =
     input.requirements.trim() ||
     "Requirements to be confirmed by the employer.";
@@ -252,7 +268,7 @@ export async function createEmployerJob(
     employerUserId: employer.id,
     sourceUrl: "employer-demo",
     collectedOn: today,
-    collector: employer.email,
+    collector: "employer-demo",
   });
 
   return { jobId, companyId };

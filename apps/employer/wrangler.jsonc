@@ -8,7 +8,9 @@
 {
 	"$schema": "../../node_modules/wrangler/config-schema.json",
 	"name": "employment-star-employer",
-	"preview_urls": true,
+	// Preview versions stay disabled until they can use a dedicated preview D1
+	// instead of the production database.
+	"preview_urls": false,
 	"compatibility_date": "2026-11-18",
 	"compatibility_flags": ["nodejs_compat"],
 	"main": "./workers/app.ts",

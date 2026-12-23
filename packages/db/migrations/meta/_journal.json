@@ -57,6 +57,13 @@
       "when": 1797996182063,
       "tag": "0007_employer_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798020065965,
+      "tag": "0008_fix_employer_user_fk",
+      "breakpoints": true
     }
   ]
 }

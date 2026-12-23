@@ -120,7 +120,16 @@ export async function createEmployerSessionHeader(
   employerUserId: string,
 ): Promise<string> {
   const { storage } = getStorageForRequest(request, env);
-  const session = await storage.getSession(request.headers.get("Cookie"));
+  const cookieHeader = request.headers.get("Cookie");
+  if (cookieHeader) {
+    const previous = await storage.getSession(cookieHeader);
+    if (previous.id) {
+      await storage.destroySession(previous);
+    }
+  }
+  // Always start a fresh session so switching accounts cannot keep the
+  // previous cookie's session id (and therefore the previous employer).
+  const session = await storage.getSession();
   session.set("employerUserId", employerUserId);
   return storage.commitSession(session);
 }
