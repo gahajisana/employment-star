@@ -8,13 +8,13 @@ import tseslint from "typescript-eslint";
 export default tseslint.config(
   {
     ignores: [
-      "build/",
-      ".react-router/",
-      ".wrangler/",
-      "coverage/",
-      "public/api/docs/**",
-      "node_modules/",
-      "worker-configuration.d.ts",
+      "**/build/",
+      "**/.react-router/",
+      "**/.wrangler/",
+      "**/coverage/",
+      "**/public/api/docs/**",
+      "**/node_modules/",
+      "**/worker-configuration.d.ts",
     ],
   },
   js.configs.recommended,

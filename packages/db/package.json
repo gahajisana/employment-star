@@ -1,0 +1,24 @@
+{
+  "name": "@employment-star/db",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.server.ts",
+    "./schema": "./src/schema.ts",
+    "./types": "./src/types.ts",
+    "./repositories/auth.server": "./src/repositories/auth.server.ts",
+    "./repositories/employer.server": "./src/repositories/employer.server.ts"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local --persist-to ../../.wrangler/state --config wrangler.jsonc",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote --config wrangler.jsonc"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11",
+    "wrangler": "^4.165.0"
+  }
+}

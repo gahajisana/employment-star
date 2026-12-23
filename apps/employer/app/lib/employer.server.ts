@@ -1,0 +1,224 @@
+import { count, desc, eq, sql } from "drizzle-orm";
+
+import type { AppDb } from "@employment-star/db";
+import {
+  companies,
+  employerUsers,
+  jobs,
+  type EmployerUserRecord,
+} from "@employment-star/db/schema";
+import {
+  JOB_TYPES,
+  WORK_TYPES,
+  type JobType,
+  type WorkType,
+} from "@employment-star/db/types";
+
+import { NEW_COMPANY_VALUE } from "./constants";
+
+export { NEW_COMPANY_VALUE };
+
+export interface CompanyOption {
+  id: string;
+  name: string;
+  province: string;
+  city: string;
+}
+
+export interface RecentJob {
+  id: string;
+  title: string;
+  companyName: string;
+  city: string;
+  province: string;
+  jobType: string;
+  workType: string;
+  origin: "seed" | "employer";
+  status: "open" | "closed" | null;
+  postedAt: string | null;
+  collectedOn: string;
+  collector: string;
+}
+
+export interface EmployerStats {
+  jobs: number;
+  employerJobs: number;
+  companies: number;
+  employerUsers: number;
+}
+
+export function isJobType(value: string): value is JobType {
+  return (JOB_TYPES as readonly string[]).includes(value);
+}
+
+export function isWorkType(value: string): value is WorkType {
+  return (WORK_TYPES as readonly string[]).includes(value);
+}
+
+export async function getEmployerStats(db: AppDb): Promise<EmployerStats> {
+  const [jobRow] = await db.select({ value: count() }).from(jobs);
+  const [employerJobRow] = await db
+    .select({ value: count() })
+    .from(jobs)
+    .where(eq(jobs.origin, "employer"));
+  const [companyRow] = await db.select({ value: count() }).from(companies);
+  const [employerUserRow] = await db
+    .select({ value: count() })
+    .from(employerUsers);
+  return {
+    jobs: Number(jobRow?.value ?? 0),
+    employerJobs: Number(employerJobRow?.value ?? 0),
+    companies: Number(companyRow?.value ?? 0),
+    employerUsers: Number(employerUserRow?.value ?? 0),
+  };
+}
+
+export async function listCompanyOptions(db: AppDb): Promise<CompanyOption[]> {
+  return db
+    .select({
+      id: companies.id,
+      name: companies.name,
+      province: companies.province,
+      city: companies.city,
+    })
+    .from(companies)
+    .orderBy(companies.name)
+    .limit(100);
+}
+
+export async function listRecentJobs(
+  db: AppDb,
+  limit = 12,
+): Promise<RecentJob[]> {
+  return db
+    .select({
+      id: jobs.id,
+      title: jobs.titleId,
+      companyName: companies.name,
+      city: jobs.city,
+      province: jobs.province,
+      jobType: jobs.jobType,
+      workType: jobs.workType,
+      origin: jobs.origin,
+      status: jobs.status,
+      postedAt: jobs.postedAt,
+      collectedOn: jobs.collectedOn,
+      collector: jobs.collector,
+    })
+    .from(jobs)
+    .innerJoin(companies, eq(jobs.companyId, companies.id))
+    .orderBy(
+      desc(sql`coalesce(${jobs.postedAt}, ${jobs.collectedOn})`),
+      desc(jobs.id),
+    )
+    .limit(limit);
+}
+
+export interface CreateEmployerJobInput {
+  title: string;
+  companyId: string;
+  newCompanyName: string;
+  city: string;
+  province: string;
+  jobType: string;
+  workType: string;
+  responsibilities: string;
+  requirements: string;
+}
+
+function todayIso(now: Date): string {
+  return now.toISOString().slice(0, 10);
+}
+
+/**
+ * Inserts an employer-created job into the shared catalog. If the employer
+ * chose to create a new company, that company row is inserted first so the
+ * posting can point at it.
+ */
+export async function createEmployerJob(
+  db: AppDb,
+  employer: EmployerUserRecord,
+  input: CreateEmployerJobInput,
+  now = new Date(),
+): Promise<{ jobId: string; companyId: string }> {
+  const title = input.title.trim();
+  if (title.length < 3 || title.length > 140) {
+    throw new Error("Job title must be between 3 and 140 characters.");
+  }
+
+  const jobType: JobType = isJobType(input.jobType)
+    ? input.jobType
+    : "fullTime";
+  const workType: WorkType = isWorkType(input.workType)
+    ? input.workType
+    : "onSite";
+  const today = todayIso(now);
+
+  let companyId = input.companyId;
+  let city = input.city.trim();
+  let province = input.province.trim();
+
+  if (!companyId || companyId === NEW_COMPANY_VALUE) {
+    const name = input.newCompanyName.trim();
+    if (name.length < 2 || name.length > 120) {
+      throw new Error("New company name must be between 2 and 120 characters.");
+    }
+    if (!city) city = "Jakarta Selatan";
+    if (!province) province = "DKI Jakarta";
+    companyId = `emp-cmp-${crypto.randomUUID()}`;
+    await db.insert(companies).values({
+      id: companyId,
+      name,
+      industry: "Teknologi",
+      province,
+      city,
+      sourceUrl: "employer-demo",
+      collectedOn: today,
+      collector: employer.email,
+    });
+  } else {
+    const [company] = await db
+      .select()
+      .from(companies)
+      .where(eq(companies.id, companyId))
+      .limit(1);
+    if (!company) {
+      throw new Error("Selected company no longer exists.");
+    }
+    if (!city) city = company.city;
+    if (!province) province = company.province;
+  }
+
+  const responsibilities =
+    input.responsibilities.trim() ||
+    `Demo posting created from the employer app by ${employer.email}.`;
+  const requirements =
+    input.requirements.trim() ||
+    "Requirements to be confirmed by the employer.";
+
+  const jobId = `emp-job-${crypto.randomUUID()}`;
+  await db.insert(jobs).values({
+    id: jobId,
+    companyId,
+    titleId: title,
+    titleEn: title,
+    responsibilitiesId: responsibilities,
+    responsibilitiesEn: responsibilities,
+    requirementsId: requirements,
+    requirementsEn: requirements,
+    province,
+    city,
+    jobType,
+    workType,
+    headcount: 1,
+    postedAt: today,
+    status: "open",
+    origin: "employer",
+    employerUserId: employer.id,
+    sourceUrl: "employer-demo",
+    collectedOn: today,
+    collector: employer.email,
+  });
+
+  return { jobId, companyId };
+}
