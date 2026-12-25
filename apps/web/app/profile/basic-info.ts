@@ -1,17 +1,10 @@
 // Basic information on My Profile: the shape and the one validator used by
 // the form (and later the API), so they can never disagree.
 import { isCityOf } from "../data/regions";
+import type { BasicInfo } from "@employment-star/db/resume";
 import type { FieldError } from "./job-intention";
 
-export type BasicInfo = {
-  fullName: string;
-  /** Normalized to +62 followed by 9–12 digits. */
-  whatsapp: string;
-  province: string;
-  city: string;
-  /** "" when not given. */
-  linkedinUrl: string;
-};
+export type { BasicInfo };
 
 export type BasicField = keyof BasicInfo;
 

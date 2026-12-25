@@ -11,6 +11,7 @@ import { validateSection, type SectionErrors } from "./sections";
 import {
   EMPTY_RESUME,
   isListSection,
+  parseContent,
   type ResumeContent,
   type SectionId,
 } from "./types";
@@ -38,15 +39,6 @@ type State = {
   version: number;
   updatedAt: Date | null;
 };
-
-// Rows written before a section existed still load; bad JSON must not crash a read.
-function parseContent(json: string): ResumeContent {
-  try {
-    return { ...EMPTY_RESUME, ...JSON.parse(json) };
-  } catch {
-    return EMPTY_RESUME;
-  }
-}
 
 function parseJson<T>(json: string | null): T | null {
   if (!json) return null;

@@ -26,7 +26,7 @@ function withPublicLogo<T extends { logoKey: string | null }>({
 
 // Unknown status is common in the imported catalog. Include those listings,
 // but don't claim they're open. Counts and profile listings share this rule.
-const listableJob = or(eq(jobs.status, "open"), isNull(jobs.status));
+export const listableJob = or(eq(jobs.status, "open"), isNull(jobs.status));
 
 /** Any company whose label names the industry: "FinTech" finds "FinTech / Digital
     Banking" and "IT Services / FinTech Solutions". */

@@ -14,7 +14,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import { inIndustry } from "../companies/catalog.server";
+import { inIndustry, listableJob } from "../companies/catalog.server";
 import { mainIndustry } from "../companies/industry";
 import { bareCity } from "../data/regions";
 import type { AppDb } from "@employment-star/db";
@@ -48,6 +48,9 @@ const summaryFields = {
   postedAt: jobs.postedAt,
   status: jobs.status,
 };
+
+/** Closed jobs stay readable; an employer's draft must never leave the employer app. */
+const publicJob = or(isNull(jobs.status), ne(jobs.status, "draft"));
 
 const selectSummaries = (db: AppDb) =>
   db
@@ -109,6 +112,7 @@ function filtersForQuery(filters: JobsFilters) {
     ? SALARY_RANGES[salaryRange]
     : filters;
   return and(
+    publicJob,
     keyword
       ? or(
           ...[
@@ -153,7 +157,8 @@ async function getFacets(db: AppDb): Promise<JobListing["facets"]> {
       monthly: sql<number>`case when ${monthlyPay} then 1 else 0 end`,
     })
     .from(jobs)
-    .innerJoin(companies, eq(jobs.companyId, companies.id));
+    .innerJoin(companies, eq(jobs.companyId, companies.id))
+    .where(publicJob);
 
   const industries = new Set<string>();
   const byProvince = new Map<string, Set<string>>();
@@ -228,7 +233,7 @@ export async function listOpenJobs(
     })
     .from(jobs)
     .innerJoin(companies, eq(jobs.companyId, companies.id))
-    .where(or(isNull(jobs.status), ne(jobs.status, "closed")))
+    .where(listableJob)
     .orderBy(...orderJobs("newest"));
   return rows.map(
     ({ experienceMinYears, skills, requirements, requirementsEn, ...row }) => ({
@@ -269,7 +274,7 @@ export async function getJobDetailWithSkills(
     })
     .from(jobs)
     .innerJoin(companies, eq(jobs.companyId, companies.id))
-    .where(eq(jobs.id, id))
+    .where(and(eq(jobs.id, id), publicJob))
     .limit(1);
   if (!row) return null;
 
@@ -279,11 +284,7 @@ export async function getJobDetailWithSkills(
   const city = eq(jobs.city, row.city);
   const related = await selectSummaries(db)
     .where(
-      and(
-        ne(jobs.id, row.id),
-        or(isNull(jobs.status), ne(jobs.status, "closed")),
-        or(industry, and(type, province)),
-      ),
+      and(ne(jobs.id, row.id), listableJob, or(industry, and(type, province))),
     )
     .orderBy(
       desc(industry),
@@ -351,7 +352,7 @@ export async function saveJob(db: AppDb, userId: string, jobId: string) {
   const job = await db
     .select({ id: jobs.id })
     .from(jobs)
-    .where(eq(jobs.id, jobId))
+    .where(and(eq(jobs.id, jobId), publicJob))
     .get();
   if (!job) return false;
 

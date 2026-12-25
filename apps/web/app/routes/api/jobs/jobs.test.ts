@@ -1,6 +1,14 @@
+import { eq } from "drizzle-orm";
 import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createDb } from "@employment-star/db";
+import { jobs, users } from "@employment-star/db/schema";
+import {
+  getJobDetail,
+  listOpenJobs,
+  saveJob,
+} from "../../../jobs/catalog.server";
 import { jobsContracts } from "../../../jobs/jobs.contracts";
 import { createTestD1 } from "../../../test/d1";
 import { createTestJobCatalog } from "../../../test/jobs";
@@ -242,6 +250,30 @@ describe("public jobs API", () => {
       ).toBe("NOT_FOUND");
     },
   );
+
+  it("never exposes an employer's draft", async () => {
+    const db = createDb(state.db);
+    await db
+      .update(jobs)
+      .set({ status: "draft", province: "Bali", city: "Kota Denpasar" })
+      .where(eq(jobs.id, "JOB-001"));
+    await db.insert(users).values({
+      id: "A",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const listing = await results("?size=50");
+    expect(listing.total).toBe(11);
+    expect(listing.facets.regions.map((r) => r.province)).not.toContain("Bali");
+    expect((await detail("JOB-001")).status).toBe(404);
+    expect((await listOpenJobs(db)).map(({ job }) => job.id)).not.toContain(
+      "JOB-001",
+    );
+    expect(await saveJob(db, "A", "JOB-001")).toBe(false);
+    const similar = await getJobDetail(db, "JOB-002");
+    expect(similar?.similarJobs.map((job) => job.id)).not.toContain("JOB-001");
+  });
 
   it("returns an empty catalog without loading demo jobs", async () => {
     state.db = createTestD1();
