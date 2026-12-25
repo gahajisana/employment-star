@@ -49,6 +49,17 @@ npm run dev                # starts both Workers: web :5173, employer :5174
 3. Open `http://localhost:5173/en/jobs` (or `GET /api/jobs`) - the new job is in
    the shared catalog. Uploaded icons are served at `/company-logos/...` on both
    Workers from the shared local R2 state.
+4. Open `http://localhost:5174/positions` to publish a draft, close an open
+   position, or reopen a closed one. Drafts never appear on the seeker site.
+5. Apply for the job on the seeker site, then open
+   `http://localhost:5174/id/resumes` (or `/en/resumes`) to filter CVs, unlock
+   the contact details with points, mark a candidate unsuitable, and send an
+   interview invitation. The invitation arrives in the seeker's messages and is
+   listed at `/id/interviews`.
+
+The CV and interview pages return 404 outside the local dev server
+(`APPLICANTS_ENABLED` in `apps/employer/app/lib/constants.ts`). Employer login
+has no OTP yet, so anyone could otherwise read real résumés in a preview.
 
 ## Database and migrations
 

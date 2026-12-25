@@ -1,4 +1,4 @@
-import { count, desc, eq, sql } from "drizzle-orm";
+import { count, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "@employment-star/db";
 import {
@@ -11,6 +11,7 @@ import { isCityOf } from "@employment-star/db/regions";
 import {
   JOB_TYPES,
   WORK_TYPES,
+  type JobStatus,
   type JobType,
   type WorkType,
 } from "@employment-star/db/types";
@@ -37,7 +38,7 @@ export interface RecentJob {
   jobType: string;
   workType: string;
   origin: "seed" | "employer";
-  status: "open" | "closed" | null;
+  status: JobStatus | null;
   postedAt: string | null;
   collectedOn: string;
 }
@@ -116,28 +117,32 @@ export async function listRecentJobs(
   db: AppDb,
   limit = 12,
 ): Promise<RecentJob[]> {
-  return db
-    .select({
-      id: jobs.id,
-      title: jobs.titleId,
-      companyName: companies.name,
-      companyLogoKey: companies.logoKey,
-      city: jobs.city,
-      province: jobs.province,
-      jobType: jobs.jobType,
-      workType: jobs.workType,
-      origin: jobs.origin,
-      status: jobs.status,
-      postedAt: jobs.postedAt,
-      collectedOn: jobs.collectedOn,
-    })
-    .from(jobs)
-    .innerJoin(companies, eq(jobs.companyId, companies.id))
-    .orderBy(
-      desc(sql`coalesce(${jobs.postedAt}, ${jobs.collectedOn})`),
-      desc(jobs.id),
-    )
-    .limit(limit);
+  return (
+    db
+      .select({
+        id: jobs.id,
+        title: jobs.titleId,
+        companyName: companies.name,
+        companyLogoKey: companies.logoKey,
+        city: jobs.city,
+        province: jobs.province,
+        jobType: jobs.jobType,
+        workType: jobs.workType,
+        origin: jobs.origin,
+        status: jobs.status,
+        postedAt: jobs.postedAt,
+        collectedOn: jobs.collectedOn,
+      })
+      .from(jobs)
+      .innerJoin(companies, eq(jobs.companyId, companies.id))
+      // This list is public; drafts belong to their employer only.
+      .where(or(isNull(jobs.status), ne(jobs.status, "draft")))
+      .orderBy(
+        desc(sql`coalesce(${jobs.postedAt}, ${jobs.collectedOn})`),
+        desc(jobs.id),
+      )
+      .limit(limit)
+  );
 }
 
 export interface CreateEmployerJobInput {
@@ -151,6 +156,7 @@ export interface CreateEmployerJobInput {
   responsibilities: string;
   requirements: string;
   logoKey?: string | null;
+  draft?: boolean;
 }
 
 function todayIso(now: Date): string {
@@ -262,8 +268,8 @@ export async function createEmployerJob(
     jobType,
     workType,
     headcount: 1,
-    postedAt: today,
-    status: "open",
+    postedAt: input.draft ? null : today,
+    status: input.draft ? "draft" : "open",
     origin: "employer",
     employerUserId: employer.id,
     sourceUrl: "employer-demo",
