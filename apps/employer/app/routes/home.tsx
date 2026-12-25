@@ -120,7 +120,7 @@ export async function action({ request }: Route.ActionArgs) {
         { status: 400 },
       );
     }
-    return redirect(draft ? "/positions" : "/?posted=1");
+    return redirect(draft ? "/en/positions?tab=draft" : "/?posted=1");
   }
 
   if (intent === "uploadLogo") {
@@ -281,7 +281,7 @@ export default function EmployerHome() {
               </p>
             </div>
             <div className="actions">
-              <Link to="/positions" className="button ghost">
+              <Link to="/en/positions" className="button ghost">
                 My positions
               </Link>
               <Form method="post">

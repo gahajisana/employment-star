@@ -8,6 +8,8 @@
     "./types": "./src/types.ts",
     "./company-logo": "./src/company-logo.ts",
     "./company-logo.server": "./src/company-logo.server.ts",
+    "./description": "./src/description.ts",
+    "./job-status": "./src/job-status.ts",
     "./regions": "./src/regions.ts",
     "./resume": "./src/resume.ts",
     "./skills": "./src/skills.ts",
@@ -21,7 +23,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote --config wrangler.jsonc"
   },
   "dependencies": {
-    "drizzle-orm": "^0.45.4"
+    "drizzle-orm": "^0.45.4",
+    "xss": "^1.0.17"
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.11",

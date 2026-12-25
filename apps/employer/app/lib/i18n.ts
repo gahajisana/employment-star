@@ -1,6 +1,6 @@
 import { data, useParams } from "react-router";
 
-import type { TimeZone } from "@employment-star/db/types";
+import type { SalaryPeriod, TimeZone } from "@employment-star/db/types";
 
 import { wallClock } from "./interview";
 
@@ -178,6 +178,117 @@ const en = {
   conversational: "Conversational",
   fluent: "Fluent",
   native: "Native",
+
+  positionsIntro: "Your vacancies, from draft to taken down.",
+  createPosition: "Post position",
+  editPosition: "Edit position",
+  tab_live: "Live",
+  tab_draft: "Draft",
+  tab_trash: "Recycle bin",
+  about_live: "Seekers can see these and apply.",
+  about_draft: "Only you can see these until you publish them.",
+  about_trash: "Taken down. Restore one to draft first to publish it again.",
+  positionStatus: "Position status",
+  searchPosition: "Search position title or city",
+  search: "Search",
+  jobType: "Job type",
+  fullTime: "Full-time",
+  partTime: "Part-time",
+  internship: "Internship",
+  contract: "Contract",
+  applicants: "{n} applicants",
+  applicantsOne: "1 applicant",
+  newApplicants: "{n} new",
+  updatedOn: "Updated {date}",
+  closesOn: "Closes {date}",
+  deadlinePassed: "Deadline passed, no longer accepting applications",
+  noPositions: "No positions here yet.",
+  noPositionsMatch: "No positions match your filters.",
+  positionCount: "{n} positions",
+  positionCountOne: "1 position",
+  noCity: "City not set",
+  salaryNegotiable: "Salary negotiable",
+  per_month: "per month",
+  per_year: "per year",
+  per_hour: "per hour",
+  edit: "Edit",
+  copy: "Copy",
+  publish: "Publish",
+  takeDown: "Take down",
+  restore: "Restore to draft",
+  actionOn: "{action}: {title}",
+  copyOf: "{title} (Copy)",
+  publishTitle: "Publish position?",
+  publishBody: "Seekers will see {title} and can apply for it.",
+  publishQuota: "Publish quota",
+  cost: "Cost",
+  takeDownTitle: "Move to recycle bin?",
+  takeDownBody:
+    "Nobody can apply for {title} any more. Existing applications are kept.",
+  insufficientQuota: "Insufficient quota",
+  done_saved: "Saved.",
+  done_published: "Position published.",
+  done_takedown: "Position moved to the recycle bin.",
+  done_restore: "Position restored to draft.",
+  done_copy: "Copy saved in Draft.",
+  done_noQuota: "Not enough publish quota. The position is still a draft.",
+
+  backToPositions: "Back to positions",
+  positionFormIntro: "Save a draft any time. A draft only needs a title.",
+  livePositionIntro: "This position stays live when you save it.",
+  aboutPosition: "About the position",
+  companyName: "Company name",
+  companyNameHint:
+    "Only for your first position. Choose a province and a city as well.",
+  positionTitle: "Position title",
+  workMode: "Work mode",
+  office: "On-site",
+  hybrid: "Hybrid",
+  remote: "Remote",
+  offSite: "Off-site",
+  location: "Location",
+  chooseProvince: "Choose a province",
+  chooseCity: "Choose a city",
+  workAddress: "Work address",
+  salary: "Salary",
+  salaryMin: "Minimum salary (Rp)",
+  salaryMax: "Maximum salary (Rp)",
+  salaryPeriod: "Salary period",
+  month: "Per month",
+  year: "Per year",
+  hour: "Per hour",
+  lookingFor: "Who you are looking for",
+  educationRequired: "Education required",
+  notRequired: "Not required",
+  exp_0: "Fresh graduates welcome",
+  "exp_1-2": "1–2 years",
+  "exp_3-5": "3–5 years",
+  "exp_5+": "More than 5 years",
+  requiredSkills: "Required skills",
+  requiredSkillsHint: "Type a skill, then press Enter (1 to 10)",
+  removeSkill: "Remove {name}",
+  jobDescription: "Job description",
+  jobDescriptionLabel: "Responsibilities and requirements",
+  imageHint: "Images: JPG, PNG or WebP, up to 2 MB.",
+  deadline: "Application deadline (optional)",
+  quotaLeft: "Publish quota left: {n}",
+  saveDraft: "Save as draft",
+  saveChanges: "Save changes",
+  publishPosition: "Publish position",
+  leaveUnsaved: "Your changes are not saved yet. Leave this page?",
+  fixFields: "Check the fields marked in red.",
+  errorTitle: "Enter a title of 2 to 100 characters, without HTML.",
+  errorCompany: "Enter a company name of 2 to 120 characters.",
+  errorCity: "Choose a province and a city.",
+  errorWorkAddress:
+    "Enter the work address (up to 200 characters), or choose Remote.",
+  errorSalary:
+    "Enter both amounts, above 0. The minimum cannot be higher than the maximum.",
+  errorSkills: "Add 1 to 10 skills of 2 to 40 characters each.",
+  errorDescription: "Write a description of 20 to 5,000 characters.",
+  errorDeadline: "Choose today or a later date.",
+  imageFailed:
+    "The image could not be uploaded. Use JPG, PNG or WebP up to 2 MB.",
 };
 export type MessageKey = keyof typeof en;
 
@@ -349,6 +460,121 @@ const id: Record<MessageKey, string> = {
   conversational: "Percakapan",
   fluent: "Lancar",
   native: "Bahasa ibu",
+
+  positionsIntro:
+    "Lowongan perusahaanmu, dari draf sampai yang sudah diturunkan.",
+  createPosition: "Buat posisi",
+  editPosition: "Ubah posisi",
+  tab_live: "Tayang",
+  tab_draft: "Draf",
+  tab_trash: "Tempat sampah",
+  about_live: "Terlihat oleh pencari kerja dan bisa dilamar.",
+  about_draft: "Hanya terlihat olehmu sampai diterbitkan.",
+  about_trash:
+    "Sudah diturunkan. Pulihkan ke draf dulu kalau mau diterbitkan lagi.",
+  positionStatus: "Status posisi",
+  searchPosition: "Cari nama posisi atau kota",
+  search: "Cari",
+  jobType: "Jenis pekerjaan",
+  fullTime: "Penuh waktu",
+  partTime: "Paruh waktu",
+  internship: "Magang",
+  contract: "Kontrak",
+  applicants: "{n} pelamar",
+  applicantsOne: "1 pelamar",
+  newApplicants: "{n} baru",
+  updatedOn: "Diperbarui {date}",
+  closesOn: "Ditutup {date}",
+  deadlinePassed: "Batas waktu lewat, tidak menerima lamaran lagi",
+  noPositions: "Belum ada posisi di sini.",
+  noPositionsMatch: "Tidak ada posisi yang sesuai filter.",
+  positionCount: "{n} posisi",
+  positionCountOne: "1 posisi",
+  noCity: "Kota belum diisi",
+  salaryNegotiable: "Gaji dapat dinegosiasikan",
+  per_month: "per bulan",
+  per_year: "per tahun",
+  per_hour: "per jam",
+  edit: "Ubah",
+  copy: "Salin",
+  publish: "Terbitkan",
+  takeDown: "Turunkan",
+  restore: "Pulihkan ke draf",
+  actionOn: "{action}: {title}",
+  copyOf: "{title} (Salinan)",
+  publishTitle: "Terbitkan posisi?",
+  publishBody: "{title} akan terlihat oleh pencari kerja dan bisa dilamar.",
+  publishQuota: "Sisa kuota terbit",
+  cost: "Biaya",
+  takeDownTitle: "Pindahkan ke tempat sampah?",
+  takeDownBody:
+    "{title} tidak bisa dilamar lagi. Pelamar yang sudah masuk tetap tersimpan.",
+  insufficientQuota: "Kuota tidak cukup",
+  done_saved: "Tersimpan.",
+  done_published: "Posisi sudah tayang.",
+  done_takedown: "Posisi dipindahkan ke tempat sampah.",
+  done_restore: "Posisi dipulihkan ke Draf.",
+  done_copy: "Salinan disimpan di Draf.",
+  done_noQuota: "Kuota terbit tidak cukup. Posisinya masih berupa draf.",
+
+  backToPositions: "Kembali ke daftar posisi",
+  positionFormIntro:
+    "Simpan sebagai draf kapan saja. Untuk draf, cukup isi nama posisinya.",
+  livePositionIntro: "Posisi ini tetap tayang setelah disimpan.",
+  aboutPosition: "Tentang posisi",
+  companyName: "Nama perusahaan",
+  companyNameHint:
+    "Hanya untuk posisi pertamamu. Pilih juga provinsi dan kotanya.",
+  positionTitle: "Nama posisi",
+  workMode: "Mode kerja",
+  office: "Di kantor",
+  hybrid: "Hibrida",
+  remote: "Jarak jauh",
+  offSite: "Di luar kantor",
+  location: "Lokasi",
+  chooseProvince: "Pilih provinsi",
+  chooseCity: "Pilih kota",
+  workAddress: "Alamat kerja",
+  salary: "Gaji",
+  salaryMin: "Gaji minimum (Rp)",
+  salaryMax: "Gaji maksimum (Rp)",
+  salaryPeriod: "Periode gaji",
+  month: "Per bulan",
+  year: "Per tahun",
+  hour: "Per jam",
+  lookingFor: "Yang dicari",
+  educationRequired: "Pendidikan yang dipersyaratkan",
+  notRequired: "Tidak dipersyaratkan",
+  exp_0: "Fresh graduate dipersilakan",
+  "exp_1-2": "1–2 tahun",
+  "exp_3-5": "3–5 tahun",
+  "exp_5+": "Lebih dari 5 tahun",
+  requiredSkills: "Keahlian yang dibutuhkan",
+  requiredSkillsHint: "Ketik keahlian, lalu tekan Enter (1 sampai 10)",
+  removeSkill: "Hapus {name}",
+  jobDescription: "Deskripsi pekerjaan",
+  jobDescriptionLabel: "Tanggung jawab dan kualifikasi",
+  imageHint: "Gambar JPG, PNG, atau WebP, maksimal 2 MB.",
+  deadline: "Batas waktu lamaran (opsional)",
+  quotaLeft: "Sisa kuota terbit: {n}",
+  saveDraft: "Simpan sebagai draf",
+  saveChanges: "Simpan perubahan",
+  publishPosition: "Terbitkan posisi",
+  leaveUnsaved: "Perubahanmu belum disimpan. Tetap tinggalkan halaman ini?",
+  fixFields: "Periksa isian yang ditandai merah.",
+  errorTitle: "Isi nama posisi, 2 sampai 100 karakter, tanpa HTML.",
+  errorCompany: "Isi nama perusahaan, 2 sampai 120 karakter.",
+  errorCity: "Pilih provinsi dan kota.",
+  errorWorkAddress:
+    "Isi alamat kerja (maksimal 200 karakter), atau pilih mode Jarak jauh.",
+  errorSalary:
+    "Isi kedua angka, lebih dari 0. Minimum tidak boleh lebih besar dari maksimum.",
+  errorSkills:
+    "Tambahkan 1 sampai 10 keahlian, masing-masing 2 sampai 40 karakter.",
+  errorDescription: "Tulis deskripsi, 20 sampai 5.000 karakter.",
+  errorDeadline: "Pilih hari ini atau tanggal setelahnya.",
+  imageFailed:
+    "Gambar gagal diunggah. Pakai JPG, PNG, atau WebP, maksimal 2 MB.",
 };
 const packs = { en, id };
 
@@ -391,6 +617,28 @@ export function formatDate(lang: Lang, date: Date): string {
     dateStyle: "medium",
     timeZone: "Asia/Jakarta",
   }).format(date);
+}
+
+/** An ISO calendar day (YYYY-MM-DD). */
+export const formatDay = (lang: Lang, day: string) =>
+  formatDate(lang, new Date(`${day}T00:00:00Z`));
+
+const rupiah = (amount: number) =>
+  `Rp${new Intl.NumberFormat("id-ID").format(amount)}`;
+
+export function salaryText(
+  t: Translate,
+  job: {
+    salaryMin: number | null;
+    salaryMax: number | null;
+    salaryPeriod: SalaryPeriod | null;
+  },
+): string {
+  const range = [job.salaryMin, job.salaryMax]
+    .filter((amount) => amount !== null)
+    .map(rupiah);
+  if (range.length === 0) return t("salaryNegotiable");
+  return `${[...new Set(range)].join("–")} ${t(`per_${job.salaryPeriod ?? "month"}`)}`;
 }
 
 /** Date and time as the clock shows them in the interview's own zone. */

@@ -180,6 +180,10 @@ export const jobs = sqliteTable(
     salaryMin: integer("salary_min_idr"),
     salaryMax: integer("salary_max_idr"),
     salaryPeriod: text("salary_period", { enum: SALARY_PERIODS }),
+    // Sanitized HTML from the employer editor. When set, requirementsId holds
+    // its plain text for search; null means an older, plain-text job.
+    description: text("description"),
+    deadline: text("deadline"), // Last day to apply (YYYY-MM-DD), Jakarta time.
     postedAt: text("posted_at"), // ISO date (YYYY-MM-DD), distinct from collectedOn.
     status: text("status", { enum: JOB_STATUSES }),
     origin: text("origin", { enum: JOB_ORIGINS }).notNull().default("seed"),
@@ -190,6 +194,7 @@ export const jobs = sqliteTable(
     sourceUrl: text("source_url").notNull(),
     collectedOn: text("collected_on").notNull(),
     collector: text("collector").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }),
   },
   (table) => [
     index("jobs_company_idx").on(table.companyId),
@@ -358,6 +363,20 @@ export const employerPoints = sqliteTable("employer_points", {
     .references(() => employerUsers.id, { onDelete: "cascade" }),
   balance: integer("balance").notNull(),
 });
+
+// shortcut: how many positions an employer may still publish; replace with the
+// membership quota ledger, like employer_points. No row yet means the starting quota.
+export const employerQuotas = sqliteTable(
+  "employer_quotas",
+  {
+    employerUserId: text("employer_user_id")
+      .primaryKey()
+      .references(() => employerUsers.id, { onDelete: "cascade" }),
+    publishes: integer("publishes").notNull(),
+  },
+  // Publishing without quota fails here and rolls the whole batch back.
+  (table) => [check("employer_quotas_publishes", sql`${table.publishes} >= 0`)],
+);
 
 export type UserRecord = typeof users.$inferSelect;
 export type EmployerUserRecord = typeof employerUsers.$inferSelect;

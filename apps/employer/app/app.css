@@ -913,3 +913,174 @@ dialog .actions {
 .table tbody a {
   font-weight: 600;
 }
+
+/* Positions: list and form. */
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tab-about {
+  margin: 10px 0 0;
+  color: #526077;
+}
+
+.position {
+  align-items: center;
+}
+
+.position h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 18px;
+}
+
+.position > .actions {
+  margin-left: auto;
+}
+
+.applicants {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.applicants strong {
+  font-size: 20px;
+}
+
+.total {
+  margin: 0;
+  text-align: center;
+  color: #526077;
+}
+
+.form {
+  margin-top: 24px;
+  padding-top: 0;
+}
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 0;
+}
+
+.form-section + .form-section,
+.form-foot {
+  border-top: 1px solid var(--line);
+}
+
+.form-section h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.form-section .row[hidden] {
+  display: none;
+}
+
+.form-foot {
+  padding-top: 24px;
+}
+
+.banner + .form-foot {
+  margin-top: 16px;
+}
+
+.quota {
+  flex: 1 1 180px;
+  color: #526077;
+}
+
+.short {
+  max-width: 280px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--brand);
+}
+
+.skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill-chips .chip {
+  min-height: 44px;
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field .error,
+.form-section > .error {
+  font-size: 14px;
+  color: #b3261e;
+}
+
+.field [aria-invalid="true"],
+.editor[data-invalid] {
+  border-color: #b3261e;
+}
+
+.editor {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-weight: 400;
+}
+
+.editor:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.editor > :first-child {
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 10px 10px 0 0;
+  background: var(--page);
+}
+
+.editor .w-e-toolbar {
+  background: transparent;
+}
+
+.editor-area,
+.editor .w-e-text-container [data-slate-editor] {
+  min-height: 240px;
+}
+
+.editor .w-e-text-container {
+  border-radius: 0 0 10px 10px;
+  font-size: 15px;
+}
+
+.editor-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
