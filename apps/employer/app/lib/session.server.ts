@@ -1,4 +1,9 @@
-import { createSessionStorage, type SessionStorage } from "react-router";
+import {
+  createSessionStorage,
+  data,
+  redirect,
+  type SessionStorage,
+} from "react-router";
 
 import { createDb, type AppDb } from "@employment-star/db";
 import {
@@ -9,6 +14,8 @@ import {
   updateEmployerSessionExpiry,
 } from "@employment-star/db/repositories/employer.server";
 import type { EmployerUserRecord } from "@employment-star/db/schema";
+
+import { APPLICANTS_ENABLED } from "./constants";
 
 /** Deliberately distinct from the seeker cookie in apps/web (`__es_session`). */
 export const EMPLOYER_SESSION_COOKIE_NAME = "__es_employer_session";
@@ -111,6 +118,26 @@ export async function getCurrentEmployer(
   const user = await findEmployerUserById(db, employerUserId);
   if (!user) return null;
   return user;
+}
+
+/** The signed-in employer, or a redirect to the sign-in form. */
+export async function requireEmployer(
+  request: Request,
+  env: EmployerSessionEnv,
+): Promise<EmployerUserRecord> {
+  const employer = await getCurrentEmployer(request, env);
+  if (!employer) throw redirect("/");
+  return employer;
+}
+
+/** Same, for pages that show applicants' personal data. */
+export async function requireApplicantAccess(
+  request: Request,
+  env: EmployerSessionEnv,
+  enabled = APPLICANTS_ENABLED,
+): Promise<EmployerUserRecord> {
+  if (!enabled) throw data(null, { status: 404 });
+  return requireEmployer(request, env);
 }
 
 /** Persists a new employer session in D1 and returns the Set-Cookie value. */

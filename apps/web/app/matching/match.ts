@@ -1,14 +1,15 @@
 import { bareCity } from "../data/regions";
+import { EDUCATION_RANK as RANK } from "@employment-star/db/types";
 import type { EducationLevel, WorkType } from "../jobs/types";
 import type { JobIntention } from "../profile/job-intention";
 import { currentYearMonth } from "../resume/sections";
 import type { ResumeContent, YearMonth } from "../resume/types";
+import { mergedMonths } from "@employment-star/db/resume";
 import {
   canonicalSkill,
-  containsWords,
   GENERAL_SKILLS,
-  isKnownSkill,
   norm,
+  skillCovered,
   words,
 } from "./skills";
 
@@ -98,30 +99,6 @@ export const ROC_WEIGHTS = rocWeights();
 /** Profile Matching GAP table (0→5, −1→4 … −4→1). Over-qualified (GAP > 0) counts as GAP 0, so it never lowers the score. */
 const gapValue = (gap: number) => 5 + Math.max(-4, Math.min(0, gap));
 
-// CV DEGREES use the same names, so one map ranks both lists.
-export const RANK: Record<EducationLevel, number> = {
-  highSchool: 1,
-  vocationalHighSchool: 1,
-  generalDiploma: 2,
-  diploma: 2,
-  appliedBachelorSDegree: 3,
-  bachelorSDegree: 3,
-  masterSDegree: 4,
-  doctorate: 5,
-};
-
-/** "Advanced Excel" covers "Excel". "React" does not cover "React Native": both are known skills. */
-export const skillCovered = (cv: string[], wanted: string) => {
-  const w = words(canonicalSkill(wanted));
-  return cv.some((s) => {
-    const c = words(canonicalSkill(s));
-    return (
-      containsWords(c, w) ||
-      (containsWords(w, c) && !(isKnownSkill(s) && isKnownSkill(wanted)))
-    );
-  });
-};
-
 /** Words of a job title, with the common spellings of the same role made equal. */
 const roleWords = (title: string) =>
   words(
@@ -152,30 +129,6 @@ export function isRelevant(profile: MatchProfile, job: MatchJob) {
       .flat()
       .some((s) => !GENERAL_SKILLS.has(s) && skillCovered(profile.skills, s))
   );
-}
-
-const toMonths = (ym: YearMonth) => {
-  const [y, m] = ym.split("-").map(Number);
-  return y * 12 + m - 1;
-};
-
-/** Months covered by the periods, inclusive, with overlaps merged. */
-function mergedMonths(
-  periods: { start: YearMonth; end: YearMonth | null }[],
-  today: YearMonth,
-) {
-  const spans = periods
-    .map((p) => [toMonths(p.start), toMonths(p.end ?? today)] as const)
-    .filter(([a, b]) => a <= b)
-    .sort((x, y) => x[0] - y[0]);
-  let total = 0;
-  let last = -Infinity;
-  for (const [a, b] of spans) {
-    const from = Math.max(a, last + 1);
-    if (b >= from) total += b - from + 1;
-    last = Math.max(last, b);
-  }
-  return total;
 }
 
 export function toMatchProfile(
