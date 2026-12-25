@@ -64,6 +64,20 @@
       "when": 1798020065965,
       "tag": "0008_fix_employer_user_fk",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798167449793,
+      "tag": "0009_interviews_and_contact_unlocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798184197746,
+      "tag": "0010_position_editor",
+      "breakpoints": true
     }
   ]
 }

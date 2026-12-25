@@ -11,6 +11,9 @@ import {
 
 import {
   APPLICATION_STATUSES,
+  INTERVIEW_FORMATS,
+  INTERVIEW_RESULTS,
+  INTERVIEW_STATES,
   JOB_ORIGINS,
   JOB_STATUSES,
   JOB_TYPES,
@@ -19,6 +22,7 @@ import {
   WORK_TYPES,
   type EducationLevel,
   type LanguageRequirement,
+  type TimeZone,
 } from "./types";
 
 export const users = sqliteTable("users", {
@@ -176,6 +180,10 @@ export const jobs = sqliteTable(
     salaryMin: integer("salary_min_idr"),
     salaryMax: integer("salary_max_idr"),
     salaryPeriod: text("salary_period", { enum: SALARY_PERIODS }),
+    // Sanitized HTML from the employer editor. When set, requirementsId holds
+    // its plain text for search; null means an older, plain-text job.
+    description: text("description"),
+    deadline: text("deadline"), // Last day to apply (YYYY-MM-DD), Jakarta time.
     postedAt: text("posted_at"), // ISO date (YYYY-MM-DD), distinct from collectedOn.
     status: text("status", { enum: JOB_STATUSES }),
     origin: text("origin", { enum: JOB_ORIGINS }).notNull().default("seed"),
@@ -186,6 +194,7 @@ export const jobs = sqliteTable(
     sourceUrl: text("source_url").notNull(),
     collectedOn: text("collected_on").notNull(),
     collector: text("collector").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }),
   },
   (table) => [
     index("jobs_company_idx").on(table.companyId),
@@ -306,6 +315,69 @@ export const messages = sqliteTable(
   ],
 );
 
+// One row per application: a new schedule updates it.
+export const interviews = sqliteTable("interviews", {
+  applicationId: text("application_id")
+    .primaryKey()
+    .references(() => applications.id, { onDelete: "cascade" }),
+  scheduledAt: integer("scheduled_at", { mode: "timestamp_ms" }).notNull(),
+  zone: text("zone").$type<TimeZone>().notNull(),
+  format: text("format", { enum: INTERVIEW_FORMATS }).notNull(),
+  meetingLink: text("meeting_link"),
+  address: text("address"),
+  contactNote: text("contact_note"),
+  message: text("message"),
+  state: text("state", { enum: INTERVIEW_STATES })
+    .notNull()
+    .default("scheduled"),
+  result: text("result", { enum: INTERVIEW_RESULTS })
+    .notNull()
+    .default("pending"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+// A row means the company paid once and its team sees the seeker's contact.
+export const contactUnlocks = sqliteTable(
+  "contact_unlocks",
+  {
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Tells the request that created the row, so only that one is charged.
+    requestId: text("request_id").notNull(),
+    cost: integer("cost").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.companyId, table.userId] })],
+);
+
+// shortcut: a bare balance per employer account; replace with the membership
+// quota ledger once it exists. No row yet means the starting balance.
+export const employerPoints = sqliteTable("employer_points", {
+  employerUserId: text("employer_user_id")
+    .primaryKey()
+    .references(() => employerUsers.id, { onDelete: "cascade" }),
+  balance: integer("balance").notNull(),
+});
+
+// shortcut: how many positions an employer may still publish; replace with the
+// membership quota ledger, like employer_points. No row yet means the starting quota.
+export const employerQuotas = sqliteTable(
+  "employer_quotas",
+  {
+    employerUserId: text("employer_user_id")
+      .primaryKey()
+      .references(() => employerUsers.id, { onDelete: "cascade" }),
+    publishes: integer("publishes").notNull(),
+  },
+  // Publishing without quota fails here and rolls the whole batch back.
+  (table) => [check("employer_quotas_publishes", sql`${table.publishes} >= 0`)],
+);
+
 export type UserRecord = typeof users.$inferSelect;
 export type EmployerUserRecord = typeof employerUsers.$inferSelect;
 export type EmployerSessionRecord = typeof employerSessions.$inferSelect;
@@ -314,4 +386,5 @@ export type SessionRecord = typeof sessions.$inferSelect;
 export type ResumeRecord = typeof resumes.$inferSelect;
 export type ResumeVersionRecord = typeof resumeVersions.$inferSelect;
 export type ApplicationRecord = typeof applications.$inferSelect;
+export type InterviewRecord = typeof interviews.$inferSelect;
 export type MessageRecord = typeof messages.$inferSelect;

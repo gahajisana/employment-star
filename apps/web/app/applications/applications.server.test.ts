@@ -1,6 +1,8 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDb, type AppDb } from "@employment-star/db";
+import { jobs } from "@employment-star/db/schema";
 import { saveJobIntention, saveSection } from "../resume/resume.server";
 import { createTestD1 } from "../test/d1";
 import {
@@ -143,10 +145,31 @@ describe("applyForJob", () => {
     ).toHaveLength(1);
   });
 
+  it("treats an employer's draft as a missing job", async () => {
+    await fillResumeToApplyThreshold("A");
+    await seedJob("J3", "draft");
+    expect(await applyForJob(db, "A", "J3")).toMatchObject({
+      ok: false,
+      code: "job_not_found",
+    });
+    expect(await getApplicationState(db, "A", "J3")).toMatchObject({
+      jobOpen: false,
+    });
+  });
+
   it("rejects closed and missing jobs", async () => {
     await fillResumeToApplyThreshold("A");
     await seedJob("J2", "closed");
     expect(await applyForJob(db, "A", "J2")).toMatchObject({
+      ok: false,
+      code: "job_closed",
+    });
+    await seedJob("J3", "open");
+    await db
+      .update(jobs)
+      .set({ deadline: "2020-01-01" })
+      .where(eq(jobs.id, "J3"));
+    expect(await applyForJob(db, "A", "J3")).toMatchObject({
       ok: false,
       code: "job_closed",
     });

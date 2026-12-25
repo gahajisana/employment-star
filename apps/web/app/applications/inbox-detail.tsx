@@ -85,7 +85,9 @@ function InterviewDetails({ message }: { message: MessageRecord }) {
       {format && (
         <div className="flex flex-wrap justify-between gap-x-3">
           <dt className="text-gray-600">{t("interviewFormat")}</dt>
-          <dd className="m-0 font-semibold">{format}</dd>
+          <dd className="m-0 font-semibold">
+            {format === "online" || format === "onSite" ? t(format) : format}
+          </dd>
         </div>
       )}
       {details && (
@@ -196,6 +198,8 @@ export function InboxDetail({
       ? (invitation ?? latestProgress)
       : latestProgress);
 
+  const reason = notification && payloadFields(notification).reason;
+
   return (
     <section
       aria-labelledby="message-detail-heading"
@@ -237,6 +241,11 @@ export function InboxDetail({
               jobTitle={jobTitle?.text ?? job?.title}
             />
           </p>
+          {reason && (
+            <p className="m-0 mt-1.5 wrap-break-word whitespace-pre-line">
+              {reason}
+            </p>
+          )}
           {message && (
             <time
               className="mt-1.5 block text-xs text-gray-600"

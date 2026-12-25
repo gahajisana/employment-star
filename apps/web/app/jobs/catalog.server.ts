@@ -14,10 +14,12 @@ import {
   sql,
 } from "drizzle-orm";
 
-import { inIndustry } from "../companies/catalog.server";
+import { inIndustry, listableJob } from "../companies/catalog.server";
 import { mainIndustry } from "../companies/industry";
 import { bareCity } from "../data/regions";
 import type { AppDb } from "@employment-star/db";
+import { sanitizeDescription } from "@employment-star/db/description";
+import { publicJobStatus } from "@employment-star/db/job-status";
 import { companies, jobs, savedJobs } from "@employment-star/db/schema";
 import { extractSkills } from "../matching/skills";
 import { SALARY_RANGES, type JobsFilters } from "./browse";
@@ -46,8 +48,11 @@ const summaryFields = {
   salaryMax: jobs.salaryMax,
   salaryPeriod: jobs.salaryPeriod,
   postedAt: jobs.postedAt,
-  status: jobs.status,
+  status: publicJobStatus,
 };
+
+/** Closed jobs stay readable; an employer's draft must never leave the employer app. */
+const publicJob = or(isNull(jobs.status), ne(jobs.status, "draft"));
 
 const selectSummaries = (db: AppDb) =>
   db
@@ -109,6 +114,7 @@ function filtersForQuery(filters: JobsFilters) {
     ? SALARY_RANGES[salaryRange]
     : filters;
   return and(
+    publicJob,
     keyword
       ? or(
           ...[
@@ -153,7 +159,8 @@ async function getFacets(db: AppDb): Promise<JobListing["facets"]> {
       monthly: sql<number>`case when ${monthlyPay} then 1 else 0 end`,
     })
     .from(jobs)
-    .innerJoin(companies, eq(jobs.companyId, companies.id));
+    .innerJoin(companies, eq(jobs.companyId, companies.id))
+    .where(publicJob);
 
   const industries = new Set<string>();
   const byProvince = new Map<string, Set<string>>();
@@ -228,7 +235,7 @@ export async function listOpenJobs(
     })
     .from(jobs)
     .innerJoin(companies, eq(jobs.companyId, companies.id))
-    .where(or(isNull(jobs.status), ne(jobs.status, "closed")))
+    .where(listableJob)
     .orderBy(...orderJobs("newest"));
   return rows.map(
     ({ experienceMinYears, skills, requirements, requirementsEn, ...row }) => ({
@@ -259,6 +266,7 @@ export async function getJobDetailWithSkills(
       responsibilitiesEn: jobs.responsibilitiesEn,
       requirements: jobs.requirementsId,
       requirementsEn: jobs.requirementsEn,
+      description: jobs.description,
       skills: jobs.skills,
       experienceMinYears: jobs.experienceMinYears,
       experienceMaxYears: jobs.experienceMaxYears,
@@ -269,7 +277,7 @@ export async function getJobDetailWithSkills(
     })
     .from(jobs)
     .innerJoin(companies, eq(jobs.companyId, companies.id))
-    .where(eq(jobs.id, id))
+    .where(and(eq(jobs.id, id), publicJob))
     .limit(1);
   if (!row) return null;
 
@@ -279,11 +287,7 @@ export async function getJobDetailWithSkills(
   const city = eq(jobs.city, row.city);
   const related = await selectSummaries(db)
     .where(
-      and(
-        ne(jobs.id, row.id),
-        or(isNull(jobs.status), ne(jobs.status, "closed")),
-        or(industry, and(type, province)),
-      ),
+      and(ne(jobs.id, row.id), listableJob, or(industry, and(type, province))),
     )
     .orderBy(
       desc(industry),
@@ -298,6 +302,7 @@ export async function getJobDetailWithSkills(
     responsibilitiesEn,
     requirements,
     requirementsEn,
+    description,
     skills,
     experienceMinYears,
     experienceMaxYears,
@@ -314,6 +319,7 @@ export async function getJobDetailWithSkills(
     responsibilitiesEn,
     requirements,
     requirementsEn,
+    description: description && sanitizeDescription(description),
     experience:
       experienceMinYears === null || experienceMaxYears === null
         ? null
@@ -333,7 +339,8 @@ export async function listSavedJobs(
 ): Promise<JobSummary[]> {
   const rows = await selectSummaries(db)
     .innerJoin(savedJobs, eq(savedJobs.jobId, jobs.id))
-    .where(eq(savedJobs.userId, userId))
+    // A saved job may have gone back to its employer's drafts.
+    .where(and(eq(savedJobs.userId, userId), publicJob))
     .orderBy(desc(savedJobs.savedAt), desc(savedJobs.jobId));
   return rows.map(summarize);
 }
@@ -351,7 +358,7 @@ export async function saveJob(db: AppDb, userId: string, jobId: string) {
   const job = await db
     .select({ id: jobs.id })
     .from(jobs)
-    .where(eq(jobs.id, jobId))
+    .where(and(eq(jobs.id, jobId), publicJob))
     .get();
   if (!job) return false;
 

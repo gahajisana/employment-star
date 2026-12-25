@@ -1,6 +1,15 @@
+import { eq } from "drizzle-orm";
 import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createDb } from "@employment-star/db";
+import { jobs, users } from "@employment-star/db/schema";
+import {
+  getJobDetail,
+  listSavedJobs,
+  listOpenJobs,
+  saveJob,
+} from "../../../jobs/catalog.server";
 import { jobsContracts } from "../../../jobs/jobs.contracts";
 import { createTestD1 } from "../../../test/d1";
 import { createTestJobCatalog } from "../../../test/jobs";
@@ -47,6 +56,38 @@ async function results(query?: string) {
   expect(response.status).toBe(200);
   return jobsContracts.list.responses[200].assert(await response.json());
 }
+
+describe("employer positions", () => {
+  const change = (values: Partial<typeof jobs.$inferInsert>) =>
+    createDb(state.db).update(jobs).set(values).where(eq(jobs.id, "JOB-001"));
+
+  it("counts an open job as closed after its deadline", async () => {
+    const db = createDb(state.db);
+    const open = async () => (await listOpenJobs(db)).map(({ job }) => job.id);
+    await change({ status: "open", deadline: "2999-01-01" });
+    expect((await getJobDetail(db, "JOB-001"))?.job.status).toBe("open");
+    expect(await open()).toContain("JOB-001");
+    await change({ deadline: "2020-01-01" });
+    expect((await getJobDetail(db, "JOB-001"))?.job.status).toBe("closed");
+    expect(await open()).not.toContain("JOB-001");
+  });
+
+  it("hides a saved job that went back to draft", async () => {
+    const db = createDb(state.db);
+    const now = new Date();
+    await db.insert(users).values({ id: "U1", createdAt: now, updatedAt: now });
+    await saveJob(db, "U1", "JOB-001");
+    expect(await listSavedJobs(db, "U1")).toHaveLength(1);
+    await change({ status: "draft" });
+    expect(await listSavedJobs(db, "U1")).toEqual([]);
+  });
+
+  it("cleans the stored description again before showing it", async () => {
+    await change({ description: "<p>Halo<script>x()</script></p>" });
+    const job = await getJobDetail(createDb(state.db), "JOB-001");
+    expect(job?.description).toBe("<p>Halo</p>");
+  });
+});
 
 describe("public jobs API", () => {
   it("returns nine jobs by default with stable pages and unfiltered catalog facets", async () => {
@@ -242,6 +283,30 @@ describe("public jobs API", () => {
       ).toBe("NOT_FOUND");
     },
   );
+
+  it("never exposes an employer's draft", async () => {
+    const db = createDb(state.db);
+    await db
+      .update(jobs)
+      .set({ status: "draft", province: "Bali", city: "Kota Denpasar" })
+      .where(eq(jobs.id, "JOB-001"));
+    await db.insert(users).values({
+      id: "A",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const listing = await results("?size=50");
+    expect(listing.total).toBe(11);
+    expect(listing.facets.regions.map((r) => r.province)).not.toContain("Bali");
+    expect((await detail("JOB-001")).status).toBe(404);
+    expect((await listOpenJobs(db)).map(({ job }) => job.id)).not.toContain(
+      "JOB-001",
+    );
+    expect(await saveJob(db, "A", "JOB-001")).toBe(false);
+    const similar = await getJobDetail(db, "JOB-002");
+    expect(similar?.similarJobs.map((job) => job.id)).not.toContain("JOB-001");
+  });
 
   it("returns an empty catalog without loading demo jobs", async () => {
     state.db = createTestD1();

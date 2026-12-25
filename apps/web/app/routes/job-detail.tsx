@@ -410,6 +410,7 @@ export default function JobDetail() {
     responsibilitiesEn,
     requirements,
     requirementsEn,
+    description,
     experience,
     headcount,
     workAddress,
@@ -553,7 +554,11 @@ export default function JobDetail() {
                     >
                       {t("jobDescription")}
                     </h2>
-                    {responsibilitiesText.text || requirementsText.text ? (
+                    {description ? (
+                      <div className="mt-4 text-[15px] leading-relaxed text-[#334155]">
+                        <JobText key={job.id} html={description} />
+                      </div>
+                    ) : responsibilitiesText.text || requirementsText.text ? (
                       <div className="mt-4 space-y-6 text-[15px] leading-relaxed text-[#334155]">
                         <div>
                           <h3 className="m-0 mb-2 text-base font-semibold text-ink">
