@@ -64,18 +64,49 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Upload build artifact
+      - name: Upload web build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: worker-build
+          name: worker-build-web
           path: |
-            build/
-            .wrangler/
+            apps/web/build/
+            apps/web/.wrangler/
           include-hidden-files: true
           retention-days: 7
 
+      - name: Upload employer build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: worker-build-employer
+          path: |
+            apps/employer/build/
+            apps/employer/.wrangler/
+          include-hidden-files: true
+          retention-days: 7
+
+  migrate-production:
+    name: Apply D1 Migrations
+    needs: build-test
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Apply remote migrations
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          command: d1 migrations apply DB --remote --config packages/db/wrangler.jsonc
+
   deploy-preview:
-    name: Preview Deploy
+    name: Preview Deploy (${{ matrix.app }})
     needs: build-test
     if: >-
       github.event_name == 'pull_request' &&
@@ -87,6 +118,12 @@ jobs:
       actions: read
       contents: read
       pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # Employer previews intentionally share the production D1 for now;
+        # demo postings land in the same catalog (accepted risk).
+        app: [web, employer]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -99,8 +136,8 @@ jobs:
       - name: Download build artifact
         uses: actions/download-artifact@v8
         with:
-          name: worker-build
-          path: .
+          name: worker-build-${{ matrix.app }}
+          path: apps/${{ matrix.app }}
 
       - name: Upload preview version
         id: deploy
@@ -109,30 +146,30 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
+          workingDirectory: apps/${{ matrix.app }}
           command: versions upload
 
       - name: Comment preview URL on pull request
         id: preview
         uses: actions/github-script@v9
         env:
+          APP: ${{ matrix.app }}
           WRANGLER_OUTPUT: ${{ steps.deploy.outputs.command-output }}
         with:
           script: |
-            const marker = "<!-- cf-preview -->";
+            const marker = `<!-- cf-preview-${process.env.APP} -->`;
             const output = process.env.WRANGLER_OUTPUT || "";
             const match = output.match(/Version Preview URL: (https:\/\/[^\s]+\.workers\.dev)/);
             const previewUrl = match?.[1] ?? "";
             core.setOutput("url", previewUrl);
-
             const body = [
               marker,
-              "### Cloudflare preview",
+              `### Cloudflare preview - ${process.env.APP}`,
               "",
               previewUrl
                 ? `Preview URL: ${previewUrl}`
                 : "A new preview version was uploaded. Check the workflow logs for the preview URL.",
             ].join("\n");
-
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const { data: comments } = await github.rest.issues.listComments({
@@ -143,7 +180,6 @@ jobs:
             const existing = comments.find((comment) =>
               comment.body?.includes(marker),
             );
-
             if (existing) {
               await github.rest.issues.updateComment({
                 owner,
@@ -161,18 +197,19 @@ jobs:
             }
 
       - name: Smoke test preview API docs
+        if: matrix.app == 'web'
         env:
           PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: |
           if [ -n "$PREVIEW_URL" ]; then
-            node scripts/smoke-api-docs.mjs "$PREVIEW_URL" --wait-for-rollout
+            node apps/web/scripts/smoke-api-docs.mjs "$PREVIEW_URL" --wait-for-rollout
           else
             echo "No workers.dev preview URL found; skipping API docs smoke test."
           fi
 
   deploy-production:
-    name: Production Deploy
-    needs: build-test
+    name: Production Deploy (${{ matrix.app }})
+    needs: [build-test, migrate-production]
     if: >-
       github.ref == 'refs/heads/main' &&
       github.event_name != 'pull_request'
@@ -182,8 +219,14 @@ jobs:
     permissions:
       actions: read
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # The employer Worker stays out of production until employer sign-in has
+        # email OTP verification; deploy it manually in the meantime.
+        app: [web]
     concurrency:
-      group: deploy-production
+      group: deploy-production-${{ matrix.app }}
       cancel-in-progress: false
     steps:
       - name: Checkout
@@ -197,8 +240,8 @@ jobs:
       - name: Download build artifact
         uses: actions/download-artifact@v8
         with:
-          name: worker-build
-          path: .
+          name: worker-build-${{ matrix.app }}
+          path: apps/${{ matrix.app }}
 
       - name: Deploy to Cloudflare Workers
         id: deploy
@@ -207,9 +250,11 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
+          workingDirectory: apps/${{ matrix.app }}
           command: deploy
 
-      - name: Smoke test deployment
+      - name: Smoke test web API docs
+        if: matrix.app == 'web'
         env:
           WRANGLER_OUTPUT: ${{ steps.deploy.outputs.command-output }}
         run: |
@@ -220,4 +265,17 @@ jobs:
           fi
           echo "Checking $url"
           curl --fail --silent --show-error --retry 5 --retry-delay 2 "$url" > /dev/null
-          node scripts/smoke-api-docs.mjs "$url" --wait-for-rollout
+          node apps/web/scripts/smoke-api-docs.mjs "$url" --wait-for-rollout
+
+      - name: Smoke test employer health endpoint
+        if: matrix.app == 'employer'
+        env:
+          WRANGLER_OUTPUT: ${{ steps.deploy.outputs.command-output }}
+        run: |
+          url=$(printf '%s' "$WRANGLER_OUTPUT" | grep -Eo 'https://[^[:space:]]+\.workers\.dev' | head -n 1)
+          if [ -z "$url" ]; then
+            echo "No workers.dev URL found in deploy output; skipping smoke test."
+            exit 0
+          fi
+          echo "Checking $url/api/health"
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 "$url/api/health"

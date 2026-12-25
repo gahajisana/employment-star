@@ -1,44 +1,75 @@
-# Welcome to React Router!
+# Employment Star
 
-A modern, production-ready template for building full-stack React applications using React Router.
+Workspace monorepo for the Employment Star job platform on Cloudflare Workers + D1 + R2.
 
-## Features
+## Repository layout
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+```
+apps/
+  web/          Seeker/public app (React Router + Cloudflare Vite plugin) -> www.example.com
+  employer/     Employer demo app (separate Worker, login, and cookie)   -> employer.example.com
+packages/
+  db/           Shared Drizzle schema, repositories, and the only migration history
+docs/           Glossary source used by apps/web
+```
 
-## Getting Started
+Both Workers bind the **same D1 database** (`employment-star`) and the **same
+R2 bucket** (`employment-star`, binding `COMPANY_LOGOS`), but only
+`packages/db` generates or applies migrations. `apps/employer` is a demo of the
+employer side: separate employer accounts (`employer_users`), separate sessions
+(`employer_sessions`) and cookie (`__es_employer_session`), posting jobs into the
+shared `jobs` table and uploading company icons into shared R2, where the seeker
+app's jobs API immediately serves them.
 
-### Installation
+## Local development
 
-Install the dependencies:
+Requires Node >= 22.22 (see `.nvmrc`) and npm workspaces.
 
 ```bash
 npm install
+npm run db:migrate:local   # applies packages/db/migrations to the shared local D1 state
+npm run dev                # starts both Workers: web :5173, employer :5174
 ```
 
-### Development
+- `npm run dev:web` starts only the seeker app on `http://localhost:5173`.
+- `npm run dev:employer` starts only the employer app on `http://localhost:5174`.
+- Both dev servers use `persistState: { path: "../../.wrangler/state" }`, so the
+  shared local D1 database and R2 bucket live under `.wrangler/state` at the
+  repo root. Stop both servers before running migrations; concurrent writes are
+  serialized by SQLite and can occasionally return `SQLITE_BUSY`.
+- The employer page is at `http://localhost:5174/` and its health check is
+  `GET /api/health`. Demo sign-in accepts any email without email verification.
 
-Start the development server with HMR:
+### Employer demo flow
+
+1. Open `http://localhost:5174/` and sign in with any email.
+2. Post a job (choose an existing company or create a new demo company). You can
+   attach an optional company icon (PNG, JPG, WebP, or AVIF, max 2 MB), or use
+   the separate "Upload a company icon" form.
+3. Open `http://localhost:5173/en/jobs` (or `GET /api/jobs`) - the new job is in
+   the shared catalog. Uploaded icons are served at `/company-logos/...` on both
+   Workers from the shared local R2 state.
+
+## Database and migrations
+
+The schema lives in `packages/db/src/schema.ts`; migrations live in
+`packages/db/migrations/`. Never generate migrations inside an app.
 
 ```bash
-npm run dev
+npm run db:generate        # drizzle-kit generate in packages/db
+npm run db:migrate:local   # local D1 at root .wrangler/state
+npm run db:migrate:remote  # remote D1 (production) via packages/db/wrangler.jsonc
 ```
 
-Your application will be available at `http://localhost:5173`.
+For two Workers sharing a database, deploy migrations once before deploying
+either Worker, and keep migrations backward compatible (expand/contract) so a
+rolling deploy of either app never sees a schema it does not understand.
 
-## API documentation
+## API documentation (seeker app)
 
 Open [Swagger UI at `/api/docs`](http://localhost:5173/api/docs) or download
 the OpenAPI 3.1 document at `/api/docs/openapi.json`. `npm run dev` and
-`npm run build` both generate and validate the spec from the ArkType API
-contracts. Cloudflare Workers serves the spec and Swagger assets from the same
-deployment as the app.
+`npm run build` generate and validate the spec from the ArkType API contracts.
 
 The Résumé group covers the online CV, its versions and the apply check; it
 uses the same session cookie as Auth.
@@ -59,11 +90,12 @@ being marked open; closed postings are omitted from company profiles and counts.
 
 Run `npm run docs:watch` alongside the dev server to regenerate the spec when
 contract files change, then reload the docs page. Generation fails if the spec's
-paths don't match the auth, résumé, and jobs API routes registered in `app/routes.ts`.
+paths don't match the auth, résumé, and jobs API routes registered in
+`apps/web/app/routes.ts`.
 
-The deployed UI is read-only. Local "Try it out" is enabled when `.dev.vars`
-sets `EMAIL_PROVIDER=console`; run `npm run db:migrate:local` before exercising
-the auth flow locally.
+The deployed UI is read-only. Local "Try it out" is enabled when
+`apps/web/.dev.vars` sets `EMAIL_PROVIDER=console`; run
+`npm run db:migrate:local` before exercising the auth flow locally.
 
 To check the docs against a running dev server or Worker preview, run
 `npm run docs:smoke -- http://localhost:5173` with the appropriate base URL.
@@ -81,85 +113,100 @@ npm run db:seed:jobs -- "/path/to/Data Baseline.xlsx"
 
 The import validates both sheets before it writes and inserts missing D1 rows by
 workbook ID. It never replaces existing rows, including logo edits and cleared
-logos. It only targets local D1. The baseline has no verified posting date,
-pay period, or vacancy status; collection dates are not displayed as posting
-dates. Verify the individual postings before publishing the dataset.
-Apply the catalog migration to the target D1 database before releasing the routes
-there; the workbook import itself is local-only.
+logos. It only targets the shared local D1 state. The baseline has no verified
+posting date, pay period, or vacancy status; collection dates are not displayed
+as posting dates. Verify the individual postings before publishing the dataset.
 
 Run `npm run test:seed:jobs` to test the importer without the original workbook
 or a Wrangler database.
 
-The baseline PNGs live in `public/company-logos/`. D1 stores a nullable object
-key such as `company-logos/cmp_004_bni.png`; the API returns the corresponding
-same-origin `logoUrl`. For an R2 cutover, copy the files to R2 under those same
-keys, then serve `/company-logos/*` from a Worker with the bundled assets as a
-fallback until the copy is verified. No D1 rewrite or client changes are needed.
-Future authenticated uploads can use new versioned keys and update D1 only once
-the upload succeeds.
+Company logos live in two places behind the same public path
+`/company-logos/...`:
 
-## Previewing the Production Build
+- Bundled baseline PNGs stay in `apps/web/public/company-logos/` and are served
+  directly by static assets (static assets win before the Worker route runs).
+- Employer uploads go to the R2 bucket `employment-star` (binding
+  `COMPANY_LOGOS`) under `company-logos/employer/<uuid>.<ext>`. The employer app
+  validates type (PNG/JPG/WebP/AVIF) and size (max 2 MB), writes the object, then
+  stores the key in `companies.logo_key`; replacing an icon deletes the previous
+  uploaded object. Both Workers expose a `company-logos/*` resource route that
+  serves objects from R2, so the seeker app's API returns the same
+  `logoUrl` (`/company-logos/employer/...`) and the browser fetches it from the
+  web origin.
 
-Preview the production build locally:
+The `employment-star` R2 bucket must exist in the Cloudflare account before
+deploying either Worker. In local development both Vite configs persist to the
+same `.wrangler/state` directory, so an icon uploaded on the employer app is
+immediately readable by the web app (and its `/api/jobs` response). No D1
+migration or client change is needed because `companies.logo_key` already
+stores storage-neutral object keys.
+
+## Building and deployment
+
+Each app is its own Cloudflare Worker with its own `wrangler.jsonc`:
+
+| App             | Worker name                | Config                         | Build command                                |
+| --------------- | -------------------------- | ------------------------------ | -------------------------------------------- |
+| `apps/web`      | `employment-star`          | `apps/web/wrangler.jsonc`      | `npm run build -w @employment-star/web`      |
+| `apps/employer` | `employment-star-employer` | `apps/employer/wrangler.jsonc` | `npm run build -w @employment-star/employer` |
+
+Wrangler selects the app purely by the directory/config you run it in:
 
 ```bash
-npm run preview
+npm run build -w @employment-star/employer
+cd apps/employer && npx wrangler deploy          # or: npx wrangler deploy --config apps/employer/wrangler.jsonc
 ```
 
-## Building for Production
+Each config binds the same D1 `database_id` and the same R2 `bucket_name`
+(`employment-star`), and points `migrations_dir` at `packages/db/migrations`.
+Add a custom domain by adding `routes` to the relevant
+`wrangler.jsonc`, e.g. `{ "pattern": "employer.example.com", "custom_domain": true }`.
 
-Create a production build:
+Before the first deploy of the employer Worker, create it manually in Cloudflare
+(one `wrangler deploy` from `apps/employer` or the dashboard), create the
+`employment-star` R2 bucket, and set `SESSION_SECRET` as a secret on each Worker
+(`wrangler secret put SESSION_SECRET`, >= 16 chars). Employer sessions use the
+same env var name but a distinct cookie and session table.
 
-```bash
-npm run build
-```
+The employer Worker is intentionally **not** part of the automatic production
+deploy yet: demo sign-in has no email verification/OTP, so anyone could post to
+the real catalog. Employer previews intentionally use the shared production D1
+for now, so demo postings appear in the same catalog; this is an accepted risk
+while the product is pre-production and the team is small. Deploy the employer
+Worker manually from `apps/employer` if you need a demo environment.
 
-## Deployment
-
-Deployment is done using the Wrangler CLI.
-
-To build and deploy directly to production:
-
-```sh
-npm run deploy
-```
-
-To deploy a preview URL:
-
-```sh
-npx wrangler versions upload
-```
-
-You can then promote a version to production after verification or roll it out progressively.
-
-```sh
-npx wrangler versions deploy
-```
+To preview production builds locally, run `npm run preview` inside an app.
+Set a `SESSION_SECRET` (>= 16 chars) for production deploys.
 
 ## CI/CD
 
-The GitHub Actions workflow in `.github/workflows/ci.yml` runs three stages:
+The GitHub Actions workflow in `.github/workflows/ci.yml` runs:
 
-1. **Validate** — installs dependencies, then runs typecheck, ESLint, and a
-   Prettier formatting check.
-2. **Test & Build** — runs the Vitest suite with coverage and creates a
-   production build, which is uploaded as a workflow artifact.
-3. **Deploy** — pull requests from this repository get a Cloudflare preview
-   version and a sticky comment with its URL. Pushes to `main` deploy to
-   production through the `production` GitHub Environment.
+1. **Validate** — typecheck, ESLint, and Prettier.
+2. **Test & Build** — Vitest with coverage (web and employer), then both app
+   builds uploaded as separate artifacts (`worker-build-web`,
+   `worker-build-employer`).
+3. **Apply D1 Migrations** — on `main`, applies `packages/db` migrations once
+   before any Worker deploys.
+4. **Preview Deploy** — PRs get a preview version per app and a sticky comment
+   per app, plus an API docs smoke test for the web preview. Employer previews
+   intentionally share the production D1 for now (accepted risk).
+5. **Production Deploy** — on `main`, deploys the web Worker after migrations
+   succeed. The employer Worker is gated until employer login has OTP
+   verification.
 
 ### Required repository setup
 
 Add these secrets under **Settings → Secrets and variables → Actions**:
 
-| Secret                  | Description                                                                                                                                    |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID.                                                                                                                    |
-| `CLOUDFLARE_API_TOKEN`  | API token with **Workers Scripts: Edit** and **Account Settings: Read** permissions (add **Workers Routes: Edit** if you use a custom domain). |
+| Secret                  | Description                                                                                                                                                                                          |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID.                                                                                                                                                                          |
+| `CLOUDFLARE_API_TOKEN`  | API token with **Workers Scripts: Edit**, **D1: Edit** (required by the remote migration job), and **Account Settings: Read** permissions (add **Workers Routes: Edit** if you use a custom domain). |
 
-Then create two environments under **Settings → Environments**:
+Create two environments under **Settings → Environments**:
 
-- `preview` — used by preview deployments. No protection rules are required.
+- `preview` — used by preview deployments. No protection rules required.
 - `production` — used by production deployments. Add required reviewers here if
   you want a manual approval before each production release.
 
@@ -181,13 +228,8 @@ npm run test
 npm run build
 ```
 
-Use `npm run format` to apply Prettier fixes and `npm run test:watch` while
-developing tests.
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
+Use `npm run format` to apply Prettier fixes.
 
 ---
 
-Built with ❤️ using React Router.
+Built with ❤️ using React Router and Cloudflare Workers.

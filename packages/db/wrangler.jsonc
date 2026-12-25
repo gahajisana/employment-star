@@ -1,0 +1,17 @@
+/**
+ * Migrations-only config. Both Workers bind the same D1 database, but only
+ * this package runs `wrangler d1 migrations apply` against it.
+ */
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "employment-star-db",
+  "compatibility_date": "2026-11-18",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "employment-star",
+      "database_id": "4c68effd-5989-4e13-8b29-ef7a9ac879ae",
+      "migrations_dir": "./migrations"
+    }
+  ]
+}

@@ -1,9 +1,9 @@
-node_modules/
-build/
-.react-router/
-.wrangler/
-coverage/
-public/api/docs/
-worker-configuration.d.ts
+**/node_modules/
+**/build/
+**/.react-router/
+**/.wrangler/
+**/coverage/
+**/public/api/docs/
+**/worker-configuration.d.ts
 package-lock.json
-wrangler.jsonc
+**/wrangler.jsonc

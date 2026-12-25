@@ -1,0 +1,35 @@
+/**
+ * Second Worker for the employer side. It shares the same D1 database id as
+ * apps/web but deploys under its own Worker name and session cookie.
+ *
+ * To serve it on a subdomain, add:
+ *   "routes": [{ "pattern": "employer.example.com", "custom_domain": true }]
+ */
+{
+	"$schema": "../../node_modules/wrangler/config-schema.json",
+	"name": "employment-star-employer",
+	// Employer previews intentionally use the shared production D1 for now;
+	// demo postings land in the same catalog (accepted risk for this small team).
+	"preview_urls": true,
+	"compatibility_date": "2026-11-18",
+	"compatibility_flags": ["nodejs_compat"],
+	"main": "./workers/app.ts",
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "employment-star",
+			"database_id": "4c68effd-5989-4e13-8b29-ef7a9ac879ae",
+			"migrations_dir": "../../packages/db/migrations"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "COMPANY_LOGOS",
+			"bucket_name": "employment-star"
+		}
+	],
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true
+}
