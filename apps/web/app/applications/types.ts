@@ -26,11 +26,3 @@ export function parseApplicationStatus(
 
 /** Spec rule: optional note to the employer, plain text, 0-500 chars. */
 export const MESSAGE_TO_EMPLOYER_MAX = 500;
-
-export type InterviewPayload = {
-  time?: string;
-  format?: string;
-  state?: string;
-  details?: string;
-  link?: string;
-};

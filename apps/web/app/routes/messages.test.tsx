@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { eq } from "drizzle-orm";
 import { createRoutesStub, RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -223,6 +224,28 @@ describe("the merged inbox", () => {
       interview: 0,
       system: 1,
     });
+  });
+
+  it("shows the employer's reason and the interview format in the page language", async () => {
+    await db()
+      .update(messages)
+      .set({ payload: { format: "onSite", details: "Jl. Contoh 1" } })
+      .where(eq(messages.id, "interview"));
+    await db()
+      .insert(messages)
+      .values({
+        id: "rejected",
+        userId: owner,
+        applicationId: "app-invited",
+        type: "application_progress",
+        title: "applicationStatusUpdate",
+        body: "yourApplicationToJobIsNowStatus",
+        payload: { status: "not_suitable", reason: "Terima kasih, Ana" },
+        createdAt: date(6),
+      });
+    renderInbox("/id/messages?message=rejected");
+    expect(await screen.findByText("Terima kasih, Ana")).toBeInTheDocument();
+    expect(screen.getByText("Tatap muka")).toBeInTheDocument();
   });
 
   it("keeps the filter and selection on language switch, and marks all tabs from a filtered list", async () => {

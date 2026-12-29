@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import {
   data,
   Form,
+  Link,
   redirect,
   useActionData,
   useLoaderData,
@@ -89,6 +90,7 @@ export async function action({ request }: Route.ActionArgs) {
     if (!employer) {
       return data({ error: "Sign in before posting a job." }, { status: 401 });
     }
+    const draft = form.get("draft") === "1";
     let uploadedLogoKey: string | null = null;
     try {
       const logo = form.get("logo");
@@ -106,6 +108,7 @@ export async function action({ request }: Route.ActionArgs) {
         responsibilities: String(form.get("responsibilities") ?? ""),
         requirements: String(form.get("requirements") ?? ""),
         logoKey: uploadedLogoKey,
+        draft,
       });
     } catch (error) {
       await deleteUploadedCompanyLogo(env.COMPANY_LOGOS, uploadedLogoKey);
@@ -117,7 +120,7 @@ export async function action({ request }: Route.ActionArgs) {
         { status: 400 },
       );
     }
-    return redirect("/?posted=1");
+    return redirect(draft ? "/positions" : "/?posted=1");
   }
 
   if (intent === "uploadLogo") {
@@ -277,12 +280,17 @@ export default function EmployerHome() {
                 <code>{employer.id.slice(0, 12)}…</code>)
               </p>
             </div>
-            <Form method="post">
-              <input type="hidden" name="intent" value="logout" />
-              <button type="submit" className="ghost" disabled={submitting}>
-                Sign out
-              </button>
-            </Form>
+            <div className="actions">
+              <Link to="/positions" className="button ghost">
+                My positions
+              </Link>
+              <Form method="post">
+                <input type="hidden" name="intent" value="logout" />
+                <button type="submit" className="ghost" disabled={submitting}>
+                  Sign out
+                </button>
+              </Form>
+            </div>
           </div>
 
           <Form method="post" encType="multipart/form-data" className="stack">
@@ -378,9 +386,20 @@ export default function EmployerHome() {
                 accept="image/png,image/jpeg,image/webp,image/avif"
               />
             </label>
-            <button type="submit" className="primary" disabled={submitting}>
-              {submitting ? "Publishing…" : "Publish job to shared D1"}
-            </button>
+            <div className="actions">
+              <button type="submit" className="primary" disabled={submitting}>
+                {submitting ? "Saving…" : "Publish job to shared D1"}
+              </button>
+              <button
+                type="submit"
+                name="draft"
+                value="1"
+                className="ghost"
+                disabled={submitting}
+              >
+                Save as draft
+              </button>
+            </div>
           </Form>
         </section>
       )}

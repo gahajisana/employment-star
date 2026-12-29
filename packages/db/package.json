@@ -9,6 +9,9 @@
     "./company-logo": "./src/company-logo.ts",
     "./company-logo.server": "./src/company-logo.server.ts",
     "./regions": "./src/regions.ts",
+    "./resume": "./src/resume.ts",
+    "./skills": "./src/skills.ts",
+    "./repositories/applications.server": "./src/repositories/applications.server.ts",
     "./repositories/auth.server": "./src/repositories/auth.server.ts",
     "./repositories/employer.server": "./src/repositories/employer.server.ts"
   },

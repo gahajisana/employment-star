@@ -19,11 +19,15 @@ import {
   companies,
   jobs,
   messages,
-  type ApplicationRecord,
   type MessageRecord,
 } from "@employment-star/db/schema";
 import { parseInboxCursor } from "./cursor";
-import type { InterviewPayload, MessageType } from "./types";
+import type { MessageType } from "./types";
+
+export {
+  writeApplicationProgressMessage,
+  writeInterviewMessage,
+} from "@employment-star/db/repositories/applications.server";
 
 export const MESSAGES_PAGE_SIZE = 20;
 
@@ -32,57 +36,6 @@ function ownedApplicationForMessage(userId: string) {
     eq(messages.applicationId, applications.id),
     eq(applications.userId, userId),
   );
-}
-
-/** Status transitions become application_progress messages (F24). */
-export async function writeApplicationProgressMessage(
-  db: AppDb,
-  application: ApplicationRecord,
-): Promise<MessageRecord> {
-  const [job] = await db
-    .select({ title: jobs.titleId })
-    .from(jobs)
-    .where(eq(jobs.id, application.jobId))
-    .limit(1);
-  const record: MessageRecord = {
-    id: crypto.randomUUID(),
-    userId: application.userId,
-    applicationId: application.id,
-    type: "application_progress",
-    // Glossary keys, not prose: the UI renders them in the active language.
-    title: "applicationStatusUpdate",
-    body: "yourApplicationToJobIsNowStatus",
-    // Var names match the glossary template: "...to {job} is now {status}."
-    payload: {
-      status: application.status,
-      job: job?.title ?? "",
-    },
-    readAt: null,
-    createdAt: new Date(),
-  };
-  await db.insert(messages).values(record);
-  return record;
-}
-
-/** Interview invitation with time/format/state payload (F25). */
-export async function writeInterviewMessage(
-  db: AppDb,
-  application: ApplicationRecord,
-  payload: InterviewPayload,
-): Promise<MessageRecord> {
-  const record: MessageRecord = {
-    id: crypto.randomUUID(),
-    userId: application.userId,
-    applicationId: application.id,
-    type: "interview",
-    title: "interviewInvitation",
-    body: "youAreInvitedToAnInterview",
-    payload,
-    readAt: null,
-    createdAt: new Date(),
-  };
-  await db.insert(messages).values(record);
-  return record;
 }
 
 export async function getMessage(

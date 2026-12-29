@@ -143,6 +143,18 @@ describe("applyForJob", () => {
     ).toHaveLength(1);
   });
 
+  it("treats an employer's draft as a missing job", async () => {
+    await fillResumeToApplyThreshold("A");
+    await seedJob("J3", "draft");
+    expect(await applyForJob(db, "A", "J3")).toMatchObject({
+      ok: false,
+      code: "job_not_found",
+    });
+    expect(await getApplicationState(db, "A", "J3")).toMatchObject({
+      jobOpen: false,
+    });
+  });
+
   it("rejects closed and missing jobs", async () => {
     await fillResumeToApplyThreshold("A");
     await seedJob("J2", "closed");

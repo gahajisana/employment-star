@@ -11,11 +11,13 @@ import {
   messages,
   type ApplicationRecord,
 } from "@employment-star/db/schema";
+import { writeApplicationProgressMessage } from "@employment-star/db/repositories/applications.server";
 import { getApplyCheck } from "../resume/resume.server";
 import type { CompletenessPart } from "../resume/completeness";
 import { parseInboxCursor } from "./cursor";
-import { writeApplicationProgressMessage } from "./messages.server";
 import { MESSAGE_TO_EMPLOYER_MAX, type ApplicationStatus } from "./types";
+
+export { updateApplicationStatus } from "@employment-star/db/repositories/applications.server";
 
 export type ApplyResult =
   | { ok: true; application: ApplicationRecord; created: boolean }
@@ -50,7 +52,8 @@ export async function applyForJob(
     .from(jobs)
     .where(eq(jobs.id, jobId))
     .limit(1);
-  if (!job) return { ok: false, code: "job_not_found" };
+  if (!job || job.status === "draft")
+    return { ok: false, code: "job_not_found" };
   if (job.status === "closed") return { ok: false, code: "job_closed" };
 
   const existing = await getApplication(db, userId, jobId);
@@ -240,30 +243,10 @@ export async function getApplicationState(
     getApplyCheck(db, userId),
   ]);
   return {
-    jobOpen: job != null && job.status !== "closed",
+    jobOpen: job != null && (job.status === null || job.status === "open"),
     existing,
     percent: check.percent,
     missing: check.missing,
     canApply: check.canApply,
   };
-}
-
-/**
- * The only way an application status changes. Writes an
- * application_progress message so the message centre always has a trace.
- */
-export async function updateApplicationStatus(
-  db: AppDb,
-  applicationId: string,
-  status: ApplicationStatus,
-): Promise<ApplicationRecord | null> {
-  const now = new Date();
-  const [row] = await db
-    .update(applications)
-    .set({ status, updatedAt: now })
-    .where(eq(applications.id, applicationId))
-    .returning();
-  if (!row) return null;
-  await writeApplicationProgressMessage(db, row);
-  return row;
 }
