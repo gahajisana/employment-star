@@ -32,7 +32,6 @@ export default async function handleRequest(
   );
 
   // Wait for the whole tree so styles from suspended components are included.
-  // For prerendered routes this work happens only at build time.
   await body.allReady;
   const styles = extractStyle(cache);
   let head = "";

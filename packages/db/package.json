@@ -9,6 +9,7 @@
     "./company-logo": "./src/company-logo.ts",
     "./company-logo.server": "./src/company-logo.server.ts",
     "./description": "./src/description.ts",
+    "./https": "./src/https.ts",
     "./job-status": "./src/job-status.ts",
     "./regions": "./src/regions.ts",
     "./resume": "./src/resume.ts",

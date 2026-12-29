@@ -1,0 +1,66 @@
+name: Daily D1 backup
+
+on:
+  schedule:
+    - cron: "17 18 * * *" # 01:17 in Jakarta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d1-backup
+
+jobs:
+  backup:
+    name: Back up D1 to R2
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Schema first: a plain export inserts rows before their parent tables
+      # exist, and D1 refuses to import it.
+      - name: Export the production database
+        run: |
+          for part in no-data no-schema; do
+            npx --yes wrangler@4 d1 export employment-star --remote \
+              --skip-confirmation --config packages/db/wrangler.jsonc \
+              "--$part" --output "$RUNNER_TEMP/$part.sql"
+          done
+          cat "$RUNNER_TEMP/no-data.sql" "$RUNNER_TEMP/no-schema.sql" \
+            > "$RUNNER_TEMP/backup.sql"
+
+      - name: Check that the backup can be restored
+        run: |
+          restore() {
+            npx --yes wrangler@4 d1 execute employment-star --local --json \
+              --persist-to "$RUNNER_TEMP/restore" \
+              --config packages/db/wrangler.jsonc "$@"
+          }
+          restore --file "$RUNNER_TEMP/backup.sql" > /dev/null
+          jobs=$(restore --command "SELECT count(*) AS n FROM jobs" | jq '.[0].results[0].n')
+          echo "Restored $jobs jobs"
+          test "$jobs" -gt 0
+
+      # The dump holds personal data: keep it in the private bucket only,
+      # never in a workflow artifact or the log.
+      - name: Upload to R2 and read it back
+        run: |
+          gzip "$RUNNER_TEMP/backup.sql"
+          object="employment-star-backups/d1/$(date -u +%Y-%m-%dT%H%M%SZ).sql.gz"
+          npx --yes wrangler@4 r2 object put "$object" --remote \
+            --file "$RUNNER_TEMP/backup.sql.gz" --content-type application/gzip
+          npx --yes wrangler@4 r2 object get "$object" --remote \
+            --file "$RUNNER_TEMP/check.sql.gz"
+          cmp "$RUNNER_TEMP/backup.sql.gz" "$RUNNER_TEMP/check.sql.gz"
+          echo "Backed up to $object" >> "$GITHUB_STEP_SUMMARY"
