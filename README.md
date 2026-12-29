@@ -209,14 +209,47 @@ The GitHub Actions workflow in `.github/workflows/ci.yml` runs:
    succeed. The employer Worker is gated until employer login has OTP
    verification.
 
+Both Workers redirect plain HTTP to HTTPS (localhost is left alone). Bundled
+static files are served before the Worker runs, so also turn on **Always Use
+HTTPS** for the zone once a custom domain is in use.
+
+### Daily database backup
+
+`.github/workflows/backup.yml` runs every day at 01:17 Jakarta time. It exports
+the production D1 database, restores the export into a temporary local D1 to
+prove it works, then stores it in the private R2 bucket
+`employment-star-backups` as `d1/<UTC time>.sql.gz` and reads it back. A failed
+step fails the run. The backup covers D1 only, not the uploaded images in the
+`employment-star` bucket.
+
+One-time setup in the Cloudflare account:
+
+```bash
+npx wrangler r2 bucket create employment-star-backups
+npx wrangler r2 bucket lifecycle add employment-star-backups expire-30-days d1/ --expire-days 30
+```
+
+Never enable public access on this bucket: the backups hold personal data. Start
+a backup by hand from **Actions → Daily D1 backup → Run workflow**.
+
+To restore, download a backup and import it into a **new** database, check it,
+then point `database_id` in the three `wrangler.jsonc` files at it:
+
+```bash
+npx wrangler r2 object get employment-star-backups/d1/<file>.sql.gz --remote --file backup.sql.gz
+gunzip backup.sql.gz
+npx wrangler d1 create employment-star-restored
+npx wrangler d1 execute employment-star-restored --remote --file backup.sql
+```
+
 ### Required repository setup
 
 Add these secrets under **Settings → Secrets and variables → Actions**:
 
-| Secret                  | Description                                                                                                                                                                                          |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID.                                                                                                                                                                          |
-| `CLOUDFLARE_API_TOKEN`  | API token with **Workers Scripts: Edit**, **D1: Edit** (required by the remote migration job), and **Account Settings: Read** permissions (add **Workers Routes: Edit** if you use a custom domain). |
+| Secret                  | Description                                                                                                                                                                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID.                                                                                                                                                                                                                                |
+| `CLOUDFLARE_API_TOKEN`  | API token with **Workers Scripts: Edit**, **D1: Edit** (required by the remote migration job and the backup), **Workers R2 Storage: Edit** (backup), and **Account Settings: Read** permissions (add **Workers Routes: Edit** if you use a custom domain). |
 
 Create two environments under **Settings → Environments**:
 
