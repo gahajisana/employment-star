@@ -6,6 +6,7 @@ import { createDb } from "@employment-star/db";
 import { jobs, users } from "@employment-star/db/schema";
 import {
   getJobDetail,
+  listSavedJobs,
   listOpenJobs,
   saveJob,
 } from "../../../jobs/catalog.server";
@@ -55,6 +56,38 @@ async function results(query?: string) {
   expect(response.status).toBe(200);
   return jobsContracts.list.responses[200].assert(await response.json());
 }
+
+describe("employer positions", () => {
+  const change = (values: Partial<typeof jobs.$inferInsert>) =>
+    createDb(state.db).update(jobs).set(values).where(eq(jobs.id, "JOB-001"));
+
+  it("counts an open job as closed after its deadline", async () => {
+    const db = createDb(state.db);
+    const open = async () => (await listOpenJobs(db)).map(({ job }) => job.id);
+    await change({ status: "open", deadline: "2999-01-01" });
+    expect((await getJobDetail(db, "JOB-001"))?.job.status).toBe("open");
+    expect(await open()).toContain("JOB-001");
+    await change({ deadline: "2020-01-01" });
+    expect((await getJobDetail(db, "JOB-001"))?.job.status).toBe("closed");
+    expect(await open()).not.toContain("JOB-001");
+  });
+
+  it("hides a saved job that went back to draft", async () => {
+    const db = createDb(state.db);
+    const now = new Date();
+    await db.insert(users).values({ id: "U1", createdAt: now, updatedAt: now });
+    await saveJob(db, "U1", "JOB-001");
+    expect(await listSavedJobs(db, "U1")).toHaveLength(1);
+    await change({ status: "draft" });
+    expect(await listSavedJobs(db, "U1")).toEqual([]);
+  });
+
+  it("cleans the stored description again before showing it", async () => {
+    await change({ description: "<p>Halo<script>x()</script></p>" });
+    const job = await getJobDetail(createDb(state.db), "JOB-001");
+    expect(job?.description).toBe("<p>Halo</p>");
+  });
+});
 
 describe("public jobs API", () => {
   it("returns nine jobs by default with stable pages and unfiltered catalog facets", async () => {

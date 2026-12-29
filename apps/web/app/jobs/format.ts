@@ -1,3 +1,5 @@
+import { OPEN_ENDED_YEARS } from "@employment-star/db/types";
+
 import { LOCALES, translate, type Lang } from "../i18n";
 import { SALARY_RANGES, type JobsSort, type SalaryRangeId } from "./browse";
 import type { JobDetail, JobSummary } from "./jobs.contracts";
@@ -82,6 +84,8 @@ export function formatExperience(
   if (!experience || experience.maxYears === 0)
     return translate(lang, "freshGraduatesWelcome");
   const { minYears: min, maxYears: max } = experience;
+  if (max >= OPEN_ENDED_YEARS)
+    return translate(lang, "countYears", { count: `${min}+` });
   return min === max
     ? translate(lang, min === 1 ? "countYear" : "countYears", { count: min })
     : translate(lang, "minMaxYears", { min, max });

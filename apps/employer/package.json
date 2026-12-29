@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@employment-star/db": "*",
+    "@wangeditor/editor": "^5.1.23",
     "drizzle-orm": "^0.45.4",
     "isbot": "^5.1.36",
     "react": "^19.3.1",

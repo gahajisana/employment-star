@@ -18,6 +18,8 @@ import { inIndustry, listableJob } from "../companies/catalog.server";
 import { mainIndustry } from "../companies/industry";
 import { bareCity } from "../data/regions";
 import type { AppDb } from "@employment-star/db";
+import { sanitizeDescription } from "@employment-star/db/description";
+import { publicJobStatus } from "@employment-star/db/job-status";
 import { companies, jobs, savedJobs } from "@employment-star/db/schema";
 import { extractSkills } from "../matching/skills";
 import { SALARY_RANGES, type JobsFilters } from "./browse";
@@ -46,7 +48,7 @@ const summaryFields = {
   salaryMax: jobs.salaryMax,
   salaryPeriod: jobs.salaryPeriod,
   postedAt: jobs.postedAt,
-  status: jobs.status,
+  status: publicJobStatus,
 };
 
 /** Closed jobs stay readable; an employer's draft must never leave the employer app. */
@@ -264,6 +266,7 @@ export async function getJobDetailWithSkills(
       responsibilitiesEn: jobs.responsibilitiesEn,
       requirements: jobs.requirementsId,
       requirementsEn: jobs.requirementsEn,
+      description: jobs.description,
       skills: jobs.skills,
       experienceMinYears: jobs.experienceMinYears,
       experienceMaxYears: jobs.experienceMaxYears,
@@ -299,6 +302,7 @@ export async function getJobDetailWithSkills(
     responsibilitiesEn,
     requirements,
     requirementsEn,
+    description,
     skills,
     experienceMinYears,
     experienceMaxYears,
@@ -315,6 +319,7 @@ export async function getJobDetailWithSkills(
     responsibilitiesEn,
     requirements,
     requirementsEn,
+    description: description && sanitizeDescription(description),
     experience:
       experienceMinYears === null || experienceMaxYears === null
         ? null
@@ -334,7 +339,8 @@ export async function listSavedJobs(
 ): Promise<JobSummary[]> {
   const rows = await selectSummaries(db)
     .innerJoin(savedJobs, eq(savedJobs.jobId, jobs.id))
-    .where(eq(savedJobs.userId, userId))
+    // A saved job may have gone back to its employer's drafts.
+    .where(and(eq(savedJobs.userId, userId), publicJob))
     .orderBy(desc(savedJobs.savedAt), desc(savedJobs.jobId));
   return rows.map(summarize);
 }

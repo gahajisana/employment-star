@@ -81,6 +81,7 @@ export function Pager({ page, pages }: { page: number; pages: number }) {
   const to = (target: number) => {
     const params = new URLSearchParams(search);
     params.set("page", String(target));
+    params.delete("done");
     return `?${params}`;
   };
   return (
@@ -100,28 +101,29 @@ export function Pager({ page, pages }: { page: number; pages: number }) {
   );
 }
 
-/** A button that asks for confirmation, then posts `intent` to the CV page. */
+/** A button that asks for confirmation, then posts `fields` to `action` (default: this page). */
 export function ConfirmButton({
-  id,
-  intent,
+  action,
+  fields,
   label,
   ariaLabel,
   title,
   confirm,
   danger = false,
+  disabled = false,
   children,
 }: {
-  id: string;
-  intent: "unlock" | "reject";
+  action?: string;
+  fields: Record<string, string>;
   label: string;
   ariaLabel?: string;
   title: string;
   confirm: string;
   danger?: boolean;
+  disabled?: boolean;
   children: ReactNode;
 }) {
-  const lang = useLang();
-  const t = translator(lang);
+  const t = translator(useLang());
   const dialog = useRef<HTMLDialogElement>(null);
   const fetcher = useFetcher<{ error?: MessageKey }>();
   const busy = fetcher.state !== "idle";
@@ -132,7 +134,7 @@ export function ConfirmButton({
         type="button"
         className={tone}
         aria-label={ariaLabel}
-        disabled={busy}
+        disabled={busy || disabled}
         onClick={() => dialog.current?.showModal()}
       >
         {label}
@@ -146,10 +148,12 @@ export function ConfirmButton({
         <h2>{title}</h2>
         <fetcher.Form
           method="post"
-          action={`/${lang}/resumes/${id}`}
+          action={action}
           onSubmit={() => dialog.current?.close()}
         >
-          <input type="hidden" name="intent" value={intent} />
+          {Object.entries(fields).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
           {children}
           <div className="actions end">
             <button
@@ -170,11 +174,12 @@ export function ConfirmButton({
 }
 
 export function RejectButton({ id, name }: { id: string; name: string }) {
-  const t = translator(useLang());
+  const lang = useLang();
+  const t = translator(lang);
   return (
     <ConfirmButton
-      id={id}
-      intent="reject"
+      action={`/${lang}/resumes/${id}`}
+      fields={{ intent: "reject" }}
       danger
       label={t("markUnsuitable")}
       ariaLabel={t("markNameUnsuitable", { name })}

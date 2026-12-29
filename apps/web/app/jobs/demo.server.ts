@@ -80,6 +80,7 @@ export function getDemoJobDetail(id: string) {
     responsibilitiesEn: null,
     requirements: homeJob?.requirements ?? "",
     requirementsEn: null,
+    description: null,
     experience: null,
     workAddress: null,
     headcount: null,

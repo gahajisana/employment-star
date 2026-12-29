@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, isNull, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "@employment-star/db";
+import { publicJobStatus } from "@employment-star/db/job-status";
 import { companies, jobs } from "@employment-star/db/schema";
 import { companyLogoUrl } from "../jobs/logos";
 import { COMPANIES_PAGE_SIZE, type CompanyFilters } from "./browse";
@@ -26,7 +27,7 @@ function withPublicLogo<T extends { logoKey: string | null }>({
 
 // Unknown status is common in the imported catalog. Include those listings,
 // but don't claim they're open. Counts and profile listings share this rule.
-export const listableJob = or(eq(jobs.status, "open"), isNull(jobs.status));
+export const listableJob = or(eq(publicJobStatus, "open"), isNull(jobs.status));
 
 /** Any company whose label names the industry: "FinTech" finds "FinTech / Digital
     Banking" and "IT Services / FinTech Solutions". */

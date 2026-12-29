@@ -49,8 +49,11 @@ npm run dev                # starts both Workers: web :5173, employer :5174
 3. Open `http://localhost:5173/en/jobs` (or `GET /api/jobs`) - the new job is in
    the shared catalog. Uploaded icons are served at `/company-logos/...` on both
    Workers from the shared local R2 state.
-4. Open `http://localhost:5174/positions` to publish a draft, close an open
-   position, or reopen a closed one. Drafts never appear on the seeker site.
+4. Open `http://localhost:5174/id/positions` (or `/en/positions`) to write a
+   position with the full form, publish a draft, take a live position down, copy
+   one, or restore one to draft. Publishing costs 1 of 10 placeholder quota.
+   Drafts never appear on the seeker site, and a position stops accepting
+   applications after its deadline.
 5. Apply for the job on the seeker site, then open
    `http://localhost:5174/id/resumes` (or `/en/resumes`) to filter CVs, unlock
    the contact details with points, mark a candidate unsuitable, and send an

@@ -52,6 +52,9 @@ export type LanguageRequirement = {
   level: LanguageLevel | null;
 };
 
+/** `experienceMaxYears` of a job that asks for "5+ years". */
+export const OPEN_ENDED_YEARS = 99;
+
 export const SALARY_PERIODS = ["month", "year", "hour"] as const;
 export type SalaryPeriod = (typeof SALARY_PERIODS)[number];
 

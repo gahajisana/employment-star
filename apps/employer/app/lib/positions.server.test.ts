@@ -3,10 +3,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { createDb, type AppDb } from "@employment-star/db";
 import { upsertEmployerUserByEmail } from "@employment-star/db/repositories/employer.server";
+import { sanitizeDescription } from "@employment-star/db/description";
 import { EMPTY_RESUME, type ResumeContent } from "@employment-star/db/resume";
 import {
   applications,
   employerPoints,
+  employerQuotas,
   jobs,
   messages,
   resumeVersions,
@@ -28,7 +30,23 @@ import { createEmployerJob, listRecentJobs } from "./employer.server";
 import { type Interview, parseInterview } from "./interview";
 import { listInterviews, parseInterviewFilters } from "./interviews.server";
 import { STARTING_POINTS, UNLOCK_COST } from "./labels";
-import { listMyPositions, setPositionStatus } from "./positions.server";
+import { STARTING_QUOTA } from "./constants";
+import {
+  checkPosition,
+  EMPTY_POSITION,
+  type Position,
+  readPosition,
+} from "./position";
+import {
+  copyPosition,
+  createDraft,
+  getPosition,
+  getPublishQuota,
+  listMyPositions,
+  movePosition,
+  publishPosition,
+  updatePosition,
+} from "./positions.server";
 import { requireApplicantAccess } from "./session.server";
 
 const NOW = new Date("2026-12-25T00:00:00.000Z");
@@ -69,34 +87,210 @@ const readJob = async (id: string) =>
   (await db.select().from(jobs).where(eq(jobs.id, id)))[0];
 
 describe("position states", () => {
-  it("moves draft to open to closed and back, but never back to draft", async () => {
-    const id = await postJob(true);
-    expect(await readJob(id)).toMatchObject({
-      status: "draft",
-      postedAt: null,
-    });
-    expect(await listRecentJobs(db)).toEqual([]);
-    expect(await setPositionStatus(db, owner.id, id, "closed")).toBe(false);
+  const publish = (id: string, now = NOW) =>
+    publishPosition(db, owner.id, id, now);
 
-    expect(await setPositionStatus(db, owner.id, id, "open", NOW)).toBe(true);
+  it("goes draft, live, recycle bin, draft; never from the bin to live", async () => {
+    const id = await postJob(true);
+    expect(await listRecentJobs(db)).toEqual([]);
+    expect(await movePosition(db, owner.id, id, "closed")).toBe(false);
+
+    expect(await publish(id)).toBe("published");
     expect(await listRecentJobs(db)).toHaveLength(1);
-    expect(await setPositionStatus(db, owner.id, id, "draft")).toBe(false);
-    expect(await setPositionStatus(db, owner.id, id, "closed")).toBe(true);
-    expect(await setPositionStatus(db, owner.id, id, "open", LATER)).toBe(true);
+    expect(await movePosition(db, owner.id, id, "draft")).toBe(false);
+
+    expect(await movePosition(db, owner.id, id, "closed")).toBe(true);
+    expect(await publish(id)).toBe("notDraft");
+    expect(await movePosition(db, owner.id, id, "draft")).toBe(true);
+    expect(await listRecentJobs(db)).toEqual([]);
+    expect(await publish(id, LATER)).toBe("published");
     expect(await readJob(id)).toMatchObject({
       status: "open",
-      postedAt: "2026-12-25",
+      postedAt: "2026-12-30",
     });
   });
 
+  it("charges the quota once per publish and stops at zero", async () => {
+    const id = await postJob(true);
+    expect(await getPublishQuota(db, owner.id)).toBe(STARTING_QUOTA);
+    expect(await publish(id)).toBe("published");
+    expect(await publish(id)).toBe("notDraft");
+    expect(await getPublishQuota(db, owner.id)).toBe(STARTING_QUOTA - 1);
+
+    await db.update(employerQuotas).set({ publishes: 0 });
+    const next = await postJob(true);
+    expect(await publish(next)).toBe("noQuota");
+    expect((await readJob(next)).status).toBe("draft");
+    // The database refuses a negative quota, for two requests at once.
+    await expect(
+      db.update(employerQuotas).set({ publishes: -1 }),
+    ).rejects.toThrow();
+  });
+
   it("is limited to the employer's own positions", async () => {
-    const id = await postJob();
-    expect(await setPositionStatus(db, stranger.id, id, "closed")).toBe(false);
+    const id = await postJob(true);
+    expect(await publishPosition(db, stranger.id, id)).toBe("notDraft");
+    expect(await getPublishQuota(db, stranger.id)).toBe(STARTING_QUOTA);
+    expect(await publish(id)).toBe("published");
+    expect(await movePosition(db, stranger.id, id, "closed")).toBe(false);
+    expect(await getPosition(db, stranger.id, id)).toBeNull();
+    expect(await copyPosition(db, stranger.id, id, String)).toBe(false);
+    expect(await updatePosition(db, stranger.id, id, "open", COMPLETE)).toBe(
+      false,
+    );
     expect((await readJob(id)).status).toBe("open");
     expect(await listMyPositions(db, stranger.id)).toEqual([]);
     expect(await listMyPositions(db, owner.id)).toMatchObject([
       { id, status: "open", applicants: 0 },
     ]);
+  });
+});
+
+const COMPLETE: Position = {
+  ...EMPTY_POSITION,
+  title: "Backend Developer",
+  companyName: "PT Baru",
+  province: "Jawa Barat",
+  city: "Kota Bandung",
+  workAddress: "Jl. Contoh No. 12",
+  salaryMin: 9_000_000,
+  salaryMax: 14_000_000,
+  education: "highSchool",
+  experience: "5+",
+  skills: ["Node.js", "SQL"],
+  description:
+    "<h3>Tugas</h3><p>Merawat API &amp; data</p><ul><li>Kode</li></ul>",
+};
+
+describe("position form", () => {
+  it("saves every field, and reads the same values back", async () => {
+    const id = await createDraft(db, owner.id, COMPLETE, NOW);
+    const saved = await getPosition(db, owner.id, id);
+    expect(saved).toEqual({
+      status: "draft",
+      position: { ...COMPLETE, companyName: "" },
+    });
+    expect(await readJob(id)).toMatchObject({
+      requirementsId: "Tugas\nMerawat API & data\nKode",
+      educationLevels: ["highSchool", "vocationalHighSchool"],
+    });
+  });
+
+  it("reuses the company of the first position", async () => {
+    const first = await createDraft(db, owner.id, COMPLETE, NOW);
+    const second = await createDraft(
+      db,
+      owner.id,
+      { ...EMPTY_POSITION, title: "Hanya judul" },
+      LATER,
+    );
+    expect((await readJob(second)).companyId).toBe(
+      (await readJob(first)).companyId,
+    );
+  });
+
+  it("copies into a draft without the dates", async () => {
+    const id = await createDraft(
+      db,
+      owner.id,
+      { ...COMPLETE, title: "x".repeat(100), deadline: "2027-01-10" },
+      NOW,
+    );
+    await publishPosition(db, owner.id, id, NOW);
+    expect(
+      await copyPosition(db, owner.id, id, (title) => `${title} (Salinan)`),
+    ).toBe(true);
+    const copy = (await db.select().from(jobs)).find((job) => job.id !== id);
+    expect(copy).toMatchObject({
+      status: "draft",
+      postedAt: null,
+      deadline: null,
+      salaryMin: COMPLETE.salaryMin,
+    });
+    expect(copy?.titleId).toMatch(/^x+ \(Salinan\)$/);
+    expect(copy?.titleId).toHaveLength(100);
+  });
+
+  it("lets a draft be incomplete, but not a published position", () => {
+    const draft = { ...EMPTY_POSITION, title: "Hanya judul" };
+    expect(checkPosition(draft, { publish: false })).toEqual({});
+    expect(Object.keys(checkPosition(draft, { publish: true })).sort()).toEqual(
+      ["city", "description", "salaryMin", "skills", "workAddress"],
+    );
+    expect(checkPosition(COMPLETE, { publish: true })).toEqual({});
+  });
+
+  it.each([
+    ["title", { title: "<b>Dev</b>" }],
+    ["companyName", { companyName: "" }],
+    ["city", { city: "Kota Surabaya" }],
+    ["salaryMin", { salaryMin: 20_000_000 }],
+    ["skills", { skills: Array.from({ length: 11 }, (_, i) => `skill ${i}`) }],
+    ["description", { description: `<p>${"a".repeat(5001)}</p>` }],
+    ["deadline", { deadline: "besok" }],
+  ])("rejects a wrong %s even in a draft", (field, change) => {
+    const errors = checkPosition(
+      { ...COMPLETE, ...change },
+      { publish: false, needsCompany: true },
+    );
+    expect(Object.keys(errors)).toEqual([field]);
+  });
+
+  it("accepts today as the deadline, not yesterday", () => {
+    const check = (deadline: string) =>
+      checkPosition(
+        { ...COMPLETE, deadline },
+        { publish: true, day: "2026-12-25" },
+      );
+    expect(check("2026-12-25")).toEqual({});
+    expect(check("2026-12-24")).toEqual({ deadline: "errorDeadline" });
+  });
+
+  it("reads amounts, duplicate skills and unsafe HTML from the form", () => {
+    const form = new FormData();
+    form.set("title", "  Dev  ");
+    form.set("salaryMin", "9.000.000");
+    for (const skill of ["SQL", "sql", " ", "Git"]) form.append("skill", skill);
+    form.set("description", '<p onclick="x()">Hai<script>x()</script></p>');
+    expect(readPosition(form)).toMatchObject({
+      title: "Dev",
+      salaryMin: 9_000_000,
+      skills: ["sql", "Git"],
+      description: "<p>Hai</p>",
+    });
+  });
+});
+
+describe("sanitizeDescription", () => {
+  const image = "/company-logos/employer/0a-1b.png";
+  it("keeps the editor's formatting", () => {
+    const html = `<h3>A</h3><p><strong>b</strong> <em>c</em><br></p><ol><li>d</li></ol><img src="${image}" alt="e">`;
+    expect(sanitizeDescription(html)).toBe(html);
+    const link = sanitizeDescription(
+      '<a href="https://a.id/?b=1&amp;c=2">x</a>',
+    );
+    expect(link).toBe(
+      '<a target="_blank" rel="noopener nofollow" href="https://a.id/?b=1&amp;c=2">x</a>',
+    );
+    expect(sanitizeDescription(link)).toBe(link);
+  });
+
+  it.each([
+    '<a href="javascript:alert(1)">x</a>',
+    '<a href="java&#115;cript:alert(1)">x</a>',
+    '<img src="https://evil.example/a.png" onerror="alert(1)">',
+    '<img src="data:image/png;base64,AAAA">',
+    '<img alt="x" src=x onerror=alert(1)>',
+    '<svg onload="alert(1)"></svg><iframe src="https://evil.example"></iframe>',
+    '<p style="position:fixed" onmouseover="alert(1)">x</p>',
+    `<img src="${image}" alt='" onerror="alert(1)'>`,
+  ])("removes what could run or track: %s", (html) => {
+    const clean = sanitizeDescription(html);
+    expect(clean).not.toMatch(
+      /<[^>]*(?:javascript|script:|evil|data:|style=)/i,
+    );
+    // No event handler outside a quoted attribute value.
+    expect(clean.replace(/"[^"]*"/g, "")).not.toMatch(/\son\w+=/i);
   });
 });
 
@@ -384,7 +578,7 @@ describe("applicants", () => {
   });
 
   it("does not invite for a closed position", async () => {
-    await setPositionStatus(db, owner.id, jobId, "closed");
+    await movePosition(db, owner.id, jobId, "closed");
     expect(
       await inviteToInterview(db, owner.id, "app-ana", ONLINE, REQUEST),
     ).toBe(false);

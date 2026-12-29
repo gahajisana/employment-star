@@ -23,7 +23,7 @@ export function Topbar({ account }: { account?: Account }) {
         <NavLink to="/" end>
           {t("workbench")}
         </NavLink>
-        <NavLink to="/positions">{t("positions")}</NavLink>
+        <NavLink to={`/${lang}/positions`}>{t("positions")}</NavLink>
         {APPLICANTS_ENABLED ? (
           <>
             <NavLink to={`/${lang}/resumes`}>{t("cvs")}</NavLink>

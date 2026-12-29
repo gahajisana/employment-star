@@ -4,6 +4,7 @@
 import { and, count, desc, eq, exists, isNull, lt, or } from "drizzle-orm";
 
 import type { AppDb } from "@employment-star/db";
+import { publicJobStatus } from "@employment-star/db/job-status";
 import {
   applications,
   companies,
@@ -48,7 +49,7 @@ export async function applyForJob(
   }
 
   const [job] = await db
-    .select({ id: jobs.id, status: jobs.status })
+    .select({ id: jobs.id, status: publicJobStatus })
     .from(jobs)
     .where(eq(jobs.id, jobId))
     .limit(1);
@@ -234,7 +235,7 @@ export async function getApplicationState(
   canApply: boolean;
 }> {
   const [job] = await db
-    .select({ status: jobs.status })
+    .select({ status: publicJobStatus })
     .from(jobs)
     .where(eq(jobs.id, jobId))
     .limit(1);

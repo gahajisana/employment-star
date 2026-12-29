@@ -265,8 +265,7 @@ export default function Resume({ loaderData }: Route.ComponentProps) {
             ) : (
               <div className="column">
                 <ConfirmButton
-                  id={applicant.id}
-                  intent="unlock"
+                  fields={{ intent: "unlock" }}
                   label={t("unlockContact", { n: UNLOCK_COST })}
                   title={t("confirmUnlock")}
                   confirm={t("unlock")}

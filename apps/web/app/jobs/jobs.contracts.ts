@@ -47,6 +47,7 @@ const jobDetail = type({
   responsibilitiesEn: "string | null",
   requirements: "string",
   requirementsEn: "string | null",
+  description: "string | null",
   experience: type({
     minYears: "number.integer >= 0",
     maxYears: "number.integer >= 0",
